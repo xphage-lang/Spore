@@ -1,0 +1,51 @@
+# Regenerate the Layer 3 discovery website.
+#
+# The site is plain HTML generated from packages/*.toml by
+# tools/gensite.xp into docs/. GitHub Pages serves docs/ from
+# the main branch (repository Settings -> Pages -> "Deploy
+# from a branch": main, /docs), so this workflow only has to
+# keep docs/ fresh: whenever the index changes on main, it
+# rebuilds the site and commits the result. Package
+# resolution never depends on this workflow or on the site.
+#
+# The specification (section 6) refreshes the site on a
+# nightly cycle; regenerating on change is strictly fresher
+# and just as free. See the README for the substitution list.
+name: Regenerate Discovery Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["packages/*.toml", "tools/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  gensite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the XPhage compiler
+        uses: actions/checkout@v4
+        with:
+          repository: xphage-lang/XPhage
+          path: xphage
+      - name: Build the compiler (transpiler backend)
+        run: |
+          make -C xphage
+          make -C xphage xprt
+      - name: Generate the site
+        run: XPHAGE_HOME="$GITHUB_WORKSPACE/xphage" ./spore gensite .
+      - name: Commit the regenerated site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          if git diff --cached --quiet; then
+            echo "Site unchanged."
+          else
+            git commit -m "Regenerate discovery site"
+            git push
+          fi

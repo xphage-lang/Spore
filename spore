@@ -1,0 +1,126 @@
+#!/bin/sh
+# spore -- launcher for the Spore registry tools.
+#
+# The tools are written in XPhage (tools/). This script builds
+# them on first use (or when their sources change) with the
+# external xphage compiler, then execs the requested tool:
+#
+#   ./spore validate [INDEX_DIR]     validate the registry index
+#   ./spore gensite [INDEX_DIR] [OUT_DIR]
+#                                    generate the discovery website
+#   ./spore version | help
+#
+# Compiler discovery (first match wins):
+#   1. $SPORE_XPHAGE               explicit compiler binary
+#   2. $XPHAGE_HOME/build/llvm/xphage, then build/std/xphage
+#   3. xphage on $PATH (with $XPHAGE_HOME set, for library/)
+#
+# The compiled binaries are cached in ./bin/ inside this repo.
+
+set -e
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+STAGE="$ROOT/.build"
+
+find_compiler() {
+    if [ -n "$SPORE_XPHAGE" ] && [ -f "$SPORE_XPHAGE" ]; then
+        echo "$SPORE_XPHAGE"; return 0
+    fi
+    if [ -n "$XPHAGE_HOME" ]; then
+        if [ -f "$XPHAGE_HOME/build/llvm/xphage" ]; then
+            echo "$XPHAGE_HOME/build/llvm/xphage"; return 0
+        fi
+        if [ -f "$XPHAGE_HOME/build/std/xphage" ]; then
+            echo "$XPHAGE_HOME/build/std/xphage"; return 0
+        fi
+    fi
+    if command -v xphage >/dev/null 2>&1; then
+        command -v xphage; return 0
+    fi
+    return 1
+}
+
+# build_tool <binary-name> <main-source>
+build_tool() {
+    bin="$ROOT/bin/$1"
+    main_src="$ROOT/tools/$2"
+    needs=0
+    [ -x "$bin" ] || needs=1
+    if [ $needs -eq 0 ]; then
+        for f in "$ROOT"/tools/*.xh "$main_src"; do
+            [ "$f" -nt "$bin" ] && needs=1
+        done
+    fi
+    [ $needs -eq 0 ] && return 0
+    XPHAGE=$(find_compiler) || {
+        echo "spore: cannot find the xphage compiler." >&2
+        echo "Set SPORE_XPHAGE=<path to xphage> or XPHAGE_HOME=<compiler tree>." >&2
+        exit 1
+    }
+    # XPHAGE_HOME: the tree containing library/ and xprt/.
+    if [ -z "$XPHAGE_HOME" ]; then
+        case "$XPHAGE" in
+            */build/*/xphage)
+                XPHAGE_HOME=$(dirname "$(dirname "$(dirname "$XPHAGE")")")
+                ;;
+            *)
+                echo "spore: XPHAGE_HOME is not set and cannot be derived from $XPHAGE" >&2
+                exit 1
+                ;;
+        esac
+    fi
+    mkdir -p "$STAGE" "$ROOT/bin"
+    # The compiler's link step looks for xprt/ in the working
+    # directory; stage a symlink inside the build directory.
+    if [ ! -e "$STAGE/xprt" ]; then
+        ln -s "$XPHAGE_HOME/xprt" "$STAGE/xprt"
+    fi
+    echo "spore: building $1 from source (one-time)..." >&2
+    # The compiler's multi-file path does not resolve stdlib
+    # ~links (see the XPM README), so the stdlib modules the
+    # tools use are passed explicitly, dependencies first --
+    # the same bridge XPM applies.
+    L="$XPHAGE_HOME/library"
+    ( cd "$STAGE" && XPHAGE_HOME="$XPHAGE_HOME" "$XPHAGE" build \
+        "$L/core/core.xh" "$L/string/string.xh" "$L/io/io.xh" \
+        "$L/os/os.xh" "$L/collections/collections.xh" \
+        "$ROOT/tools/spore_util.xh" "$ROOT/tools/spore_toml.xh" \
+        "$ROOT/tools/spore_index.xh" "$main_src" )
+    mv "$STAGE/a.out" "$bin"
+}
+
+cmd=${1:-help}
+case "$cmd" in
+    validate)
+        shift
+        build_tool spore-validate validate.xp
+        exec "$ROOT/bin/spore-validate" "$@"
+        ;;
+    gensite)
+        shift
+        build_tool spore-gensite gensite.xp
+        exec "$ROOT/bin/spore-gensite" "$@"
+        ;;
+    version|--version)
+        echo "spore 0.1.0 (tools: spore-validate, spore-gensite)"
+        ;;
+    help|--help|-h)
+        cat <<'EOF'
+spore 0.1.0 -- the XPhage package registry (index + tools)
+
+Usage:
+  ./spore validate [INDEX_DIR]        Validate every packages/*.toml
+                                      (default INDEX_DIR: current dir)
+  ./spore gensite [INDEX_DIR] [OUT]   Generate the discovery website
+                                      (default OUT: INDEX_DIR/docs)
+  ./spore version                     Show the version
+  ./spore help                        This text
+
+The index itself is consumed by XPM as a git repository; these
+tools are for maintainers and CI. See README.md.
+EOF
+        ;;
+    *)
+        echo "spore: unknown command '$cmd' (try: ./spore help)" >&2
+        exit 1
+        ;;
+esac

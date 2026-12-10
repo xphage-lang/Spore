@@ -1,0 +1,568 @@
+// ============================================================
+// Spore -- spore_index.xh: the registry entry schema
+// (ecosystem specification section 12, as written and read by
+// XPM v0.1.0) and its validation rules. Shared by validate.xp
+// (the CI gate) and gensite.xp (the discovery site), so the
+// two can never drift apart. scripts/validate_package.py is a
+// Python mirror of exactly these rules for CI environments
+// without an XPhage toolchain.
+//
+// The contract with XPM is precise:
+//   * `xpm publish` writes [package] name/description/
+//     repository/publisher/license/keywords/trust_level, an
+//     optional [docs] section copied verbatim from the
+//     publisher's manifest, and one [[versions]] block per
+//     release with version/tag/commit/docs_commit/sha256/
+//     xphage_min/yanked. Every file XPM writes must pass.
+//   * `xpm add` reads name (defaulting to the file name),
+//     and per version: version/tag/commit/sha256/xphage_min/
+//     yanked. The validator requires the fields resolution
+//     actually depends on, and format-checks the rest.
+// ============================================================
+
+~link "string"
+~link "collections"
+
+// ---- model --------------------------------------------------
+
+forge SVer {
+    version: str
+    tag: str
+    commit: str
+    docs_commit: str
+    sha256: str
+    xphage_min: str
+    yanked: bool
+    yanked_reason: str
+}
+
+forge SPage {
+    title: str
+    file: str
+    order: int
+    has_order: bool
+}
+
+forge SEntry {
+    name: str
+    description: str
+    repository: str
+    publisher: str
+    license: str
+    trust_level: str
+    homepage: str
+    pub_key: str
+    keywords: Vec<str>
+    docs_path: str
+    pages: Vec<SPage>
+    versions: Vec<SVer>
+}
+
+forge EntryCheck {
+    errors: Vec<str>
+    entry: SEntry
+    ok: bool
+}
+
+pulse empty_entry() -> SEntry {
+    atom k: Vec<str> = spawn Vec<str> { }
+    atom p: Vec<SPage> = spawn Vec<SPage> { }
+    atom v: Vec<SVer> = spawn Vec<SVer> { }
+    return spawn SEntry {
+        name: "", description: "", repository: "", publisher: "",
+        license: "", trust_level: "", homepage: "", pub_key: "",
+        keywords: k, docs_path: "", pages: p, versions: v
+    }
+}
+
+// ---- package names ------------------------------------------
+//
+// The exact rule `xpm publish` enforces (valid_pkg_name in
+// XPM's main.xp): non-empty, first character a lowercase
+// letter, the rest lowercase letters, digits, '-' or '_'.
+
+pulse is_name_char(ch: str) -> bool {
+    if ch >= "a" && ch <= "z" { return true }
+    if ch >= "0" && ch <= "9" { return true }
+    return ch == "-" || ch == "_"
+}
+
+pulse valid_pkg_name(name: str) -> bool {
+    if name == "" { return false }
+    atom first = name.slice(0, 1)
+    if first < "a" || first > "z" { return false }
+    shadow i = 0
+    while i < name.len() {
+        if !is_name_char(name.slice(i, i + 1)) { return false }
+        i += 1
+    }
+    return true
+}
+
+// ---- versions -----------------------------------------------
+//
+// A published version: optional leading "v" (XPM's resolver
+// tolerates it), 1-3 dot-separated numeric components, and
+// optional -prerelease / +build suffixes (semver shape).
+// ver_normalised returns the canonical comparison key
+// "a.b.c" or "a.b.c-prerelease" (build metadata does not
+// distinguish versions), or "" when the string is malformed.
+
+pulse ver_normalised(s0: str) -> str {
+    shadow s = str_trim(s0)
+    if str_starts_with(s, "v") { s = str_slice_from(s, 1) }
+    shadow build = ""
+    atom plus = str_find(s, "+")
+    if plus >= 0 {
+        build = str_slice_from(s, plus + 1)
+        s = str_slice_to(s, plus)
+        if build == "" { return "" }
+        atom bparts = str_split(build, ".")
+        shadow bi = 0
+        while bi < bparts.len() {
+            if !ver_ident_ok(bparts.get(bi)) { return "" }
+            bi += 1
+        }
+    }
+    shadow pre = ""
+    atom dash = str_find(s, "-")
+    if dash >= 0 {
+        pre = str_slice_from(s, dash + 1)
+        s = str_slice_to(s, dash)
+        if pre == "" { return "" }
+        atom pparts = str_split(pre, ".")
+        shadow pi = 0
+        while pi < pparts.len() {
+            if !ver_ident_ok(pparts.get(pi)) { return "" }
+            pi += 1
+        }
+    }
+    atom parts = str_split(s, ".")
+    if parts.len() < 1 || parts.len() > 3 { return "" }
+    shadow nums: Vec<int> = spawn Vec<int> { }
+    shadow i = 0
+    while i < parts.len() {
+        atom comp = parts.get(i)
+        if !all_digits(comp) { return "" }
+        nums.push(parse_int_or(comp, 0))
+        i += 1
+    }
+    while nums.len() < 3 { nums.push(0) }
+    shadow out = f"{nums.get(0)}.{nums.get(1)}.{nums.get(2)}"
+    if pre != "" { out = out + "-" + pre }
+    return out
+}
+
+// One prerelease/build identifier: [0-9A-Za-z-]+, non-empty.
+pulse ver_ident_ok(s: str) -> bool {
+    if s == "" { return false }
+    shadow i = 0
+    while i < str_len(s) {
+        atom ch = s.slice(i, i + 1)
+        if is_digit(ch) { }
+        elif ch >= "a" && ch <= "z" { }
+        elif ch >= "A" && ch <= "Z" { }
+        elif ch == "-" { }
+        else { return false }
+        i += 1
+    }
+    return true
+}
+
+pulse ver_wellformed(s: str) -> bool {
+    return ver_normalised(s) != ""
+}
+
+// Compare two well-formed versions for display ordering:
+// numeric core first; a release outranks its own prereleases;
+// prereleases compare lexically. Returns -1, 0 or 1.
+pulse ver_cmp3(a0: str, b0: str) -> int {
+    atom an = ver_normalised(a0)
+    atom bn = ver_normalised(b0)
+    shadow acore = an
+    shadow bcore = bn
+    shadow apre = ""
+    shadow bpre = ""
+    atom ad = str_find(an, "-")
+    if ad >= 0 { apre = str_slice_from(an, ad + 1) acore = str_slice_to(an, ad) }
+    atom bd = str_find(bn, "-")
+    if bd >= 0 { bpre = str_slice_from(bn, bd + 1) bcore = str_slice_to(bn, bd) }
+    atom ap = str_split(acore, ".")
+    atom bp = str_split(bcore, ".")
+    shadow i = 0
+    while i < 3 {
+        atom x = parse_int_or(ap.get(i), 0)
+        atom y = parse_int_or(bp.get(i), 0)
+        if x != y {
+            if x < y { return 0 - 1 }
+            return 1
+        }
+        i += 1
+    }
+    if apre == bpre { return 0 }
+    if apre == "" { return 1 }
+    if bpre == "" { return 0 - 1 }
+    if apre < bpre { return 0 - 1 }
+    return 1
+}
+
+// ---- URLs ---------------------------------------------------
+//
+// A repository/homepage value is well-formed when it is one
+// of:
+//   * a URL with scheme http, https, git, ssh or file and a
+//     non-empty body (a non-empty host for non-file schemes)
+//   * an SSH scp-style remote: git@host:path
+//   * an absolute local path (what `git remote get-url origin`
+//     returns for a local remote; XPM publishes it verbatim,
+//     so the gate must accept it -- private registries use
+//     these heavily)
+// Anything else (empty, whitespace, a bare word) is rejected.
+
+pulse url_ok(u0: str) -> bool {
+    atom u = str_trim(u0)
+    if u == "" { return false }
+    shadow i = 0
+    while i < str_len(u) {
+        atom ch = u.slice(i, i + 1)
+        if ch == " " || ch == "\t" || ch == "\n" || ch == "\r" { return false }
+        i += 1
+    }
+    if str_starts_with(u, "git@") {
+        atom colon = str_find(u, ":")
+        return colon > 4 && colon < str_len(u) - 1
+    }
+    atom sep = str_find(u, "://")
+    if sep > 0 {
+        atom scheme = str_slice_to(u, sep)
+        if scheme == "http" || scheme == "https" || scheme == "git" || scheme == "ssh" || scheme == "file" {
+            atom rest = str_slice_from(u, sep + 3)
+            if rest == "" { return false }
+            if scheme == "file" { return true }
+            atom slash = str_find(rest, "/")
+            if slash == 0 { return false }
+            return true
+        }
+        return false
+    }
+    if str_starts_with(u, "/") { return true }
+    return false
+}
+
+// ---- schema validation --------------------------------------
+
+pulse err_at(errors: mut_ref Vec<str>, line: int, msg: str) -> void {
+    if line > 0 {
+        errors.push(f"line {line}: {msg}")
+    } else {
+        errors.push(msg)
+    }
+}
+
+// A required string field: present, a string, non-empty.
+pulse req_str(errors: mut_ref Vec<str>, inst: ref TInst, sec_label: str, key: str) -> str {
+    atom v = tinst_find(inst, key)
+    if v.kind == "bad" {
+        err_at(errors, inst.line, f"{sec_label}: missing required field '{key}'")
+        return ""
+    }
+    if v.kind != "str" {
+        err_at(errors, tinst_key_line(inst, key), f"{sec_label}: field '{key}' must be a string")
+        return ""
+    }
+    if str_trim(v.s) == "" {
+        err_at(errors, tinst_key_line(inst, key), f"{sec_label}: field '{key}' must not be empty")
+        return ""
+    }
+    return v.s
+}
+
+// An optional string field ("" when absent).
+pulse opt_str(errors: mut_ref Vec<str>, inst: ref TInst, sec_label: str, key: str) -> str {
+    atom v = tinst_find(inst, key)
+    if v.kind == "bad" { return "" }
+    if v.kind != "str" {
+        err_at(errors, tinst_key_line(inst, key), f"{sec_label}: field '{key}' must be a string")
+        return ""
+    }
+    return v.s
+}
+
+pulse check_no_unknown_keys(errors: mut_ref Vec<str>, inst: ref TInst, sec_label: str, allowed: ref Vec<str>) -> void {
+    shadow i = 0
+    while i < inst.keys.len() {
+        atom k = inst.keys.get(i)
+        if !strs_contains(allowed, k) {
+            err_at(errors, inst.klines.get(i), f"{sec_label}: unknown field '{k}' (not in the registry entry schema, specification section 12)")
+        }
+        i += 1
+    }
+}
+
+// Validate one entry file. `filename` is the base name
+// (e.g. "greeter.toml"); `text` is its content. Returns all
+// errors found and, when there are none, the parsed entry.
+pulse check_entry(filename: str, text: str) -> EntryCheck {
+    shadow errors: Vec<str> = spawn Vec<str> { }
+    atom entry = empty_entry()
+    // Entry fields are accumulated in locals and spawned into
+    // the SEntry once, at the end (the XPM construction idiom).
+    shadow e_name = ""
+    shadow e_description = ""
+    shadow e_repository = ""
+    shadow e_publisher = ""
+    shadow e_license = ""
+    shadow e_trust_level = ""
+    shadow e_homepage = ""
+    shadow e_pub_key = ""
+    atom e_keywords: Vec<str> = spawn Vec<str> { }
+    shadow e_docs_path = ""
+    atom e_pages: Vec<SPage> = spawn Vec<SPage> { }
+    atom e_versions: Vec<SVer> = spawn Vec<SVer> { }
+
+    // -- filename --
+    if !str_ends_with(filename, ".toml") {
+        errors.push(f"file name '{filename}' does not end in .toml")
+        return spawn EntryCheck { errors: errors, entry: entry, ok: false }
+    }
+    atom stem = str_slice_to(filename, str_len(filename) - 5)
+    if !valid_pkg_name(stem) {
+        errors.push(f"file name '{filename}': '{stem}' is not a valid package name (lowercase letter, then lowercase letters, digits, '-' or '_')")
+    }
+
+    // -- strict TOML parse --
+    atom doc = toml_strict_parse(text)
+    shadow pi = 0
+    while pi < doc.errors.len() {
+        errors.push(doc.errors.get(pi))
+        pi += 1
+    }
+    if doc.errors.len() > 0 {
+        return spawn EntryCheck { errors: errors, entry: entry, ok: false }
+    }
+
+    // -- section inventory --
+    atom pkg_insts: Vec<TInst> = spawn Vec<TInst> { }
+    atom docs_insts: Vec<TInst> = spawn Vec<TInst> { }
+    atom ver_insts: Vec<TInst> = spawn Vec<TInst> { }
+    shadow si = 0
+    while si < doc.insts.len() {
+        atom inst = doc.insts.get(si)
+        si += 1
+        if inst.sec == "" {
+            shadow ki = 0
+            while ki < inst.keys.len() {
+                err_at(errors, inst.klines.get(ki), f"key '{inst.keys.get(ki)}' outside any section (entries must start with [package])")
+                ki += 1
+            }
+        } elif inst.sec == "package" && !inst.is_array {
+            pkg_insts.push(inst)
+        } elif inst.sec == "docs" && !inst.is_array {
+            docs_insts.push(inst)
+        } elif inst.sec == "versions" && inst.is_array {
+            ver_insts.push(inst)
+        } else {
+            err_at(errors, inst.line, f"unknown section '[{inst.sec}]' (entries contain [package], [docs] and [[versions]] only)")
+        }
+    }
+    if pkg_insts.len() == 0 {
+        errors.push("missing [package] section")
+    }
+    if pkg_insts.len() > 1 {
+        err_at(errors, pkg_insts.get(1).line, "duplicate [package] section")
+    }
+    if docs_insts.len() > 1 {
+        err_at(errors, docs_insts.get(1).line, "duplicate [docs] section")
+    }
+    if ver_insts.len() == 0 {
+        errors.push("no [[versions]] entries (a package must publish at least one version)")
+    }
+
+    // -- [package] --
+    if pkg_insts.len() >= 1 {
+        atom pkg = pkg_insts.get(0)
+        atom allowed: Vec<str> = spawn Vec<str> { }
+        allowed.push("name")
+        allowed.push("description")
+        allowed.push("repository")
+        allowed.push("publisher")
+        allowed.push("pub_key")
+        allowed.push("license")
+        allowed.push("keywords")
+        allowed.push("homepage")
+        allowed.push("trust_level")
+        check_no_unknown_keys(errors, pkg, "[package]", allowed)
+
+        e_name = req_str(errors, pkg, "[package]", "name")
+        if e_name != "" && e_name != stem {
+            err_at(errors, tinst_key_line(pkg, "name"), f"[package] name '{e_name}' does not match the file name '{filename}'")
+        }
+        e_description = req_str(errors, pkg, "[package]", "description")
+        e_repository = req_str(errors, pkg, "[package]", "repository")
+        if e_repository != "" && !url_ok(e_repository) {
+            err_at(errors, tinst_key_line(pkg, "repository"), f"[package] repository '{e_repository}' is not a well-formed repository URL")
+        }
+        e_license = req_str(errors, pkg, "[package]", "license")
+        e_publisher = opt_str(errors, pkg, "[package]", "publisher")
+        e_pub_key = opt_str(errors, pkg, "[package]", "pub_key")
+        if e_pub_key != "" && !str_starts_with(e_pub_key, "ed25519:") {
+            err_at(errors, tinst_key_line(pkg, "pub_key"), "[package] pub_key must be an Ed25519 key ('ed25519:...')")
+        }
+        e_homepage = opt_str(errors, pkg, "[package]", "homepage")
+        if e_homepage != "" && !url_ok(e_homepage) {
+            err_at(errors, tinst_key_line(pkg, "homepage"), f"[package] homepage '{e_homepage}' is not a well-formed URL")
+        }
+        e_trust_level = opt_str(errors, pkg, "[package]", "trust_level")
+        if e_trust_level != "" {
+            if e_trust_level != "official" && e_trust_level != "verified" && e_trust_level != "community" && e_trust_level != "experimental" {
+                err_at(errors, tinst_key_line(pkg, "trust_level"), f"[package] trust_level '{e_trust_level}' must be one of official, verified, community, experimental")
+            }
+        }
+        atom kw = tinst_find(pkg, "keywords")
+        if kw.kind != "bad" {
+            if kw.kind != "arr" {
+                err_at(errors, tinst_key_line(pkg, "keywords"), "[package] keywords must be an array of strings")
+            } else {
+                shadow kwi = 0
+                while kwi < kw.arr.len() {
+                    atom el = kw.arr.get(kwi)
+                    if el.kind != "str" {
+                        err_at(errors, tinst_key_line(pkg, "keywords"), "[package] keywords must be an array of strings")
+                    } else {
+                        e_keywords.push(el.s)
+                    }
+                    kwi += 1
+                }
+            }
+        }
+    }
+
+    // -- [docs] --
+    // XPM copies this section verbatim from the publisher's
+    // manifest, so its schema is deliberately not closed:
+    // known fields are type-checked, unknown keys are the
+    // publisher's own metadata and are ignored here.
+    if docs_insts.len() >= 1 {
+        atom docs = docs_insts.get(0)
+        e_docs_path = opt_str(errors, docs, "[docs]", "path")
+        atom pages = tinst_find(docs, "pages")
+        if pages.kind != "bad" {
+            if pages.kind != "arr" {
+                err_at(errors, tinst_key_line(docs, "pages"), "[docs] pages must be an array of inline tables")
+            } else {
+                shadow pgi = 0
+                while pgi < pages.arr.len() {
+                    atom pg = pages.arr.get(pgi)
+                    pgi += 1
+                    if pg.kind != "tbl" {
+                        err_at(errors, tinst_key_line(docs, "pages"), "[docs] each page must be an inline table { title, file, order }")
+                    } else {
+                        shadow title = ""
+                        shadow file = ""
+                        shadow order = 0
+                        shadow has_order = false
+                        shadow bad_page = false
+                        shadow ti = 0
+                        while ti < pg.tkeys.len() {
+                            atom pk = pg.tkeys.get(ti)
+                            atom pv = pg.tvals.get(ti)
+                            ti += 1
+                            if pk == "title" {
+                                if pv.kind != "str" || str_trim(pv.s) == "" { bad_page = true } else { title = pv.s }
+                            } elif pk == "file" {
+                                if pv.kind != "str" || str_trim(pv.s) == "" { bad_page = true } else { file = pv.s }
+                            } elif pk == "order" {
+                                if pv.kind != "int" { bad_page = true } else { order = tval_int(pv, 0) has_order = true }
+                            }
+                        }
+                        if title == "" || file == "" || bad_page {
+                            err_at(errors, tinst_key_line(docs, "pages"), "[docs] each page needs a non-empty string 'title' and 'file' (and an integer 'order' when present)")
+                        } else {
+                            e_pages.push(spawn SPage { title: title, file: file, order: order, has_order: has_order })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // -- [[versions]] --
+    atom vallowed: Vec<str> = spawn Vec<str> { }
+    vallowed.push("version")
+    vallowed.push("tag")
+    vallowed.push("commit")
+    vallowed.push("docs_commit")
+    vallowed.push("sha256")
+    vallowed.push("xphage_min")
+    vallowed.push("yanked")
+    vallowed.push("yanked_reason")
+    vallowed.push("signature")
+    atom seen_norm: Vec<str> = spawn Vec<str> { }
+    shadow vi = 0
+    while vi < ver_insts.len() {
+        atom vinst = ver_insts.get(vi)
+        vi += 1
+        atom label = f"[[versions]] #{vi}"
+        check_no_unknown_keys(errors, vinst, label, vallowed)
+        atom ver = req_str(errors, vinst, label, "version")
+        shadow norm = ""
+        if ver != "" {
+            norm = ver_normalised(ver)
+            if norm == "" {
+                err_at(errors, tinst_key_line(vinst, "version"), f"{label}: version '{ver}' is malformed (expected e.g. \"1.0.0\", with optional -prerelease/+build)")
+            } elif strs_contains(seen_norm, norm) {
+                err_at(errors, tinst_key_line(vinst, "version"), f"{label}: duplicate version '{ver}'")
+            } else {
+                seen_norm.push(norm)
+            }
+        }
+        atom commit = req_str(errors, vinst, label, "commit")
+        if commit != "" && !is_hex_n(commit, 40) {
+            err_at(errors, tinst_key_line(vinst, "commit"), f"{label}: commit must be a full 40-character lowercase hex git hash")
+        }
+        atom sha = req_str(errors, vinst, label, "sha256")
+        if sha != "" && !is_hex_n(sha, 64) {
+            err_at(errors, tinst_key_line(vinst, "sha256"), f"{label}: sha256 must be 64 lowercase hex characters")
+        }
+        atom tag = opt_str(errors, vinst, label, "tag")
+        atom dcommit = opt_str(errors, vinst, label, "docs_commit")
+        if dcommit != "" && !is_hex_n(dcommit, 40) {
+            err_at(errors, tinst_key_line(vinst, "docs_commit"), f"{label}: docs_commit must be a full 40-character lowercase hex git hash")
+        }
+        atom xmin = opt_str(errors, vinst, label, "xphage_min")
+        if xmin != "" && !ver_wellformed(xmin) {
+            err_at(errors, tinst_key_line(vinst, "xphage_min"), f"{label}: xphage_min '{xmin}' is not a well-formed version")
+        }
+        shadow yanked = false
+        atom yv = tinst_find(vinst, "yanked")
+        if yv.kind != "bad" {
+            if yv.kind != "bool" {
+                err_at(errors, tinst_key_line(vinst, "yanked"), f"{label}: yanked must be a boolean")
+            } else {
+                yanked = yv.s == "true"
+            }
+        }
+        atom reason = opt_str(errors, vinst, label, "yanked_reason")
+        if yanked && str_trim(reason) == "" {
+            // Specification section 9: a yanked version is
+            // always accompanied by the reason for the yank.
+            err_at(errors, tinst_key_line(vinst, "yanked"), f"{label}: version '{ver}' is yanked but gives no yanked_reason (specification section 9)")
+        }
+        atom sig = opt_str(errors, vinst, label, "signature")
+        if sig != "" && !str_starts_with(sig, "ed25519:") {
+            err_at(errors, tinst_key_line(vinst, "signature"), f"{label}: signature must be an Ed25519 signature ('ed25519:...')")
+        }
+        e_versions.push(spawn SVer {
+            version: ver, tag: tag, commit: commit, docs_commit: dcommit,
+            sha256: sha, xphage_min: xmin, yanked: yanked, yanked_reason: reason
+        })
+    }
+
+    atom built = spawn SEntry {
+        name: e_name, description: e_description, repository: e_repository,
+        publisher: e_publisher, license: e_license, trust_level: e_trust_level,
+        homepage: e_homepage, pub_key: e_pub_key, keywords: e_keywords,
+        docs_path: e_docs_path, pages: e_pages, versions: e_versions
+    }
+    return spawn EntryCheck { errors: errors, entry: built, ok: errors.len() == 0 }
+}

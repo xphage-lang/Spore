@@ -1,0 +1,99 @@
+// ============================================================
+// Spore -- validate.xp: the registry index validator.
+//
+//   spore-validate [INDEX_DIR]        (default: current dir)
+//
+// Checks every packages/*.toml in the index against the
+// registry entry schema (specification section 12, as written
+// and read by XPM v0.1.0): strict TOML syntax, required
+// fields, name/file-name agreement, well-formed versions,
+// 40-hex commit pins, 64-hex SHA-256 checksums, well-formed
+// repository URLs, no duplicate versions, and the section 9
+// yanked-version rule (a yanked version must state why).
+//
+// This is the CI gate for the automated publishing flow: a
+// submission that fails here does not merge. Exit codes:
+//   0  every entry is valid
+//   1  one or more entries are invalid (errors on stderr)
+//   2  the index itself could not be read
+//
+// The rules live in spore_index.xh (check_entry) and the
+// strict TOML parser in spore_toml.xh. scripts/
+// validate_package.py mirrors them for CI jobs that run
+// without an XPhage toolchain.
+// ============================================================
+
+~link "io"
+~link "os"
+~link "string"
+~link "collections"
+
+pulse usage_text() -> str {
+    shadow t = "spore-validate 0.1.0 -- validate a Spore registry index\n\n"
+    t = t + "Usage: spore-validate [INDEX_DIR]\n\n"
+    t = t + "INDEX_DIR is the index root (the directory containing\n"
+    t = t + "packages/); it defaults to the current directory.\n"
+    return t
+}
+
+pulse main() {
+    atom args = os_args()
+    if args.len() > 2 {
+        eprintln(usage_text())
+        os_exit(2)
+    }
+    shadow root = "."
+    if args.len() == 2 {
+        atom a = args.get(1)
+        if a == "help" || a == "--help" || a == "-h" {
+            beam usage_text()
+            os_exit(0)
+        }
+        if a == "version" || a == "--version" {
+            beam "spore-validate 0.1.0"
+            os_exit(0)
+        }
+        root = a
+    }
+    atom pkgdir = path_join(root, "packages")
+    if !io_is_dir(pkgdir) {
+        eprintln(f"spore-validate: error: no packages/ directory under '{root}' (not a Spore index?)")
+        os_exit(2)
+    }
+    atom names = list_dir(pkgdir)
+    shadow checked = 0
+    shadow total_errors = 0
+    shadow i = 0
+    while i < names.len() {
+        atom name = names.get(i)
+        i += 1
+        if str_starts_with(name, ".") {
+            // Dotfiles (e.g. .gitkeep) are not entries.
+        } elif io_is_dir(path_join(pkgdir, name)) {
+            eprintln(f"packages/{name}: error: unexpected directory in packages/ (one TOML file per package)")
+            total_errors += 1
+        } elif !str_ends_with(name, ".toml") {
+            eprintln(f"packages/{name}: error: unexpected file in packages/ (one TOML file per package)")
+            total_errors += 1
+        } else {
+            checked += 1
+            atom text = must_read(path_join(pkgdir, name))
+            atom res = check_entry(name, text)
+            if res.ok {
+                beam f"packages/{name}: ok"
+            } else {
+                shadow ei = 0
+                while ei < res.errors.len() {
+                    eprintln(f"packages/{name}: error: {res.errors.get(ei)}")
+                    ei += 1
+                }
+                total_errors += res.errors.len()
+            }
+        }
+    }
+    beam f"spore-validate: {checked} package(s) checked, {total_errors} error(s)"
+    if total_errors > 0 {
+        os_exit(1)
+    }
+    os_exit(0)
+}

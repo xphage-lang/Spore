@@ -1,0 +1,690 @@
+// ============================================================
+// Spore -- spore_toml.xh: a STRICT TOML parser for registry
+// entries, with error reporting.
+//
+// XPM's own TOML reader (in the XPM repo) is deliberately
+// lenient: it is a consumer, defaults everything, and never
+// fails. A registry CI gate needs the opposite: every
+// malformed construct must be reported, with a line number.
+// This parser therefore validates the TOML subset that
+// registry entries (ecosystem specification section 12) use:
+//
+//   * [section] and [[array]] headers (bare names only)
+//   * key = value with bare or quoted keys (no dotted keys)
+//   * basic strings (single-line, escapes validated),
+//     literal strings, integers, floats, booleans
+//   * arrays (multi-line, trailing comma allowed)
+//   * inline tables (no trailing comma, per TOML)
+//
+// Anything outside that subset -- multi-line strings, dates,
+// non-decimal integers, dotted keys -- is an error here, by
+// design: `xpm publish` never emits it, and the gate's job is
+// to keep the index in exactly the shape XPM reads.
+// Duplicate keys and duplicate single sections are errors.
+// All errors are collected (parsing continues where safe).
+// ============================================================
+
+~link "string"
+~link "collections"
+
+// ---- model --------------------------------------------------
+
+forge TVal {
+    kind: str        // "str" | "int" | "float" | "bool" | "arr" | "tbl" | "bad"
+    s: str           // decoded value for "str"; raw text for int/float/bool
+    arr: Vec<TVal>
+    tkeys: Vec<str>
+    tvals: Vec<TVal>
+}
+
+forge TInst {
+    sec: str         // section name; "" is the root (before any header)
+    is_array: bool   // true for [[versions]]-style instances
+    keys: Vec<str>
+    vals: Vec<TVal>
+    klines: Vec<int>
+    line: int        // line of the header (0 for the root instance)
+}
+
+forge TDoc {
+    insts: Vec<TInst>
+    errors: Vec<str> // each "line N: message"
+}
+
+forge VRes {
+    val: TVal
+    pos: int
+    ok: bool
+    err: str
+    errpos: int
+}
+
+forge KRes {
+    key: str
+    pos: int
+    ok: bool
+    err: str
+    errpos: int
+}
+
+// ---- constructors -------------------------------------------
+
+pulse tval_new(kind: str, s: str) -> TVal {
+    atom a: Vec<TVal> = spawn Vec<TVal> { }
+    atom k: Vec<str> = spawn Vec<str> { }
+    atom v: Vec<TVal> = spawn Vec<TVal> { }
+    return spawn TVal { kind: kind, s: s, arr: a, tkeys: k, tvals: v }
+}
+
+pulse tval_arr(elems: Vec<TVal>) -> TVal {
+    atom k: Vec<str> = spawn Vec<str> { }
+    atom v: Vec<TVal> = spawn Vec<TVal> { }
+    return spawn TVal { kind: "arr", s: "", arr: elems, tkeys: k, tvals: v }
+}
+
+pulse tval_tbl(ks: Vec<str>, vs: Vec<TVal>) -> TVal {
+    atom a: Vec<TVal> = spawn Vec<TVal> { }
+    return spawn TVal { kind: "tbl", s: "", arr: a, tkeys: ks, tvals: vs }
+}
+
+pulse vres_ok(val: TVal, pos: int) -> VRes {
+    return spawn VRes { val: val, pos: pos, ok: true, err: "", errpos: 0 }
+}
+
+pulse vres_err(err: str, errpos: int) -> VRes {
+    return spawn VRes { val: tval_new("bad", ""), pos: errpos, ok: false, err: err, errpos: errpos }
+}
+
+pulse kres_err(err: str, errpos: int) -> KRes {
+    return spawn KRes { key: "", pos: errpos, ok: false, err: err, errpos: errpos }
+}
+
+// ---- instance access ----------------------------------------
+
+pulse tinst_find(inst: ref TInst, key: str) -> TVal {
+    shadow i = 0
+    while i < inst.keys.len() {
+        if inst.keys.get(i) == key { return inst.vals.get(i) }
+        i += 1
+    }
+    return tval_new("bad", "")
+}
+
+pulse tinst_has(inst: ref TInst, key: str) -> bool {
+    shadow i = 0
+    while i < inst.keys.len() {
+        if inst.keys.get(i) == key { return true }
+        i += 1
+    }
+    return false
+}
+
+pulse tinst_key_line(inst: ref TInst, key: str) -> int {
+    shadow i = 0
+    while i < inst.keys.len() {
+        if inst.keys.get(i) == key { return inst.klines.get(i) }
+        i += 1
+    }
+    return inst.line
+}
+
+// Integer value of an "int" TVal (underscores already removed
+// at parse time), or fallback.
+pulse tval_int(v: ref TVal, fallback: int) -> int {
+    if v.kind != "int" { return fallback }
+    return parse_int_or(v.s, fallback)
+}
+
+// ---- character helpers --------------------------------------
+
+pulse tx_is_ws(ch: str) -> bool {
+    return ch == " " || ch == "\t" || ch == "\n" || ch == "\r"
+}
+
+pulse tx_skip_ws(s: str, pos: int) -> int {
+    shadow p = pos
+    while p < str_len(s) && tx_is_ws(s.slice(p, p + 1)) {
+        p += 1
+    }
+    return p
+}
+
+pulse tx_hexval(ch: str) -> int {
+    atom d = str_find("0123456789", ch)
+    if d >= 0 { return d }
+    atom lo = str_find("abcdef", ch)
+    if lo >= 0 { return lo + 10 }
+    atom hi = str_find("ABCDEF", ch)
+    if hi >= 0 { return hi + 10 }
+    return 0 - 1
+}
+
+pulse tx_is_bare_key_char(ch: str) -> bool {
+    if ch >= "a" && ch <= "z" { return true }
+    if ch >= "A" && ch <= "Z" { return true }
+    if is_digit(ch) { return true }
+    return ch == "-" || ch == "_"
+}
+
+pulse tx_count_nl(s: str, upto: int) -> int {
+    shadow n = 0
+    shadow i = 0
+    shadow lim = upto
+    if lim > str_len(s) { lim = str_len(s) }
+    while i < lim {
+        if s.slice(i, i + 1) == "\n" { n += 1 }
+        i += 1
+    }
+    return n
+}
+
+// Remove a trailing # comment that is not inside a string
+// (same string-aware scan as XPM's tomlx_strip_comment).
+pulse tx_strip_comment(line: str) -> str {
+    shadow in_basic = false
+    shadow in_lit = false
+    shadow esc = false
+    shadow i = 0
+    while i < line.len() {
+        atom ch = line.slice(i, i + 1)
+        if esc {
+            esc = false
+        } elif in_basic && ch == "\\" {
+            esc = true
+        } elif in_lit {
+            if ch == "'" { in_lit = false }
+        } elif in_basic {
+            if ch == "\"" { in_basic = false }
+        } elif ch == "\"" {
+            in_basic = true
+        } elif ch == "'" {
+            in_lit = true
+        } elif ch == "#" {
+            return str_slice_to(line, i)
+        }
+        i += 1
+    }
+    return line
+}
+
+// Net bracket depth of a fragment, brackets outside strings
+// only (same scan as XPM's tomlx_depth).
+pulse tx_depth(s: str) -> int {
+    shadow in_basic = false
+    shadow in_lit = false
+    shadow esc = false
+    shadow depth = 0
+    shadow i = 0
+    while i < s.len() {
+        atom ch = s.slice(i, i + 1)
+        if esc {
+            esc = false
+        } elif in_basic && ch == "\\" {
+            esc = true
+        } elif in_lit {
+            if ch == "'" { in_lit = false }
+        } elif in_basic {
+            if ch == "\"" { in_basic = false }
+        } elif ch == "\"" {
+            in_basic = true
+        } elif ch == "'" {
+            in_lit = true
+        } elif ch == "[" || ch == "{" {
+            depth += 1
+        } elif ch == "]" || ch == "}" {
+            depth -= 1
+        }
+        i += 1
+    }
+    return depth
+}
+
+// ---- string scanning ----------------------------------------
+
+// Scan a basic string starting at s[pos] == '"'. Returns the
+// decoded string value. Escapes are validated strictly.
+pulse tv_scan_basic(s: str, pos: int) -> VRes {
+    if str_len(s) - pos >= 3 && str_slice(s, pos, pos + 3) == "\"\"\"" {
+        return vres_err("multi-line strings are not part of the registry entry format", pos)
+    }
+    shadow out = ""
+    shadow i = pos + 1
+    while i < str_len(s) {
+        atom ch = s.slice(i, i + 1)
+        if ch == "\"" {
+            return vres_ok(tval_new("str", out), i + 1)
+        }
+        if ch == "\n" {
+            return vres_err("newline in string (multi-line strings are not part of the registry entry format)", i)
+        }
+        if ch == "\\" {
+            if i + 1 >= str_len(s) {
+                return vres_err("unterminated string", pos)
+            }
+            atom e = s.slice(i + 1, i + 2)
+            if e == "n" { out = out + "\n" i += 2 }
+            elif e == "t" { out = out + "\t" i += 2 }
+            elif e == "r" { out = out + "\r" i += 2 }
+            elif e == "b" { out = out + char_to_str(cast(8, char)) i += 2 }
+            elif e == "f" { out = out + char_to_str(cast(12, char)) i += 2 }
+            elif e == "\"" { out = out + "\"" i += 2 }
+            elif e == "\\" { out = out + "\\" i += 2 }
+            elif e == "u" || e == "U" {
+                shadow ndig = 4
+                if e == "U" { ndig = 8 }
+                if i + 2 + ndig > str_len(s) {
+                    return vres_err("truncated unicode escape", i)
+                }
+                shadow cp = 0
+                shadow bad = false
+                shadow j = 0
+                while j < ndig {
+                    atom hv = tx_hexval(s.slice(i + 2 + j, i + 3 + j))
+                    if hv < 0 { bad = true } else { cp = cp * 16 + hv }
+                    j += 1
+                }
+                if bad {
+                    return vres_err("invalid hex digit in unicode escape", i)
+                }
+                if cp > 1114111 || (cp >= 55296 && cp <= 57343) {
+                    return vres_err("unicode escape is not a valid scalar value", i)
+                }
+                out = out + char_to_str(cast(cp, char))
+                i += 2 + ndig
+            } else {
+                return vres_err(f"invalid escape sequence '\\{e}'", i)
+            }
+        } else {
+            out = out + ch
+            i += 1
+        }
+    }
+    return vres_err("unterminated string", pos)
+}
+
+// Scan a literal string starting at s[pos] == '\''.
+pulse tv_scan_literal(s: str, pos: int) -> VRes {
+    shadow i = pos + 1
+    while i < str_len(s) {
+        atom ch = s.slice(i, i + 1)
+        if ch == "'" {
+            return vres_ok(tval_new("str", str_slice(s, pos + 1, i)), i + 1)
+        }
+        if ch == "\n" {
+            return vres_err("newline in string (multi-line strings are not part of the registry entry format)", i)
+        }
+        i += 1
+    }
+    return vres_err("unterminated string", pos)
+}
+
+// ---- key scanning -------------------------------------------
+
+pulse tv_parse_key(s: str, pos: int) -> KRes {
+    shadow p = tx_skip_ws(s, pos)
+    if p >= str_len(s) {
+        return kres_err("expected a key", p)
+    }
+    atom ch = s.slice(p, p + 1)
+    if ch == "\"" {
+        atom r = tv_scan_basic(s, p)
+        if !r.ok { return kres_err(r.err, r.errpos) }
+        return spawn KRes { key: r.val.s, pos: r.pos, ok: true, err: "", errpos: 0 }
+    }
+    if ch == "'" {
+        atom r2 = tv_scan_literal(s, p)
+        if !r2.ok { return kres_err(r2.err, r2.errpos) }
+        return spawn KRes { key: r2.val.s, pos: r2.pos, ok: true, err: "", errpos: 0 }
+    }
+    shadow out = ""
+    shadow i = p
+    while i < str_len(s) && tx_is_bare_key_char(s.slice(i, i + 1)) {
+        out = out + s.slice(i, i + 1)
+        i += 1
+    }
+    if out == "" {
+        return kres_err("expected a key", p)
+    }
+    return spawn KRes { key: out, pos: i, ok: true, err: "", errpos: 0 }
+}
+
+// ---- value parsing ------------------------------------------
+
+pulse tv_parse(s: str, pos: int) -> VRes {
+    shadow p = tx_skip_ws(s, pos)
+    if p >= str_len(s) {
+        return vres_err("missing value", p)
+    }
+    atom ch = s.slice(p, p + 1)
+    if ch == "\"" { return tv_scan_basic(s, p) }
+    if ch == "'" { return tv_scan_literal(s, p) }
+    if ch == "[" { return tv_parse_array(s, p) }
+    if ch == "{" { return tv_parse_table(s, p) }
+    if ch == "t" || ch == "f" { return tv_parse_bool(s, p) }
+    return tv_parse_number(s, p)
+}
+
+pulse tv_parse_bool(s: str, pos: int) -> VRes {
+    if str_slice(s, pos, pos + 4) == "true" {
+        atom nx = tv_delim_at(s, pos + 4)
+        if nx { return vres_ok(tval_new("bool", "true"), pos + 4) }
+    }
+    if str_slice(s, pos, pos + 5) == "false" {
+        atom nx2 = tv_delim_at(s, pos + 5)
+        if nx2 { return vres_ok(tval_new("bool", "false"), pos + 5) }
+    }
+    return vres_err("invalid value (expected 'true' or 'false')", pos)
+}
+
+// True when position p is at a value delimiter (or the end).
+pulse tv_delim_at(s: str, p: int) -> bool {
+    if p >= str_len(s) { return true }
+    atom ch = s.slice(p, p + 1)
+    return tx_is_ws(ch) || ch == "," || ch == "]" || ch == "}"
+}
+
+pulse tv_parse_number(s: str, pos: int) -> VRes {
+    shadow i = pos
+    shadow tok = ""
+    while i < str_len(s) && !tv_delim_at(s, i) {
+        tok = tok + s.slice(i, i + 1)
+        i += 1
+    }
+    if tok == "" {
+        return vres_err("invalid value", pos)
+    }
+    if tok == "inf" || tok == "+inf" || tok == "-inf" || tok == "nan" || tok == "+nan" || tok == "-nan" {
+        return vres_ok(tval_new("float", tok), i)
+    }
+    // Dates/times are valid TOML but not part of the entry
+    // format; call them out specifically for a clearer error.
+    if str_contains(tok, "T") || str_contains(tok, ":") {
+        return vres_err(f"date/time value '{tok}' is not part of the registry entry format", pos)
+    }
+    shadow body = tok
+    if str_starts_with(body, "+") || str_starts_with(body, "-") {
+        body = str_slice_from(body, 1)
+    }
+    if str_starts_with(body, "0x") || str_starts_with(body, "0o") || str_starts_with(body, "0b") {
+        return vres_err(f"non-decimal integer '{tok}' is not part of the registry entry format", pos)
+    }
+    if str_contains(body, ".") || str_contains(body, "e") || str_contains(body, "E") {
+        // Float: digits, '.', 'e/E', signs and underscores only.
+        shadow okf = body != ""
+        shadow j = 0
+        shadow digits = 0
+        while j < str_len(body) {
+            atom c = body.slice(j, j + 1)
+            if is_digit(c) { digits += 1 }
+            elif c == "." || c == "e" || c == "E" || c == "+" || c == "-" || c == "_" { }
+            else { okf = false }
+            j += 1
+        }
+        if okf && digits > 0 {
+            return vres_ok(tval_new("float", tok), i)
+        }
+        return vres_err(f"invalid number '{tok}'", pos)
+    }
+    // Integer: digits with single underscores between digits.
+    if body == "" {
+        return vres_err(f"invalid value '{tok}'", pos)
+    }
+    shadow ok = true
+    shadow k = 0
+    while k < str_len(body) {
+        atom c2 = body.slice(k, k + 1)
+        if is_digit(c2) { }
+        elif c2 == "_" {
+            if k == 0 || k == str_len(body) - 1 { ok = false }
+            elif !is_digit(body.slice(k - 1, k)) || !is_digit(body.slice(k + 1, k + 2)) { ok = false }
+        } else {
+            ok = false
+        }
+        k += 1
+    }
+    if !ok {
+        return vres_err(f"invalid value '{tok}'", pos)
+    }
+    return vres_ok(tval_new("int", str_replace(tok, "_", "")), i)
+}
+
+pulse tv_parse_array(s: str, pos: int) -> VRes {
+    atom elems: Vec<TVal> = spawn Vec<TVal> { }
+    shadow p = pos + 1
+    shadow done = false
+    while !done {
+        p = tx_skip_ws(s, p)
+        if p >= str_len(s) {
+            return vres_err("unterminated array", pos)
+        }
+        if s.slice(p, p + 1) == "]" {
+            return vres_ok(tval_arr(elems), p + 1)
+        }
+        atom r = tv_parse(s, p)
+        if !r.ok { return r }
+        elems.push(r.val)
+        p = tx_skip_ws(s, r.pos)
+        if p >= str_len(s) {
+            return vres_err("unterminated array", pos)
+        }
+        atom ch = s.slice(p, p + 1)
+        if ch == "," {
+            p += 1
+        } elif ch == "]" {
+            return vres_ok(tval_arr(elems), p + 1)
+        } else {
+            return vres_err("expected ',' or ']' in array", p)
+        }
+    }
+    return vres_err("unterminated array", pos)
+}
+
+pulse tv_parse_table(s: str, pos: int) -> VRes {
+    atom ks: Vec<str> = spawn Vec<str> { }
+    atom vs: Vec<TVal> = spawn Vec<TVal> { }
+    shadow p = tx_skip_ws(s, pos + 1)
+    if p < str_len(s) && s.slice(p, p + 1) == "}" {
+        return vres_ok(tval_tbl(ks, vs), p + 1)
+    }
+    shadow done = false
+    while !done {
+        atom kr = tv_parse_key(s, p)
+        if !kr.ok { return vres_err(kr.err, kr.errpos) }
+        shadow i = 0
+        while i < ks.len() {
+            if ks.get(i) == kr.key {
+                return vres_err(f"duplicate key '{kr.key}' in inline table", p)
+            }
+            i += 1
+        }
+        p = tx_skip_ws(s, kr.pos)
+        if p >= str_len(s) || s.slice(p, p + 1) != "=" {
+            return vres_err("expected '=' after key in inline table", p)
+        }
+        atom vr = tv_parse(s, p + 1)
+        if !vr.ok { return vr }
+        ks.push(kr.key)
+        vs.push(vr.val)
+        p = tx_skip_ws(s, vr.pos)
+        if p >= str_len(s) {
+            return vres_err("unterminated inline table", pos)
+        }
+        atom ch = s.slice(p, p + 1)
+        if ch == "," {
+            atom q = tx_skip_ws(s, p + 1)
+            if q < str_len(s) && s.slice(q, q + 1) == "}" {
+                return vres_err("trailing comma in inline table", p)
+            }
+            p += 1
+        } elif ch == "}" {
+            return vres_ok(tval_tbl(ks, vs), p + 1)
+        } else {
+            return vres_err("expected ',' or '}' in inline table", p)
+        }
+    }
+    return vres_err("unterminated inline table", pos)
+}
+
+// ---- header parsing -----------------------------------------
+
+// Validate a section/array header name: dot-separated bare
+// segments. Returns the name, or "" when invalid.
+pulse tx_header_name(inner0: str) -> str {
+    atom inner = str_trim(inner0)
+    if inner == "" { return "" }
+    atom parts = str_split(inner, ".")
+    shadow out = ""
+    shadow i = 0
+    while i < parts.len() {
+        atom seg = str_trim(parts.get(i))
+        if seg == "" { return "" }
+        shadow j = 0
+        while j < str_len(seg) {
+            if !tx_is_bare_key_char(seg.slice(j, j + 1)) { return "" }
+            j += 1
+        }
+        if out != "" { out = out + "." }
+        out = out + seg
+        i += 1
+    }
+    return out
+}
+
+// ---- the parser ---------------------------------------------
+
+// Parse a whole registry entry document, strictly.
+pulse toml_strict_parse(text: str) -> TDoc {
+    atom insts: Vec<TInst> = spawn Vec<TInst> { }
+    atom errors: Vec<str> = spawn Vec<str> { }
+
+    // Current instance accumulator (starts as the root).
+    shadow cur_sec = ""
+    shadow cur_arr = false
+    shadow cur_line = 0
+    shadow cur_keys: Vec<str> = spawn Vec<str> { }
+    shadow cur_vals: Vec<TVal> = spawn Vec<TVal> { }
+    shadow cur_klines: Vec<int> = spawn Vec<int> { }
+
+    // Group physical lines into logical statements: a
+    // statement continues while its brackets are unbalanced.
+    atom lines = str_split_lines(text)
+    shadow buf = ""
+    shadow buf_line = 0
+    shadow li = 0
+    while li < lines.len() {
+        atom lineno = li + 1
+        atom raw = tx_strip_comment(lines.get(li))
+        li += 1
+        if buf == "" && str_trim(raw) == "" {
+            // Blank / comment-only line between statements.
+        } else {
+            if buf == "" {
+                buf_line = lineno
+                buf = raw
+            } else {
+                buf = buf + "\n" + raw
+            }
+            atom d = tx_depth(buf)
+            if d < 0 {
+                errors.push(f"line {lineno}: unbalanced closing bracket")
+                buf = ""
+            } elif d == 0 {
+                // Statement complete: classify and process.
+                atom tt = str_trim(buf)
+                if str_starts_with(tt, "[[") {
+                    if !str_ends_with(tt, "]]") || str_len(tt) < 5 {
+                        errors.push(f"line {buf_line}: malformed array-table header")
+                    } else {
+                        atom nm = tx_header_name(str_slice(tt, 2, str_len(tt) - 2))
+                        if nm == "" {
+                            errors.push(f"line {buf_line}: invalid section name in header")
+                        } else {
+                            insts.push(spawn TInst {
+                                sec: cur_sec, is_array: cur_arr, keys: cur_keys,
+                                vals: cur_vals, klines: cur_klines, line: cur_line
+                            })
+                            cur_sec = nm
+                            cur_arr = true
+                            cur_line = buf_line
+                            cur_keys = spawn Vec<str> { }
+                            cur_vals = spawn Vec<TVal> { }
+                            cur_klines = spawn Vec<int> { }
+                        }
+                    }
+                } elif str_starts_with(tt, "[") {
+                    if !str_ends_with(tt, "]") || str_len(tt) < 3 {
+                        errors.push(f"line {buf_line}: malformed section header")
+                    } else {
+                        atom nm2 = tx_header_name(str_slice(tt, 1, str_len(tt) - 1))
+                        if nm2 == "" {
+                            errors.push(f"line {buf_line}: invalid section name in header")
+                        } else {
+                            insts.push(spawn TInst {
+                                sec: cur_sec, is_array: cur_arr, keys: cur_keys,
+                                vals: cur_vals, klines: cur_klines, line: cur_line
+                            })
+                            cur_sec = nm2
+                            cur_arr = false
+                            cur_line = buf_line
+                            cur_keys = spawn Vec<str> { }
+                            cur_vals = spawn Vec<TVal> { }
+                            cur_klines = spawn Vec<int> { }
+                        }
+                    }
+                } else {
+                    // key = value
+                    atom kr = tv_parse_key(tt, 0)
+                    if !kr.ok {
+                        errors.push(f"line {buf_line + tx_count_nl(tt, kr.errpos)}: {kr.err}")
+                    } else {
+                        shadow p = tx_skip_ws(tt, kr.pos)
+                        if p < str_len(tt) && tt.slice(p, p + 1) == "." {
+                            errors.push(f"line {buf_line}: dotted keys are not part of the registry entry format")
+                        } elif p >= str_len(tt) || tt.slice(p, p + 1) != "=" {
+                            errors.push(f"line {buf_line}: expected '=' after key '{kr.key}'")
+                        } else {
+                            atom vtext = str_slice_from(tt, p + 1)
+                            atom vr = tv_parse(vtext, 0)
+                            if !vr.ok {
+                                errors.push(f"line {buf_line + tx_count_nl(vtext, vr.errpos)}: {vr.err}")
+                            } else {
+                                atom after = tx_skip_ws(vtext, vr.pos)
+                                if after < str_len(vtext) {
+                                    errors.push(f"line {buf_line + tx_count_nl(vtext, after)}: trailing characters after value")
+                                } else {
+                                    // Duplicate key in this instance?
+                                    shadow dup = false
+                                    shadow dup_line = 0
+                                    shadow di = 0
+                                    while di < cur_keys.len() {
+                                        if cur_keys.get(di) == kr.key {
+                                            dup = true
+                                            dup_line = cur_klines.get(di)
+                                        }
+                                        di += 1
+                                    }
+                                    if dup {
+                                        errors.push(f"line {buf_line}: duplicate key '{kr.key}' (first defined at line {dup_line})")
+                                    } else {
+                                        cur_keys.push(kr.key)
+                                        cur_vals.push(vr.val)
+                                        cur_klines.push(buf_line)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                buf = ""
+            }
+        }
+    }
+    if buf != "" {
+        errors.push(f"line {buf_line}: unterminated array or inline table")
+    }
+    insts.push(spawn TInst {
+        sec: cur_sec, is_array: cur_arr, keys: cur_keys,
+        vals: cur_vals, klines: cur_klines, line: cur_line
+    })
+    return spawn TDoc { insts: insts, errors: errors }
+}

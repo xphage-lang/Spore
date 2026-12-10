@@ -1,0 +1,90 @@
+# Validate Package Submission -- the registry CI gate.
+#
+# Implements the automated publishing flow of the ecosystem
+# specification (Part I, section 5): no human hand-edits a
+# registry entry into main. A publisher runs `xpm publish`,
+# opens a pull request that adds or updates packages/*.toml,
+# and this workflow validates the submission. If validation
+# passes and the PR touches nothing outside packages/*.toml,
+# it is auto-merged; anything else waits for a maintainer.
+# (Specification step 7: first-time publishers should get a
+# manual security review -- that is a maintainer policy on
+# top of this workflow, not something CI can decide.)
+#
+# Two validators run the same rule set (see README,
+# "Validation"):
+#   * validate          -- scripts/validate_package.py, the
+#                          zero-dependency Python mirror. Fast,
+#                          runs anywhere.
+#   * validate-xphage   -- tools/validate.xp, the canonical
+#                          validator written in XPhage itself,
+#                          built here against a fresh checkout
+#                          of the compiler. This is the
+#                          cross-check that the mirror and the
+#                          real tool agree.
+name: Validate Package Submission
+
+on:
+  pull_request:
+    paths: ["packages/*.toml"]
+  push:
+    branches: [main]
+    paths: ["packages/*.toml", "tools/**", "scripts/**", ".github/workflows/validate.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate registry entries (Python mirror)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate submission
+        run: python3 scripts/validate_package.py
+
+  validate-xphage:
+    name: Validate registry entries (canonical XPhage validator)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the XPhage compiler
+        uses: actions/checkout@v4
+        with:
+          repository: xphage-lang/XPhage
+          path: xphage
+      - name: Build the compiler (transpiler backend)
+        # `make` builds build/std/xphage; `make xprt` builds
+        # the runtime archive the compiled tools link against.
+        # g++ and make are preinstalled on ubuntu-latest; the
+        # transpiler backend needs no LLVM.
+        run: |
+          make -C xphage
+          make -C xphage xprt
+      - name: Build the Spore tools and validate the index
+        run: XPHAGE_HOME="$GITHUB_WORKSPACE/xphage" ./spore validate .
+
+  auto-merge:
+    name: Auto-merge valid submissions
+    needs: [validate, validate-xphage]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Auto-merge when the PR only touches packages/*.toml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          files=$(gh pr view ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --json files --jq '.files[].path')
+          echo "Changed files:"
+          echo "$files"
+          if printf '%s\n' "$files" | grep -qvE '^packages/[^/]+\.toml$'; then
+            echo "PR touches files outside packages/*.toml -- leaving for manual review."
+            exit 0
+          fi
+          # Requires "Allow auto-merge" to be enabled in the
+          # repository settings; branch protection rules on
+          # main should require the two validate jobs above.
+          gh pr merge --auto --squash --repo ${{ github.repository }} ${{ github.event.pull_request.number }}

@@ -1,0 +1,435 @@
+// ============================================================
+// Spore -- gensite.xp: the Layer 3 discovery website
+// generator (specification section 6).
+//
+//   spore-gensite [INDEX_DIR] [OUT_DIR]
+//       INDEX_DIR defaults to the current directory;
+//       OUT_DIR defaults to INDEX_DIR/docs (the GitHub Pages
+//       source folder of this repository).
+//
+// Reads every packages/*.toml and emits plain HTML + one
+// stylesheet: an index page listing all packages, and one
+// page per package with its metadata, documentation page
+// list and full version table. No JavaScript, no framework,
+// no build inputs beyond the index itself.
+//
+// Entries are parsed with the same strict schema the
+// validator enforces (spore_index.xh): an invalid entry
+// aborts generation rather than silently vanishing from the
+// site. Run `spore validate` first for the full report.
+//
+// Substitutions vs. the specification's Layer 3 design are
+// listed in the README (Astro/Pagefind are not used; the
+// site is regenerated on merge, not nightly; documentation
+// pages are linked at their pinned docs_commit in the
+// publisher's repository instead of being rendered here).
+// ============================================================
+
+~link "io"
+~link "os"
+~link "string"
+~link "collections"
+
+pulse usage_text() -> str {
+    shadow t = "spore-gensite 0.1.0 -- generate the Spore discovery website\n\n"
+    t = t + "Usage: spore-gensite [INDEX_DIR] [OUT_DIR]\n\n"
+    t = t + "INDEX_DIR defaults to the current directory; OUT_DIR\n"
+    t = t + "defaults to INDEX_DIR/docs.\n"
+    return t
+}
+
+pulse blank_ver() -> SVer {
+    return spawn SVer {
+        version: "", tag: "", commit: "", docs_commit: "",
+        sha256: "", xphage_min: "", yanked: false, yanked_reason: ""
+    }
+}
+
+// The version a visitor should install: the highest
+// non-yanked version; if every version is yanked, the
+// highest overall (the package page badges it as yanked).
+pulse pick_latest(e: ref SEntry) -> SVer {
+    shadow best = blank_ver()
+    shadow found = false
+    shadow i = 0
+    while i < e.versions.len() {
+        atom v = e.versions.get(i)
+        i += 1
+        if !v.yanked {
+            if !found || ver_cmp3(v.version, best.version) > 0 {
+                best = v
+                found = true
+            }
+        }
+    }
+    if found { return best }
+    shadow j = 0
+    while j < e.versions.len() {
+        atom v2 = e.versions.get(j)
+        j += 1
+        if j == 1 || ver_cmp3(v2.version, best.version) > 0 {
+            best = v2
+        }
+    }
+    return best
+}
+
+// Versions, newest first.
+pulse versions_desc(e: ref SEntry) -> Vec<SVer> {
+    atom out: Vec<SVer> = spawn Vec<SVer> { }
+    shadow i = 0
+    while i < e.versions.len() {
+        out.push(e.versions.get(i))
+        i += 1
+    }
+    shadow a = 1
+    while a < out.len() {
+        atom key = out.get(a)
+        shadow b = a - 1
+        shadow done = false
+        while b >= 0 && !done {
+            if ver_cmp3(out.get(b).version, key.version) < 0 {
+                out.set(b + 1, out.get(b))
+                b -= 1
+            } else {
+                done = true
+            }
+        }
+        out.set(b + 1, key)
+        a += 1
+    }
+    return out
+}
+
+// Entries sorted by package name.
+pulse entries_sorted(v: ref Vec<SEntry>) -> Vec<SEntry> {
+    atom out: Vec<SEntry> = spawn Vec<SEntry> { }
+    shadow i = 0
+    while i < v.len() {
+        out.push(v.get(i))
+        i += 1
+    }
+    shadow a = 1
+    while a < out.len() {
+        atom key = out.get(a)
+        shadow b = a - 1
+        shadow done = false
+        while b >= 0 && !done {
+            if out.get(b).name > key.name {
+                out.set(b + 1, out.get(b))
+                b -= 1
+            } else {
+                done = true
+            }
+        }
+        out.set(b + 1, key)
+        a += 1
+    }
+    return out
+}
+
+// Documentation pages: by declared order when present,
+// otherwise in file order.
+pulse pages_sorted(e: ref SEntry) -> Vec<SPage> {
+    atom out: Vec<SPage> = spawn Vec<SPage> { }
+    shadow i = 0
+    while i < e.pages.len() {
+        out.push(e.pages.get(i))
+        i += 1
+    }
+    shadow a = 1
+    while a < out.len() {
+        atom key = out.get(a)
+        shadow b = a - 1
+        shadow done = false
+        while b >= 0 && !done {
+            atom prev = out.get(b)
+            shadow prev_first = false
+            if key.has_order && prev.has_order {
+                prev_first = prev.order > key.order
+            } elif key.has_order && !prev.has_order {
+                prev_first = true
+            }
+            if prev_first {
+                out.set(b + 1, prev)
+                b -= 1
+            } else {
+                done = true
+            }
+        }
+        out.set(b + 1, key)
+        a += 1
+    }
+    return out
+}
+
+pulse short_hash(h: str, n: int) -> str {
+    if str_len(h) <= n { return h }
+    return str_slice_to(h, n)
+}
+
+// Strip a trailing "/" and a trailing ".git" from a
+// repository URL, for building web links from it.
+pulse repo_web_base(repo0: str) -> str {
+    shadow repo = repo0
+    if str_ends_with(repo, "/") { repo = str_slice_to(repo, str_len(repo) - 1) }
+    if str_ends_with(repo, ".git") { repo = str_slice_to(repo, str_len(repo) - 4) }
+    return repo
+}
+
+pulse is_web_repo(repo: str) -> bool {
+    return str_starts_with(repo, "http://") || str_starts_with(repo, "https://")
+}
+
+// URL of a file in the publisher's repository at a pinned
+// commit (GitHub-style /blob/ path), or "" when the
+// repository is not a web URL.
+pulse blob_url(repo: str, commit: str, path: str) -> str {
+    if !is_web_repo(repo) || commit == "" { return "" }
+    return repo_web_base(repo) + "/blob/" + commit + "/" + path
+}
+
+pulse commit_url(repo: str, commit: str) -> str {
+    if !is_web_repo(repo) || commit == "" { return "" }
+    return repo_web_base(repo) + "/commit/" + commit
+}
+
+pulse join_path(a: str, b: str) -> str {
+    if a == "" { return b }
+    if str_ends_with(a, "/") { return a + b }
+    return a + "/" + b
+}
+
+pulse css_text() -> str {
+    shadow t = ""
+    t = t + "body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; line-height: 1.5; color: #1a1a1a; }\n"
+    t = t + "a { color: #0b5cad; }\n"
+    t = t + "header h1 { margin-bottom: 0.2rem; }\n"
+    t = t + ".sub { color: #555; margin-top: 0; }\n"
+    t = t + "table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n"
+    t = t + "th, td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }\n"
+    t = t + "th { background: #f2f2f2; }\n"
+    t = t + ".pkg { border: 1px solid #ccc; border-radius: 6px; padding: 0.8rem 1rem; margin: 0.8rem 0; }\n"
+    t = t + ".pkg h2 { margin: 0 0 0.3rem 0; font-size: 1.2rem; }\n"
+    t = t + ".badge { display: inline-block; border: 1px solid #888; border-radius: 1rem; padding: 0 0.5rem; font-size: 0.8rem; color: #333; }\n"
+    t = t + ".yanked { border-color: #b00020; color: #b00020; }\n"
+    t = t + "code, pre { font-family: ui-monospace, monospace; }\n"
+    t = t + "pre { background: #f6f6f6; padding: 0.6rem; overflow-x: auto; }\n"
+    t = t + "footer { margin-top: 3rem; color: #555; font-size: 0.9rem; }\n"
+    return t
+}
+
+pulse page_head(title: str, css_href: str) -> str {
+    shadow t = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
+    t = t + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+    t = t + f"<title>{html_escape(title)}</title>\n"
+    t = t + f"<link rel=\"stylesheet\" href=\"{css_href}\">\n</head>\n<body>\n"
+    return t
+}
+
+pulse page_foot() -> str {
+    shadow t = "<footer><p>Generated by <code>spore-gensite</code> from the "
+    t = t + "<a href=\"https://github.com/xphage-lang/Spore\">Spore registry index</a>. "
+    t = t + "Package resolution (<code>xpm add</code>) reads the index as a git repository "
+    t = t + "and never depends on this website.</p></footer>\n</body>\n</html>\n"
+    return t
+}
+
+pulse index_page(pkgs: ref Vec<SEntry>) -> str {
+    shadow t = page_head("Spore -- XPhage Package Registry", "style.css")
+    t = t + "<header><h1>Spore</h1>\n"
+    t = t + "<p class=\"sub\">The package registry for the <a href=\"https://github.com/xphage-lang/XPhage\">XPhage</a> programming language.</p></header>\n"
+    if pkgs.len() == 0 {
+        t = t + "<p><strong>No packages have been published yet.</strong></p>\n"
+        t = t + "<p>Spore is a sparse index: one TOML file per package in a git repository, "
+        t = t + "read directly by <code>xpm</code>. Publishing is automated -- a publisher runs "
+        t = t + "<code>xpm publish</code>, opens a pull request against the index, and CI "
+        t = t + "validation gates the merge. This page is generated from the index and will "
+        t = t + "list packages as they are published.</p>\n"
+    } else {
+        t = t + f"<p>{pkgs.len()} package(s). Install any of them with <code>xpm add &lt;name&gt;</code>.</p>\n"
+        shadow i = 0
+        while i < pkgs.len() {
+            atom e = pkgs.get(i)
+            i += 1
+            atom latest = pick_latest(e)
+            t = t + "<div class=\"pkg\">\n"
+            t = t + f"<h2><a href=\"packages/{html_escape(e.name)}.html\">{html_escape(e.name)}</a></h2>\n"
+            t = t + f"<p>{html_escape(e.description)}</p>\n"
+            t = t + f"<p>Latest: <strong>{html_escape(latest.version)}</strong>"
+            if latest.yanked {
+                t = t + " <span class=\"badge yanked\">yanked</span>"
+            }
+            if e.trust_level != "" {
+                t = t + f" <span class=\"badge\">{html_escape(e.trust_level)}</span>"
+            }
+            t = t + f" &middot; <a href=\"{html_escape(e.repository)}\">repository</a></p>\n"
+            t = t + "</div>\n"
+        }
+    }
+    t = t + page_foot()
+    return t
+}
+
+pulse package_page(e: ref SEntry) -> str {
+    atom latest = pick_latest(e)
+    shadow t = page_head(f"{e.name} -- Spore", "../style.css")
+    t = t + f"<p><a href=\"../index.html\">&larr; all packages</a></p>\n"
+    t = t + f"<header><h1>{html_escape(e.name)}</h1>\n"
+    t = t + f"<p class=\"sub\">{html_escape(e.description)}</p></header>\n"
+
+    t = t + "<table>\n"
+    t = t + f"<tr><th>Repository</th><td><a href=\"{html_escape(e.repository)}\">{html_escape(e.repository)}</a></td></tr>\n"
+    t = t + f"<tr><th>License</th><td>{html_escape(e.license)}</td></tr>\n"
+    if e.publisher != "" {
+        t = t + f"<tr><th>Publisher</th><td>{html_escape(e.publisher)}</td></tr>\n"
+    }
+    if e.trust_level != "" {
+        t = t + f"<tr><th>Trust level</th><td>{html_escape(e.trust_level)}</td></tr>\n"
+    }
+    if e.homepage != "" {
+        t = t + f"<tr><th>Homepage</th><td><a href=\"{html_escape(e.homepage)}\">{html_escape(e.homepage)}</a></td></tr>\n"
+    }
+    if e.keywords.len() > 0 {
+        shadow kw = ""
+        shadow ki = 0
+        while ki < e.keywords.len() {
+            if ki > 0 { kw = kw + ", " }
+            kw = kw + html_escape(e.keywords.get(ki))
+            ki += 1
+        }
+        t = t + f"<tr><th>Keywords</th><td>{kw}</td></tr>\n"
+    }
+    t = t + "</table>\n"
+
+    t = t + "<h2>Install</h2>\n"
+    t = t + f"<pre>xpm add {html_escape(e.name)}\n~link \"{html_escape(e.name)}\"</pre>\n"
+
+    if e.pages.len() > 0 {
+        t = t + "<h2>Documentation</h2>\n<ul>\n"
+        atom pages = pages_sorted(e)
+        shadow dcommit = latest.docs_commit
+        if dcommit == "" { dcommit = latest.commit }
+        shadow di = 0
+        while di < pages.len() {
+            atom pg = pages.get(di)
+            di += 1
+            atom full = join_path(e.docs_path, pg.file)
+            atom url = blob_url(e.repository, dcommit, full)
+            if url != "" {
+                t = t + f"<li><a href=\"{html_escape(url)}\">{html_escape(pg.title)}</a></li>\n"
+            } else {
+                t = t + f"<li>{html_escape(pg.title)} (<code>{html_escape(full)}</code> in the package repository)</li>\n"
+            }
+        }
+        t = t + "</ul>\n"
+    }
+
+    t = t + "<h2>Versions</h2>\n<table>\n"
+    t = t + "<tr><th>Version</th><th>Tag</th><th>Commit</th><th>SHA-256</th><th>Requires</th><th>Status</th></tr>\n"
+    atom vers = versions_desc(e)
+    shadow vi = 0
+    while vi < vers.len() {
+        atom v = vers.get(vi)
+        vi += 1
+        t = t + "<tr>"
+        t = t + f"<td><strong>{html_escape(v.version)}</strong></td>"
+        t = t + f"<td>{html_escape(v.tag)}</td>"
+        atom curl = commit_url(e.repository, v.commit)
+        if curl != "" {
+            t = t + f"<td><a href=\"{html_escape(curl)}\"><code>{html_escape(short_hash(v.commit, 10))}</code></a></td>"
+        } else {
+            t = t + f"<td><code>{html_escape(short_hash(v.commit, 10))}</code></td>"
+        }
+        t = t + f"<td><code>{html_escape(short_hash(v.sha256, 12))}&hellip;</code></td>"
+        if v.xphage_min != "" {
+            t = t + f"<td>XPhage &ge; {html_escape(v.xphage_min)}</td>"
+        } else {
+            t = t + "<td>&mdash;</td>"
+        }
+        if v.yanked {
+            t = t + f"<td><span class=\"badge yanked\">yanked</span> {html_escape(v.yanked_reason)}</td>"
+        } else {
+            t = t + "<td>&mdash;</td>"
+        }
+        t = t + "</tr>\n"
+    }
+    t = t + "</table>\n"
+    t = t + page_foot()
+    return t
+}
+
+pulse main() {
+    atom args = os_args()
+    if args.len() > 3 {
+        eprintln(usage_text())
+        os_exit(2)
+    }
+    shadow root = "."
+    shadow out = ""
+    if args.len() >= 2 {
+        atom a = args.get(1)
+        if a == "help" || a == "--help" || a == "-h" {
+            beam usage_text()
+            os_exit(0)
+        }
+        if a == "version" || a == "--version" {
+            beam "spore-gensite 0.1.0"
+            os_exit(0)
+        }
+        root = a
+    }
+    if args.len() == 3 {
+        out = args.get(2)
+    }
+    if out == "" {
+        out = path_join(root, "docs")
+    }
+    atom pkgdir = path_join(root, "packages")
+    if !io_is_dir(pkgdir) {
+        eprintln(f"spore-gensite: error: no packages/ directory under '{root}' (not a Spore index?)")
+        os_exit(2)
+    }
+    atom names = list_dir(pkgdir)
+    atom entries: Vec<SEntry> = spawn Vec<SEntry> { }
+    shadow bad = 0
+    shadow i = 0
+    while i < names.len() {
+        atom name = names.get(i)
+        i += 1
+        if str_starts_with(name, ".") {
+            // Dotfiles are not entries.
+        } elif str_ends_with(name, ".toml") && !io_is_dir(path_join(pkgdir, name)) {
+            atom text = must_read(path_join(pkgdir, name))
+            atom res = check_entry(name, text)
+            if res.ok {
+                entries.push(res.entry)
+            } else {
+                bad += 1
+                shadow ei = 0
+                while ei < res.errors.len() {
+                    eprintln(f"packages/{name}: error: {res.errors.get(ei)}")
+                    ei += 1
+                }
+            }
+        }
+    }
+    if bad > 0 {
+        eprintln("spore-gensite: refusing to generate a site from an invalid index (run `spore validate` for the full report)")
+        os_exit(1)
+    }
+    atom sorted = entries_sorted(entries)
+    ensure_dir(out)
+    ensure_dir(path_join(out, "packages"))
+    write_file(path_join(out, "style.css"), css_text())
+    write_file(path_join(out, ".nojekyll"), "")
+    write_file(path_join(out, "index.html"), index_page(sorted))
+    shadow wi = 0
+    while wi < sorted.len() {
+        atom e = sorted.get(wi)
+        wi += 1
+        write_file(path_join(path_join(out, "packages"), e.name + ".html"), package_page(e))
+    }
+    beam f"spore-gensite: generated index + {sorted.len()} package page(s) in {out}"
+    os_exit(0)
+}
