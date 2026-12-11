@@ -18,7 +18,8 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
       {<li><span>Recent</span><strong data-dl-repo={ghRepo} data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li>}
       <li><span>Versions</span><a href={`${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
     </ul>
-    <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.</p>
+    <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href={`${base}self-hosting.html`}>make your count show</a>.</p>
   </section>
   <section>
     <h2>Metadata</h2>
