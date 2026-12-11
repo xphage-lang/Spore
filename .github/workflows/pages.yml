@@ -24,11 +24,11 @@ permissions:
 
 jobs:
   gensite:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check out the XPhage compiler
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: xphage-lang/XPhage
           path: xphage
@@ -37,7 +37,7 @@ jobs:
           make -C xphage
           make -C xphage xprt
       - name: Generate the site
-        run: XPHAGE_HOME="$GITHUB_WORKSPACE/xphage" ./spore gensite .
+        run: XPHAGE_HOME="$GITHUB_WORKSPACE/xphage" sh ./spore gensite .
       - name: Commit the regenerated site
         run: |
           git config user.name "github-actions[bot]"

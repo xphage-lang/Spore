@@ -37,38 +37,38 @@ permissions:
 jobs:
   validate:
     name: Validate registry entries (Python mirror)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Validate submission
         run: python3 scripts/validate_package.py
 
   validate-xphage:
     name: Validate registry entries (canonical XPhage validator)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check out the XPhage compiler
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: xphage-lang/XPhage
           path: xphage
       - name: Build the compiler (transpiler backend)
         # `make` builds build/std/xphage; `make xprt` builds
         # the runtime archive the compiled tools link against.
-        # g++ and make are preinstalled on ubuntu-latest; the
+        # g++ and make are preinstalled on ubuntu-24.04; the
         # transpiler backend needs no LLVM.
         run: |
           make -C xphage
           make -C xphage xprt
       - name: Build the Spore tools and validate the index
-        run: XPHAGE_HOME="$GITHUB_WORKSPACE/xphage" ./spore validate .
+        run: XPHAGE_HOME="$GITHUB_WORKSPACE/xphage" sh ./spore validate .
 
   auto-merge:
     name: Auto-merge valid submissions
     needs: [validate, validate-xphage]
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: write

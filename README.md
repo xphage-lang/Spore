@@ -305,3 +305,14 @@ demo package; and a fresh project adds the demo package from this
 index via XPM and runs it. Prints PASS/FAIL per step and exits
 non-zero on failure. Requires the XPM binary at
 `~/workspace/xpm/bin/xpm` (override with `$SPORE_XPM_BIN`).
+
+## License
+
+Spore is an official project of AeonCoreX and part of the XPhage
+ecosystem. The Spore tools in this repository (validator, site
+generator, workflows) are free software, licensed under the GNU
+Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE)
+for the full text.
+
+The package index metadata under `packages/` is dedicated to the
+public domain under CC0 1.0 — see [LICENSE-DATA](LICENSE-DATA).
