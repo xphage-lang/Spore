@@ -1,0 +1,470 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for cli 0.1.0, fetched from the publisher's repository at the pinned release commit."><meta name="theme-color" content="#0D0D1A"><title>cli documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.BDWmbdiG.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>cli <span class="pkgver">v0.1.0</span></h1> <p class="lede">Command-line argument parsing for XPhage: flags, options, positionals and generated help text</p> <div class="kwtags"><span>#cli</span><span>#arguments</span><span>#parser</span><span>#help</span></div>  </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/cli.html">Overview</a> <a href="/Spore/packages/cli/versions.html">1 Version</a> <a href="/Spore/packages/cli/docs.html" class="active" aria-current="page">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/cli">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain">  <nav class="docnav" aria-label="Documentation pages"> <a href="#getting-started">Getting Started</a><a href="#api-reference">API Reference</a><a href="#examples">Examples</a> </nav> <section class="block md" id="getting-started"> <h1>Getting Started with cli</h1>
+<p><code>cli</code> is command-line argument parsing for XPhage: you describe the
+command line your program accepts, and the package parses arguments
+against that description, generates help text from it, and reports
+problems as values.</p>
+<h2>Add the dependency</h2>
+<pre><code class="language-toml"># xpm.toml
+[dependencies]
+cli = &quot;0.1.0&quot;
+</code></pre>
+<p>Then link it in your program:</p>
+<pre><code class="language-xphage">~link &quot;cli&quot;
+</code></pre>
+<p>XPM passes the package's <code>.xh</code> modules to the compiler for you. Requires
+XPhage 0.1.0 or later.</p>
+<h2>Describe, parse, act</h2>
+<p>Three steps, always in this order:</p>
+<ol>
+<li><strong>Describe</strong> — build a <code>CliApp</code> specification.</li>
+<li><strong>Parse</strong> — <code>cli_parse_os(app)</code> for the process arguments, or the pure
+<code>cli_parse(app, args)</code> for an explicit vector.</li>
+<li><strong>Act</strong> — check <code>help_requested</code> / <code>version_requested</code> / <code>ok</code>, then
+read flags, options, and positionals from the result.</li>
+</ol>
+<pre><code class="language-xphage">~link &quot;cli&quot;
+~link &quot;io&quot;
+
+pulse main() -&gt; int {
+    shadow app = cli_new(&quot;greet&quot;, &quot;0.1.0&quot;, &quot;Greet someone&quot;)
+    cli_add_flag(app, &quot;upper&quot;, &quot;u&quot;, &quot;Shout the greeting&quot;)
+    cli_add_option(app, &quot;greeting&quot;, &quot;g&quot;, &quot;TEXT&quot;, &quot;Greeting word&quot;, &quot;Hello&quot;)
+    cli_add_positional(app, &quot;name&quot;, &quot;Who to greet&quot;, true)
+
+    atom res = cli_parse_os(app)
+    if res.help_requested {
+        print(cli_help(app))
+        return 0
+    }
+    if res.version_requested {
+        println(cli_version_text(app))
+        return 0
+    }
+    if !res.ok {
+        eprint(cli_error_text(app, res))
+        return 2
+    }
+    println(cli_option_or(res, &quot;greeting&quot;, &quot;Hello&quot;) + &quot;, &quot;
+        + cli_positional_or(res, 0, &quot;world&quot;) + &quot;!&quot;)
+    return 0
+}
+</code></pre>
+<p><code>-h</code>/<code>--help</code> and <code>-V</code>/<code>--version</code> are recognised automatically; do not
+declare them yourself.</p>
+<h2>Flags, options, positionals</h2>
+<ul>
+<li>A <strong>flag</strong> is a boolean switch: <code>--upper</code>, <code>-u</code>, combined as <code>-vu</code>.
+<code>cli_add_flag(app, long_name, short_name, help)</code> — pass <code>&quot;&quot;</code> for no
+short form.</li>
+<li>An <strong>option</strong> takes a value: <code>--greeting Hi</code>, <code>--greeting=Hi</code>,
+<code>-g Hi</code>, <code>-gHi</code>. <code>cli_add_option(..., default_value)</code> applies the
+default when the option is absent; <code>cli_add_required_option(...)</code>
+makes absence an error instead.</li>
+<li>A <strong>positional</strong> is a bare argument matched in declaration order:
+<code>cli_add_positional(app, name, help, required)</code>. Declare required
+positionals before optional ones. Surplus positionals are an error.
+<code>--</code> ends option parsing; everything after it is positional.</li>
+</ul>
+<h2>Reading values</h2>
+<pre><code class="language-xphage">cli_has_flag(res, &quot;upper&quot;)                 // bool
+cli_option_or(res, &quot;greeting&quot;, &quot;Hello&quot;)    // str, with fallback
+cli_get_option(res, &quot;output&quot;)              // Option&lt;str&gt;
+cli_positional_or(res, 0, &quot;world&quot;)         // str, with fallback
+cli_positional(res, 0)                     // Option&lt;str&gt;
+</code></pre>
+<p>Values are strings. Convert with the standard library when you need
+numbers: <code>str_parse_int</code>, <code>str_parse_float</code>, <code>str_parse_bool</code> (from
+<code>~link &quot;string&quot;</code>) return <code>Result</code> values you can probe.</p>
+<h2>Errors are values</h2>
+<p>Parsing never prints and never exits. On a problem — unknown argument,
+missing value, missing required option or positional, surplus positional —
+<code>res.ok</code> is false, <code>res.error</code> holds a human-readable message,
+<code>res.unknown</code> lists the unrecognised arguments, and the rest of the
+result still holds whatever parsed successfully. <code>cli_error_text(app, res)</code> renders the conventional two-line error block. Your program
+chooses the exit code (2 is the usual convention for usage errors).</p>
+<p>Because <code>cli_parse</code> is pure, it is trivially testable: build the spec,
+parse a literal vector, assert on the result. The package's own test
+suite (<code>tests/test_cli.xp</code>) does exactly this, 35 value-checked
+assertions across all three compiler backends.</p>
+<h2>Growing into the modular architecture</h2>
+<p>The example above is the single-file (<code>.xp</code>) form — the beginner
+on-ramp. As a program grows, split it the tri-modular way without
+changing any <code>cli_*</code> call:</p>
+<ul>
+<li>logic (the specification, pure pulses over <code>CliResult</code>) moves into
+<code>.xh</code> modules;</li>
+<li>the thin <code>main</code> that parses, prints, and exits becomes the <code>.xp0</code>
+execution layer;</li>
+<li>a future UI layer joins as a <code>.xui</code> sibling.</li>
+</ul>
+<p>See <code>examples/tri-modular/</code> in the repository for the same program in
+that shape, and the README's architecture section for how the package
+itself is organised the same way.</p>
+ </section><section class="block md" id="api-reference"> <h1>cli API Reference</h1>
+<p>All pulses are prefixed <code>cli_</code>. Types are plain <code>forge</code> values; there is
+no global state. Read-only parameters are passed by value (XPhage value
+semantics), builders take <code>mut_ref CliApp</code>.</p>
+<h2>Types</h2>
+<h3><code>CliApp</code></h3>
+<p>The specification of one program's command line.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td><code>str</code></td>
+<td>program name, used in usage and version text</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td><code>str</code></td>
+<td>program version</td>
+</tr>
+<tr>
+<td><code>about</code></td>
+<td><code>str</code></td>
+<td>one-line description for help (may be <code>&quot;&quot;</code>)</td>
+</tr>
+<tr>
+<td><code>flags</code></td>
+<td><code>Vec&lt;CliFlag&gt;</code></td>
+<td>declared flags, in order</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td><code>Vec&lt;CliOption&gt;</code></td>
+<td>declared options, in order</td>
+</tr>
+<tr>
+<td><code>positionals</code></td>
+<td><code>Vec&lt;CliPositional&gt;</code></td>
+<td>declared positionals, in order</td>
+</tr>
+</tbody>
+</table>
+<h3><code>CliFlag</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>long_name</code></td>
+<td><code>str</code></td>
+<td><code>--verbose</code></td>
+</tr>
+<tr>
+<td><code>short_name</code></td>
+<td><code>str</code></td>
+<td><code>-v</code>, or <code>&quot;&quot;</code> for none</td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td><code>str</code></td>
+<td>help line</td>
+</tr>
+</tbody>
+</table>
+<h3><code>CliOption</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>long_name</code></td>
+<td><code>str</code></td>
+<td><code>--output</code></td>
+</tr>
+<tr>
+<td><code>short_name</code></td>
+<td><code>str</code></td>
+<td><code>-o</code>, or <code>&quot;&quot;</code> for none</td>
+</tr>
+<tr>
+<td><code>value_name</code></td>
+<td><code>str</code></td>
+<td>placeholder in help, e.g. <code>FILE</code></td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td><code>str</code></td>
+<td>help line</td>
+</tr>
+<tr>
+<td><code>default_value</code></td>
+<td><code>str</code></td>
+<td>applied when absent; <code>&quot;&quot;</code> for none</td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td><code>bool</code></td>
+<td>must be supplied on the command line</td>
+</tr>
+</tbody>
+</table>
+<h3><code>CliPositional</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td><code>str</code></td>
+<td>shown as <code>&lt;name&gt;</code> (required) or <code>[name]</code></td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td><code>str</code></td>
+<td>help line</td>
+</tr>
+<tr>
+<td><code>required</code></td>
+<td><code>bool</code></td>
+<td>must be supplied</td>
+</tr>
+</tbody>
+</table>
+<h3><code>CliResult</code></h3>
+<p>The outcome of one parse.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok</code></td>
+<td><code>bool</code></td>
+<td>false when any problem was found</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td><code>str</code></td>
+<td>first problem, human-readable; <code>&quot;&quot;</code> when ok</td>
+</tr>
+<tr>
+<td><code>help_requested</code></td>
+<td><code>bool</code></td>
+<td><code>-h</code>/<code>--help</code> was present</td>
+</tr>
+<tr>
+<td><code>version_requested</code></td>
+<td><code>bool</code></td>
+<td><code>-V</code>/<code>--version</code> was present</td>
+</tr>
+<tr>
+<td><code>flags_set</code></td>
+<td><code>Vec&lt;str&gt;</code></td>
+<td>long names of flags present</td>
+</tr>
+<tr>
+<td><code>option_names</code> / <code>option_values</code></td>
+<td><code>Vec&lt;str&gt;</code></td>
+<td>parallel vectors of option values (supplied or defaulted)</td>
+</tr>
+<tr>
+<td><code>positional_values</code></td>
+<td><code>Vec&lt;str&gt;</code></td>
+<td>positional values in order</td>
+</tr>
+<tr>
+<td><code>unknown</code></td>
+<td><code>Vec&lt;str&gt;</code></td>
+<td>unrecognised arguments, as given</td>
+</tr>
+</tbody>
+</table>
+<p>When <code>ok</code> is false the remaining fields still hold whatever parsed
+successfully.</p>
+<h2>Building a specification (<code>src/spec.xh</code>)</h2>
+<h3><code>cli_new(name, version, about) -&gt; CliApp</code></h3>
+<p>Start a specification. <code>-h</code>/<code>--help</code> and <code>-V</code>/<code>--version</code> are automatic.</p>
+<h3><code>cli_add_flag(app, long_name, short_name, help)</code></h3>
+<p>Add a boolean flag. <code>short_name</code> is <code>&quot;&quot;</code> or a single character without
+the dash.</p>
+<h3><code>cli_add_option(app, long_name, short_name, value_name, help, default_value)</code></h3>
+<p>Add an option taking a value. The default applies when the option is
+absent; <code>&quot;&quot;</code> means no default.</p>
+<h3><code>cli_add_required_option(app, long_name, short_name, value_name, help)</code></h3>
+<p>Add an option that must be supplied; absence is a parse error. A default
+does not satisfy a required option — use one or the other.</p>
+<h3><code>cli_add_positional(app, name, help, required)</code></h3>
+<p>Add a positional argument. Declare required positionals before optional
+ones.</p>
+<h3><code>cli_help(app) -&gt; str</code></h3>
+<p>The full help text: <code>name version</code>, about, <code>USAGE:</code> line, then <code>ARGS:</code>,
+<code>OPTIONS:</code>, and <code>FLAGS:</code> sections in declaration order with defaults and
+<code>(required)</code> marked, automatic <code>-h</code>/<code>--help</code> and <code>-V</code>/<code>--version</code> last.
+Ends with a newline.</p>
+<h3><code>cli_version_text(app) -&gt; str</code></h3>
+<p><code>&quot;name version&quot;</code> on one line.</p>
+<h2>Parsing (<code>src/parse.xh</code>, <code>src/lib.xh</code>)</h2>
+<h3><code>cli_parse(app, args) -&gt; CliResult</code></h3>
+<p>Pure parse of an explicit argument vector <strong>without</strong> the program name.
+Accepted forms: <code>--flag</code>, <code>-f</code>, combined <code>-abc</code>, <code>--opt value</code>,
+<code>--opt=value</code>, <code>-o value</code>, <code>-ovalue</code>, <code>--</code> terminator, lone <code>-</code> as a
+positional. A repeated option keeps its last value. Unknown arguments,
+missing values, missing required options/positionals, and surplus
+positionals set <code>ok = false</code> with a message in <code>error</code>. Help/version
+requests skip the required checks.</p>
+<h3><code>cli_parse_os(app) -&gt; CliResult</code></h3>
+<p>Parse the process arguments (<code>os_args()</code> without the program name). The
+only pulse in the package that touches the outside world.</p>
+<h3><code>cli_error_text(app, res) -&gt; str</code></h3>
+<p><code>&quot;error: &lt;message&gt;\nTry '&lt;name&gt; --help' for usage.\n&quot;</code> — ready to print
+to stderr.</p>
+<h2>Reading a result (<code>src/parse.xh</code>)</h2>
+<h3><code>cli_has_flag(res, long_name) -&gt; bool</code></h3>
+<p>True when the flag was present.</p>
+<h3><code>cli_has_option(res, long_name) -&gt; bool</code></h3>
+<p>True when the option has a value (supplied or defaulted).</p>
+<h3><code>cli_get_option(res, long_name) -&gt; Option&lt;str&gt;</code></h3>
+<p>The option's value, or <code>None</code>.</p>
+<h3><code>cli_option_or(res, long_name, fallback) -&gt; str</code></h3>
+<p>The option's value, or <code>fallback</code>.</p>
+<h3><code>cli_positional_count(res) -&gt; int</code></h3>
+<p>How many positional values were supplied.</p>
+<h3><code>cli_positional(res, index) -&gt; Option&lt;str&gt;</code></h3>
+<p>The positional at 0-based <code>index</code>, or <code>None</code> when out of range.</p>
+<h3><code>cli_positional_or(res, index, fallback) -&gt; str</code></h3>
+<p>The positional at <code>index</code>, or <code>fallback</code>.</p>
+<h2>Package</h2>
+<h3><code>cli_package_version() -&gt; str</code></h3>
+<p>The package version (<code>&quot;0.1.0&quot;</code>), matching <code>VERSION</code> and <code>xpm.toml</code>.
+Named distinctly from an application's own <code>--version</code> text.</p>
+ </section><section class="block md" id="examples"> <h1>cli Examples</h1>
+<p>Two forms of the same program, showing XPhage's two architectures.</p>
+<h2>Single-file (<code>.xp</code>) — the beginner on-ramp</h2>
+<p><a href="https://github.com/AeonCoreX-Lab/cli/blob/aeda8f61ddb6e45be9ef2f6128ea7210cdebee24/examples/greet.xp"><code>examples/greet.xp</code></a> holds everything in one
+file: link the package, describe the command line, parse, act. In a
+consumer project this file is the whole program.</p>
+<pre><code class="language-console">$ greet Nahid
+Hello, Nahid!
+$ greet -u -g Hi Nahid
+HI, NAHID!
+$ greet --greeting=Hey --upper World
+HEY, WORLD!
+$ greet --version
+greet 0.1.0
+$ greet --nope
+error: unknown argument: --nope
+Try 'greet --help' for usage.
+</code></pre>
+<h2>Tri-modular (<code>.xh</code> + <code>.xp0</code>) — logic and execution separated</h2>
+<p><a href="https://github.com/AeonCoreX-Lab/cli/blob/aeda8f61ddb6e45be9ef2f6128ea7210cdebee24/examples/tri-modular/"><code>examples/tri-modular/</code></a> splits the same
+program by layer:</p>
+<ul>
+<li><strong><code>greet.xh</code> (logic layer)</strong> declares the specification
+(<code>greet_app()</code>) and the pure <code>greet_line(res)</code> pulse — parse result in,
+greeting line out, no I/O. Every pulse here is unit-testable by
+calling it with values.</li>
+<li><strong><code>greet.xp0</code> (execution layer)</strong>, the same-basename sibling, only
+runs the program: parse the process arguments, present
+help/version/errors, print, choose the exit code.</li>
+</ul>
+<p>No <code>cli_*</code> call changes between the two forms; only where the code
+lives. That is the point of the architecture: start in one <code>.xp</code> file,
+and when the program grows, the logic moves to <code>.xh</code> modules, execution
+to <code>.xp0</code>, and a future UI layer joins as <code>.xui</code> — without a rewrite.</p>
+<p>The package itself is organised the same way: <code>src/spec.xh</code>,
+<code>src/parse.xh</code>, and <code>src/lib.xh</code> are all logic-layer modules, split by
+concern, and the test suite drives the pure parser directly.</p>
+<h2>Compiling the examples inside this repository</h2>
+<p>In a consumer project XPM passes the package sources automatically.
+Inside this repository, compile explicitly (stdlib modules first, then
+the package, then the example) — <code>tests/run_tests.sh</code> shows the exact
+file list:</p>
+<pre><code class="language-sh">export XPHAGE_HOME=/path/to/xphage-release-or-source-tree
+BIN=$XPHAGE_HOME/bin/xphage        # or build/llvm/xphage in a source tree
+LIB=$XPHAGE_HOME/library
+$BIN build -o greet \
+  $LIB/core/core.xh $LIB/string/string.xh $LIB/io/io.xh $LIB/os/os.xh \
+  src/spec.xh src/parse.xh src/lib.xh \
+  examples/tri-modular/greet.xh examples/tri-modular/greet.xp0
+./greet --upper World
+# HELLO, WORLD!
+</code></pre>
+ </section><p class="muted">Fetched from the publisher's repository at commit
+<code>aeda8f61dd</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>  </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/cli">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/cli" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/cli/versions.html">1 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Latest</span><strong>v0.1.0 (v0.1.0)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.0</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add cli</pre><button type="button" class="copy" data-copy="xpm add cli">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "cli"</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/cli">github.com/AeonCoreX-Lab/cli</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/cli/blob/aeda8f61ddb6e45be9ef2f6128ea7210cdebee24/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/cli/blob/aeda8f61ddb6e45be9ef2f6128ea7210cdebee24/docs/api-reference.md">API Reference</a></li><li><a href="https://github.com/AeonCoreX-Lab/cli/blob/aeda8f61ddb6e45be9ef2f6128ea7210cdebee24/docs/examples.md">Examples</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/cli">github.com/AeonCoreX-Lab/cli</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#cli</span><span>#arguments</span><span>#parser</span><span>#help</span></div></section> </aside> </div> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>
