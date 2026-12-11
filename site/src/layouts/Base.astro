@@ -220,6 +220,14 @@ footer.bandfoot::before{content:"";display:block;height:2px;background:linear-gr
     if(cache[key])return cache[key];
     var ck='spore-dl:'+key;
     try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
     var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
     if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
     var platform=m[1],host=m[2],path=m[3],url;
