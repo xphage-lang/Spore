@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import PackageHeader from '../../components/PackageHeader.astro';
 import PackageSidebar from '../../components/PackageSidebar.astro';
 import { loadPackages, latest, repoWeb, commitUrl, blobUrl } from '../../lib/packages';
+import { docsFor, renderMarkdown, slugify } from '../../lib/docs';
 export function getStaticPaths() {
   return loadPackages().map(p => ({ params: { name: p.name }, props: { p } }));
 }
@@ -11,6 +12,8 @@ const l = latest(p);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const docsCommit = l.docs_commit || l.commit;
 const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
+const fetched = docsFor(p.name);
+const readmeHtml = fetched?.readme ? renderMarkdown(fetched.readme) : null;
 ---
 <Base title={`${p.name} \u2014 Spore`} description={p.description}>
 <PackageHeader p={p} tab="overview" />
@@ -30,14 +33,20 @@ const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99)
   <p class="muted">XPM resolves the newest available release from this index, verifies the commit
   pin and checksum, and records both in your lockfile.</p>
 </section>
+{readmeHtml && (
+<section class="block md" id="readme">
+  <Fragment set:html={readmeHtml} />
+  <p class="muted">README fetched from the publisher's repository at commit
+  <code>{docsCommit.slice(0,10)}</code> when this site was regenerated; the registry stores no copy.</p>
+</section>)}
 {pages.length > 0 && (
 <section class="block" id="docs">
   <h2>Documentation</h2>
   <ul class="doclist">
-    {pages.map(pg => <li>{blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file) ? <a href={blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file)}>{pg.title}</a> : pg.title}</li>)}
+    {pages.map(pg => <li><a href={`${base}packages/${p.name}/docs.html#${slugify(pg.title)}`}>{pg.title}</a></li>)}
   </ul>
-  <p class="muted">Documentation is pinned to the latest release commit, so the docs you read
-  match the code you install.</p>
+  <p class="muted">Documentation pages are fetched from the publisher's repository at the
+  pinned release commit and rendered here, so the docs you read match the code you install.</p>
 </section>)}
 <section class="block">
   <h2>Latest release</h2>
