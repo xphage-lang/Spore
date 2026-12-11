@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import PackageCard from '../../components/PackageCard.astro';
+import { loadPackages, latest } from '../../lib/packages';
+export function getStaticPaths() {
+  const pkgs = loadPackages();
+  const kws = [...new Set(pkgs.flatMap(p => p.keywords ?? []))];
+  return kws.map(k => ({ params: { keyword: k },
+    props: { keyword: k, pkgs: pkgs.filter(p => (p.keywords ?? []).includes(k)) } }));
+}
+const { keyword, pkgs } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title={`#${keyword} packages — Spore`} description={`XPhage packages tagged ${keyword}.`}>
+<section class="block first">
+  <p class="crumb"><a href={`${base}keywords.html`}>&larr; all keywords</a></p>
+  <h1>#{keyword}</h1>
+  <p class="muted">{pkgs.length} {pkgs.length === 1 ? 'package' : 'packages'}</p>
+  <div class="pkglist">{pkgs.map(p => <PackageCard p={p} l={latest(p)} base={base} />)}</div>
+</section>
+</Base>
