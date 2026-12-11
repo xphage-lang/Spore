@@ -212,7 +212,8 @@ pulse ver_cmp3(a0: str, b0: str) -> int {
 // of:
 //   * a URL with scheme http, https, git, ssh or file and a
 //     non-empty body (a non-empty host for non-file schemes)
-//   * an SSH scp-style remote: git@host:path
+//   * an SSH scp-style remote on any git host: user@host:path
+//     (GitHub, GitLab, Codeberg/Gitea, self-hosted, ...)
 //   * an absolute local path (what `git remote get-url origin`
 //     returns for a local remote; XPM publishes it verbatim,
 //     so the gate must accept it -- private registries use
@@ -228,9 +229,11 @@ pulse url_ok(u0: str) -> bool {
         if ch == " " || ch == "\t" || ch == "\n" || ch == "\r" { return false }
         i += 1
     }
-    if str_starts_with(u, "git@") {
-        atom colon = str_find(u, ":")
-        return colon > 4 && colon < str_len(u) - 1
+    atom at = str_find(u, "@")
+    atom colon0 = str_find(u, ":")
+    if at > 0 && colon0 > at + 1 && str_find(u, "://") < 0
+        && str_find(str_slice_to(u, colon0), "/") < 0 {
+        return colon0 < str_len(u) - 1
     }
     atom sep = str_find(u, "://")
     if sep > 0 {
