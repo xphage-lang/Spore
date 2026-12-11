@@ -507,9 +507,11 @@ def url_ok(u0):
         return False
     if any(c in " \t\n\r" for c in u):
         return False
-    if u.startswith("git@"):
-        colon = u.find(":")
-        return 4 < colon < len(u) - 1
+    # scp-style SSH remote on any git host: user@host:path
+    at = u.find("@")
+    colon = u.find(":")
+    if at > 0 and colon > at + 1 and "://" not in u:
+        return colon < len(u) - 1 and "/" not in u[:colon]
     sep = u.find("://")
     if sep > 0:
         scheme = u[:sep]
