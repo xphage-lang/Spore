@@ -11,6 +11,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: regenerate-site
+  cancel-in-progress: false
 jobs:
   gensite:
     runs-on: ubuntu-24.04
@@ -35,5 +38,6 @@ jobs:
             echo "Site unchanged."
           else
             git commit -m "Regenerate discovery site"
+            git pull --rebase origin main
             git push
           fi
