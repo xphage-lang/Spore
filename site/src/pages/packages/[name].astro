@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import PackageHeader from '../../components/PackageHeader.astro';
 import PackageSidebar from '../../components/PackageSidebar.astro';
-import { loadPackages, latest, repoBase } from '../../lib/packages';
+import { loadPackages, latest, repoWeb, commitUrl, blobUrl } from '../../lib/packages';
 export function getStaticPaths() {
   return loadPackages().map(p => ({ params: { name: p.name }, props: { p } }));
 }
@@ -20,7 +20,7 @@ const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99)
   <h2>About</h2>
   <p>{p.description}</p>
   <p class="muted">Spore records this package as a registry entry only — the source lives in the
-  <a href={p.repository}>publisher's repository</a>, and every release is pinned by commit and
+  {repoWeb(p) ? <a href={repoWeb(p)}>publisher's repository</a> : "publisher's repository"}, and every release is pinned by commit and
   SHA-256 checksum, so what <code>xpm add</code> installs is exactly what was reviewed.</p>
 </section>
 <section class="block">
@@ -34,7 +34,7 @@ const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99)
 <section class="block" id="docs">
   <h2>Documentation</h2>
   <ul class="doclist">
-    {pages.map(pg => <li><a href={`${repoBase(p.repository)}/blob/${docsCommit}/${(p.docs?.path ?? 'docs/')}${pg.file}`}>{pg.title}</a></li>)}
+    {pages.map(pg => <li>{blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file) ? <a href={blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file)}>{pg.title}</a> : pg.title}</li>)}
   </ul>
   <p class="muted">Documentation is pinned to the latest release commit, so the docs you read
   match the code you install.</p>
@@ -43,7 +43,7 @@ const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99)
   <h2>Latest release</h2>
   <ul class="metalist wide">
     <li><span>Version</span><strong>{l.version}</strong>{l.tag ? ` (${l.tag})` : ''}{l.yanked ? <> — <span class="yanked">yanked</span></> : null}</li>
-    <li><span>Commit</span><a href={`${repoBase(p.repository)}/commit/${l.commit}`}><code>{l.commit.slice(0,10)}</code></a></li>
+    <li><span>Commit</span>{commitUrl(p,l.commit) ? <a href={commitUrl(p,l.commit)}><code>{l.commit.slice(0,10)}</code></a> : <code>{l.commit.slice(0,10)}</code>}</li>
     <li><span>SHA-256</span><code title={l.sha256}>{l.sha256.slice(0,16)}&hellip;</code></li>
     {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
   </ul>
