@@ -65,6 +65,8 @@ h3{font-size:.98rem;font-weight:600;margin:0 0 .3rem}
 .pkg h3{font-size:.96rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pkg h3 a{color:var(--text)}.pkg h3 a:hover{color:#7EEBFF;text-decoration:none}
 .pkg p{grid-column:1;color:var(--faint);margin:0;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pkg .dl{grid-column:1;color:var(--faint);font-size:.78rem;font-variant-numeric:tabular-nums}
+.dlnote{font-size:.82rem!important;color:var(--faint)!important;margin-top:.6rem!important;max-width:36rem}
 .pkg .ver{grid-column:2;grid-row:1/span 2;align-self:center;font-family:"Fira Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;color:var(--faint)}
 .meta{display:flex;gap:.35rem 1rem;flex-wrap:wrap;align-items:center;font-family:"Fira Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;color:var(--faint)}
 .meta .yanked,td .yanked{color:var(--danger)}
@@ -193,5 +195,51 @@ footer.bandfoot::before{content:"";display:block;height:2px;background:linear-gr
   <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span>
   <span class="mono">From Silicon to the Stars</span>
 </div></footer>
+
+<script is:inline>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(repo){
+    if(cache[repo])return cache[repo];
+    var key='spore-dl:'+repo;
+    try{var c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.t<600000){cache[repo]=Promise.resolve(c.d);return cache[repo]}}catch(e){}
+    cache[repo]=fetch('https://api.github.com/repos/'+repo+'/releases?per_page=100',{headers:{'Accept':'application/vnd.github+json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{}};var cutoff=Date.now()-90*864e5;
+        rels.forEach(function(rel){var n=0;(rel.assets||[]).forEach(function(a){n+=a.download_count||0});
+          d.total+=n; if(rel.tag_name)d.byTag[rel.tag_name]=n;
+          if(rel.published_at&&new Date(rel.published_at).getTime()>=cutoff)d.recent90+=n;});
+        try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),d:d}))}catch(e){} return d});
+    return cache[repo];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='GitHub release asset downloads across '+ok.length+' of '+list.length+' package repositories, live from the GitHub API';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>
