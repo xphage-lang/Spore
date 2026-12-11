@@ -12,7 +12,7 @@ const n = p.versions.length;
 <section class="pkgtitle">
   <h1>{p.name} <span class="pkgver">v{l.version}</span></h1>
   <p class="lede">{p.description}</p>
-  {p.keywords?.length ? <div class="kwtags">{p.keywords.map(k => <span>#{k}</span>)}</div> : null}
+  {p.keywords?.length ? <div class="kwtags">{p.keywords.map(k => <a href={`${base}keywords/${k}.html`}>#{k}</a>)}</div> : null}
   {l.yanked ? <p class="yanked-note">The latest published version is yanked; <code>xpm add</code> resolves to the newest available release.</p> : null}
 </section>
 <nav class="tabs" aria-label="Package">
