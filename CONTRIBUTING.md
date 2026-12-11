@@ -19,7 +19,7 @@ before it enters the registry.
 Clone this registry and point XPM at the working copy:
 
 ```sh
-git clone https://github.com/xphage-lang/Spore
+git clone https://github.com/xphage-lang/Spore   # your package itself may live on any git host: GitHub, GitLab, Codeberg/Gitea, self-hosted
 cd my-package
 xpm publish --index ../Spore
 ```
