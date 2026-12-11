@@ -12,6 +12,7 @@ const l = latest(p);
 const docs = docsFor(p.name);
 const commit = docs?.commit || l.docs_commit || l.commit;
 const pages = docs?.pages ?? [];
+const api = docs?.api ?? [];
 ---
 <Base title={`${p.name} documentation — Spore`} description={`Documentation for ${p.name} ${l.version}, fetched from the publisher's repository at the pinned release commit.`}>
 <PackageHeader p={p} tab="docs" />
@@ -27,6 +28,14 @@ const pages = docs?.pages ?? [];
       <Fragment set:html={renderMarkdown(pg.markdown)} />
     </section>
   ))}
+  {api.length > 0 && (
+  <section class="block" id="api-index">
+    <h2>API index</h2>
+    <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p>
+    <pre>{api.map(a => a.signature).join('\n')}</pre>
+  </section>)}
   <p class="muted">Fetched from the publisher's repository at commit
   <code>{commit.slice(0, 10)}</code> when this site was regenerated — the registry
   stores no copy, so these pages always match the pinned release.</p>
