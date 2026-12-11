@@ -1,5 +1,6 @@
 ---
-import { latest, repoWeb, blobUrl, downloadsKey, parseRepo } from '../lib/packages';
+import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages } from '../lib/packages';
+import { docsFor, reverseDependencies } from '../lib/docs';
 const { p } = Astro.props;
 const l = latest(p);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -8,6 +9,10 @@ const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99)
 const ghRepo = downloadsKey(p);
 const web = repoWeb(p);
 const platform = parseRepo(p.repository)?.platform;
+const deps = docsFor(p.name)?.dependencies ?? [];
+const known = new Set(loadPackages().map(x => x.name));
+const revDeps = reverseDependencies(p.name);
+const badgeMd = `[![Spore](https://xphage-lang.github.io/Spore/badges/${p.name}.svg)](https://xphage-lang.github.io/Spore/packages/${p.name}.html)`;
 const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
 ---
 <aside class="side" aria-label="Package metadata">
@@ -36,6 +41,19 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
     <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
     <p class="sidehint">Then link it in your XPhage source:</p>
     <pre>~link "{p.name}"</pre>
+  </section>
+  <section>
+    <h2>Dependencies</h2>
+    {deps.length ? <ul class="metalist">{deps.map(d => <li>{known.has(d.name) ? <a href={`${base}packages/${d.name}.html`}>{d.name}</a> : d.name} {d.requirement}</li>)}</ul>
+      : <p class="sidehint">None declared in the pinned manifest.</p>}
+    <h2>Used by</h2>
+    {revDeps.length ? <ul class="metalist">{revDeps.map(n => <li><a href={`${base}packages/${n}.html`}>{n}</a></li>)}</ul>
+      : <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p>}
+  </section>
+  <section>
+    <h2>Badge</h2>
+    <p><img src={`${base}badges/${p.name}.svg`} alt={`Spore v${l.version}`} /></p>
+    <pre>{badgeMd}</pre>
   </section>
   {p.homepage && <section><h2>Homepage</h2><p><a href={p.homepage}>{p.homepage.replace(/^https?:\/\//,'')}</a></p></section>}
   {pages.length > 0 && (
