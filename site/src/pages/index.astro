@@ -93,7 +93,7 @@ xpm publish</pre>
 <script is:inline src={`${base}pagefind/pagefind-ui.js`}></script>
 <script is:inline>
   window.addEventListener('DOMContentLoaded', function () {
-    if (window.PagefindUI) new PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false, placeholder: 'Search packages' });
+    if (window.PagefindUI) new PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false, translations: { placeholder: 'Search packages' } });
     document.addEventListener('keydown', function (e) {
       if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
         var input = document.querySelector('.pagefind-ui__search-input');

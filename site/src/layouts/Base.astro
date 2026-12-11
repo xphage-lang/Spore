@@ -148,9 +148,12 @@ footer.bandfoot::before{content:"";display:block;height:2px;background:linear-gr
 .footbase a{color:var(--muted)}
 .pagefind-ui{--pagefind-ui-scale:.95;--pagefind-ui-primary:var(--cyan);--pagefind-ui-text:var(--text);--pagefind-ui-background:#fff;--pagefind-ui-border:transparent;--pagefind-ui-tag:var(--panel);--pagefind-ui-border-width:0px;--pagefind-ui-border-radius:999px;--pagefind-ui-font:inherit}
 .pagefind-ui__form{position:relative}
-.pagefind-ui__search-input{height:3rem;font-size:1rem;color:#14142B!important;padding-left:1.3rem!important}
+/* Pagefind draws a magnifier icon (::before, left ~20px) inside the input;
+   keep text clear of it and colour it for the white input background. */
+.pagefind-ui .pagefind-ui__form::before{background-color:#55557A;left:1.25rem;top:1.5rem;transform:translateY(-50%);opacity:.85}
+.pagefind-ui .pagefind-ui__search-input{height:3rem;font-size:1rem;color:#14142B!important;padding:0 4.25rem 0 3.25rem!important}
 .pagefind-ui__search-input::placeholder{color:#55557A!important;opacity:1!important;font-weight:500}
-.pagefind-ui__search-clear{color:#14142B!important}
+.pagefind-ui .pagefind-ui__search-clear{color:#14142B!important;top:.2rem;height:2.6rem}
 .pagefind-ui__drawer{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 1rem;margin-top:.6rem}
 .pagefind-ui__result{border-top:1px solid var(--line)!important}
 .pagefind-ui__result-title,.pagefind-ui__result-excerpt,.pagefind-ui__message{color:var(--text)!important}
