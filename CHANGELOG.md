@@ -38,6 +38,15 @@ tools are **written in XPhage itself**.
 
 ### Added
 
+- Build-time documentation fetch: on every site regeneration the
+  README and declared docs pages of each package are fetched from
+  the publisher's own git repository (any git host, plain
+  `git fetch`) at the exact commit pinned in the registry entry,
+  and rendered on the package overview (README) and a dedicated
+  Documentation page. Fetched copies are never stored in this
+  repository (`site/src/generated/` is gitignored); if a host is
+  unreachable the page links out instead of failing the build.
+
 - Any-git-platform support made explicit end to end: package
   repositories on GitLab, Codeberg/Gitea/Forgejo and
   self-hosted servers (https/ssh/git/scp-style URLs) get
