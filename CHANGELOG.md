@@ -38,6 +38,16 @@ tools are **written in XPhage itself**.
 
 ### Added
 
+- Registry statistics like established registries: total
+  packages, published versions and total downloads on the
+  homepage, per-package download counts on cards and package
+  pages, and a Most downloaded list. Counts are live GitHub
+  release-asset downloads from each publisher's own
+  repository (fetched client-side from the GitHub API) —
+  honestly labelled, since the decentralised registry has no
+  central download server and `xpm add` git installs are not
+  counted.
+
 - The official discovery website, built per specification §6:
   Astro static generation + Pagefind client-side search on
   GitHub Pages, XPhage-branded dark design, package cards and
