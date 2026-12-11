@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { renderMarkdown } from '../lib/docs';
+// @ts-ignore -- raw markdown guide, single source in repo guides/
+import guide from '../../../guides/self-hosted-download-counts.md?raw';
+---
+<Base title="Self-hosted download counts — Spore" description="How self-hosted publishers make reliable download counts show on Spore: host APIs or a declared stats_url endpoint.">
+<section class="block md">
+  <Fragment set:html={renderMarkdown(guide)} />
+</section>
+</Base>
