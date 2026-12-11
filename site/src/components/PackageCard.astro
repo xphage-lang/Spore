@@ -2,15 +2,17 @@
 const { p, l, base } = Astro.props;
 ---
 <article class="pkg">
-  <h3><a href={`${base}packages/${p.name}.html`}>{p.name}</a></h3>
-  <p>{p.description}</p>
-  <p><code>xpm add {p.name}</code></p>
-  <div class="meta">
-    <span class="badge">v{l.version}</span>
-    {l.yanked ? <span class="badge yanked">yanked</span> : null}
-    {p.trust_level ? <span class="badge trust">{p.trust_level}</span> : null}
-    {p.license ? <span class="badge">{p.license}</span> : null}
+  <div>
+    <h3><a href={`${base}packages/${p.name}.html`}>{p.name}</a></h3>
+    <p>{p.description}</p>
+    <div class="meta">
+      <span>v{l.version}</span>
+      {l.yanked ? <span class="yanked">yanked</span> : null}
+      {p.trust_level ? <span>{p.trust_level}</span> : null}
+      {p.license ? <span>{p.license}</span> : null}
+      {p.keywords?.length ? <span>{p.keywords.join(' · ')}</span> : null}
+      <a href={p.repository}>repository</a>
+    </div>
   </div>
-  {p.keywords?.length ? <div class="meta">{p.keywords.map((k:string) => <span class="chip">{k}</span>)}</div> : null}
-  <p><a href={p.repository}>Repository</a></p>
+  <code class="add">xpm add {p.name}</code>
 </article>
