@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { renderMarkdown } from '../lib/docs';
+// @ts-ignore -- raw markdown guide, single source in repo guides/
+import guide from '../../../guides/writing-package-docs.md?raw';
+---
+<Base title="Writing package documentation — Spore" description="Official guide for Spore publishers: README structure, docs pages, examples and metadata so professional documentation appears on the registry website.">
+<section class="block md">
+  <Fragment set:html={renderMarkdown(guide)} />
+</section>
+</Base>
