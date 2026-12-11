@@ -599,7 +599,7 @@ def check_entry(filename, text):
         pkg = pkg_insts[0]
         check_no_unknown(errors, pkg, "[package]",
                          {"name", "description", "repository", "publisher", "pub_key",
-                          "license", "keywords", "homepage", "trust_level"})
+                          "license", "keywords", "homepage", "trust_level", "stats_url"})
         name = req_str(errors, pkg, "[package]", "name")
         if name and name != stem:
             _err(errors, pkg.key_line("name"),
@@ -619,6 +619,10 @@ def check_entry(filename, text):
         if homepage and not url_ok(homepage):
             _err(errors, pkg.key_line("homepage"),
                  "[package] homepage '%s' is not a well-formed URL" % homepage)
+        stats_url = opt_str(errors, pkg, "[package]", "stats_url")
+        if stats_url and not stats_url.startswith("https://"):
+            _err(errors, pkg.key_line("stats_url"),
+                 "[package] stats_url '%s' must be an https:// URL serving download-count JSON (see guides/self-hosted-download-counts.md)" % stats_url)
         trust = opt_str(errors, pkg, "[package]", "trust_level")
         if trust and trust not in ("official", "verified", "community", "experimental"):
             _err(errors, pkg.key_line("trust_level"),
