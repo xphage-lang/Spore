@@ -169,30 +169,80 @@ pulse short_hash(h: str, n: int) -> str {
     return str_slice_to(h, n)
 }
 
-// Strip a trailing "/" and a trailing ".git" from a
-// repository URL, for building web links from it.
+// Web base for a repository on ANY git host (GitHub, GitLab,
+// Codeberg/Gitea/Forgejo, self-hosted): https URLs pass
+// through, ssh://, git:// and scp-style user@host:path are
+// rewritten to https://host/path. "" when not derivable.
 pulse repo_web_base(repo0: str) -> str {
-    shadow repo = repo0
+    shadow repo = str_trim(repo0)
     if str_ends_with(repo, "/") { repo = str_slice_to(repo, str_len(repo) - 1) }
     if str_ends_with(repo, ".git") { repo = str_slice_to(repo, str_len(repo) - 4) }
-    return repo
+    if str_starts_with(repo, "http://") || str_starts_with(repo, "https://") {
+        return repo
+    }
+    atom sep = str_find(repo, "://")
+    if sep > 0 {
+        shadow rest = str_slice_from(repo, sep + 3)
+        atom at = str_find(rest, "@")
+        if at >= 0 { rest = str_slice_from(rest, at + 1) }
+        if str_find(rest, "/") > 0 { return "https://" + rest }
+        return ""
+    }
+    atom at2 = str_find(repo, "@")
+    atom colon = str_find(repo, ":")
+    if at2 > 0 && colon > at2 + 1 {
+        atom host = str_slice(repo, at2 + 1, colon)
+        atom path = str_slice_from(repo, colon + 1)
+        if host != "" && path != "" { return "https://" + host + "/" + path }
+    }
+    return ""
 }
 
 pulse is_web_repo(repo: str) -> bool {
-    return str_starts_with(repo, "http://") || str_starts_with(repo, "https://")
+    return repo_web_base(repo) != ""
+}
+
+// Platform guess from the host name; unknown/self-hosted
+// hosts are "generic" and get no fabricated deep links.
+pulse repo_platform(repo: str) -> str {
+    atom web = repo_web_base(repo)
+    if str_starts_with(web, "https://github.com/") { return "github" }
+    if str_contains(web, "gitlab") { return "gitlab" }
+    if str_starts_with(web, "https://codeberg.org/")
+        || str_contains(web, "gitea") || str_contains(web, "forgejo") {
+        return "gitea"
+    }
+    return "generic"
 }
 
 // URL of a file in the publisher's repository at a pinned
-// commit (GitHub-style /blob/ path), or "" when the
-// repository is not a web URL.
+// commit, using the host's own path scheme, or "" when the
+// host is unknown.
 pulse blob_url(repo: str, commit: str, path: str) -> str {
     if !is_web_repo(repo) || commit == "" { return "" }
-    return repo_web_base(repo) + "/blob/" + commit + "/" + path
+    atom plat = repo_platform(repo)
+    if plat == "gitlab" {
+        return repo_web_base(repo) + "/-/blob/" + commit + "/" + path
+    }
+    if plat == "github" {
+        return repo_web_base(repo) + "/blob/" + commit + "/" + path
+    }
+    if plat == "gitea" {
+        return repo_web_base(repo) + "/src/commit/" + commit + "/" + path
+    }
+    return ""
 }
 
 pulse commit_url(repo: str, commit: str) -> str {
     if !is_web_repo(repo) || commit == "" { return "" }
-    return repo_web_base(repo) + "/commit/" + commit
+    atom plat = repo_platform(repo)
+    if plat == "gitlab" {
+        return repo_web_base(repo) + "/-/commit/" + commit
+    }
+    if plat == "github" || plat == "gitea" {
+        return repo_web_base(repo) + "/commit/" + commit
+    }
+    return ""
 }
 
 pulse join_path(a: str, b: str) -> str {
