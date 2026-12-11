@@ -394,6 +394,7 @@ pulse check_entry(filename: str, text: str) -> EntryCheck {
         allowed.push("keywords")
         allowed.push("homepage")
         allowed.push("trust_level")
+        allowed.push("stats_url")
         check_no_unknown_keys(errors, pkg, "[package]", allowed)
 
         e_name = req_str(errors, pkg, "[package]", "name")
@@ -414,6 +415,10 @@ pulse check_entry(filename: str, text: str) -> EntryCheck {
         e_homepage = opt_str(errors, pkg, "[package]", "homepage")
         if e_homepage != "" && !url_ok(e_homepage) {
             err_at(errors, tinst_key_line(pkg, "homepage"), f"[package] homepage '{e_homepage}' is not a well-formed URL")
+        }
+        shadow e_stats_url = opt_str(errors, pkg, "[package]", "stats_url")
+        if e_stats_url != "" && !str_starts_with(e_stats_url, "https://") {
+            err_at(errors, tinst_key_line(pkg, "stats_url"), f"[package] stats_url '{e_stats_url}' must be an https:// URL serving download-count JSON (see guides/self-hosted-download-counts.md)")
         }
         e_trust_level = opt_str(errors, pkg, "[package]", "trust_level")
         if e_trust_level != "" {
