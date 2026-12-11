@@ -63,3 +63,5 @@ export function blobUrl(p:Pkg,commit:string,file:string):string|null{
   return null;
 }
 export function downloadsKey(p:Pkg):string|null{return parseRepo(p.repository)?.dlKey ?? null}
+
+// Any git host: see parseRepo above.
