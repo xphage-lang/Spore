@@ -5,7 +5,7 @@ import { parse } from 'smol-toml';
 export interface Version { version:string; tag?:string; commit:string; docs_commit?:string; sha256:string; xphage_min?:string; yanked?:boolean; yanked_reason?:string }
 export interface Pkg {
   name:string; description:string; repository:string; publisher?:string; license:string;
-  keywords?:string[]; homepage?:string; trust_level?:string;
+  keywords?:string[]; homepage?:string; trust_level?:string; stats_url?:string;
   docs?:{ path?:string; pages?:{title:string;file:string;order?:number}[] };
   versions:Version[];
 }
@@ -62,6 +62,13 @@ export function blobUrl(p:Pkg,commit:string,file:string):string|null{
   if(i.platform==='gitea') return `${i.web}/src/commit/${commit}/${file}`;
   return null;
 }
-export function downloadsKey(p:Pkg):string|null{return parseRepo(p.repository)?.dlKey ?? null}
+export function downloadsKey(p:Pkg):string|null{
+  // A declared stats endpoint wins: it is the publisher's own
+  // count for hosts whose API the site cannot read (guide:
+  // guides/self-hosted-download-counts.md). Otherwise the host
+  // API key; generic hosts resolve to null counts -> shown as —.
+  if(p.stats_url) return 'stats:'+p.stats_url;
+  return parseRepo(p.repository)?.dlKey ?? null;
+}
 
 // Any git host: see parseRepo above.
