@@ -38,6 +38,13 @@ tools are **written in XPhage itself**.
 
 ### Added
 
+- Self-hosted download counts: the Downloads field is now
+  mandatory display on every package; publishers on hosts
+  without a count API can declare `stats_url` (https JSON:
+  total/recent90/by_tag, validated) and the site reads it live.
+  Guide: guides/self-hosted-download-counts.md, also rendered
+  at /self-hosting.html. Unknown counts show —, never invented.
+
 - Build-time documentation fetch: on every site regeneration the
   README and declared docs pages of each package are fetched from
   the publisher's own git repository (any git host, plain
