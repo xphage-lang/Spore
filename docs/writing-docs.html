@@ -1,0 +1,203 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Official guide for Spore publishers: README structure, docs pages, examples and metadata so professional documentation appears on the registry website."><meta name="theme-color" content="#0D0D1A"><title>Writing package documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CYmh3BYa.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <section class="block md"> <h1>Writing package documentation for Spore</h1>
+<p>Your package page on Spore is built from your own repository:
+at every site regeneration, Spore fetches your <code>README.md</code> and
+your declared documentation pages from the exact commit pinned
+in the registry entry, and renders them on the website — the
+README on the package overview, the docs pages on its
+Documentation tab. The registry stores no copy, so what readers
+see always matches the release they would install. Write the
+files below well and your page looks professional with no extra
+work; skip them and the page is bare.</p>
+<h2>1. README.md — your overview page</h2>
+<p>Structure it like this (the seven official packages are working
+examples):</p>
+<pre><code class="language-markdown"># mypackage
+
+One or two sentences: what it does, for whom, in plain words.
+This is the first thing a reader sees — no badges wall before it.
+
+## Install
+
+    xpm add mypackage
+
+Requires XPhage 0.1.0 or later.
+
+## Quick start
+
+A complete, runnable example — the smallest program that does
+something real with the package — followed by its exact output.
+
+## What it does / Features
+
+Short list of capabilities, each one line.
+
+## Limitations
+
+Honest limits. Readers trust packages that state them.
+
+## Documentation
+
+Link your docs/ pages.
+
+## Licence
+
+SPDX name, matching xpm.toml.
+</code></pre>
+<p>Rules that matter on the rendered page:</p>
+<ul>
+<li><strong>Every code example must actually run</strong> against the release
+it ships with. Test examples in CI; broken examples are the
+fastest way to lose a user.</li>
+<li>Use fenced code blocks with a language tag (<code>xphage</code>, <code>toml</code>,
+<code>sh</code>). They render as code on the site.</li>
+<li>Relative links and images are rewritten to your repository at
+the pinned commit, so <code>docs/guide.md</code> and <code>assets/logo.png</code>
+keep working. Absolute URLs pass through unchanged.</li>
+<li>Raw HTML is escaped, not rendered — write Markdown, not HTML.
+(This is deliberate: a README must never inject markup into
+the registry site.)</li>
+<li>Keep it focused. The README sells and starts; depth belongs
+in <code>docs/</code>.</li>
+</ul>
+<h2>2. docs/ — your Documentation tab</h2>
+<p>Declare pages in <code>xpm.toml</code>; <code>xpm publish</code> carries the
+declaration into the registry entry:</p>
+<pre><code class="language-toml">[docs]
+path = &quot;docs/&quot;
+pages = [
+    { title = &quot;Getting Started&quot;, file = &quot;getting-started.md&quot;, order = 1 },
+    { title = &quot;API Reference&quot;,   file = &quot;api-reference.md&quot;,   order = 2 },
+    { title = &quot;Examples&quot;,        file = &quot;examples.md&quot;,        order = 3 },
+]
+</code></pre>
+<p>The three-page shape above is the recommended minimum:</p>
+<ul>
+<li><strong>Getting Started</strong> — install, link, first working program,
+the core concepts in the order a newcomer meets them, error
+handling, and how the package fits XPhage's architectures
+(single-file <code>.xp</code> first, tri-modular <code>.xh</code>/<code>.xp0</code> when it
+grows).</li>
+<li><strong>API Reference</strong> — every public type and pulse: signature,
+parameters, return value, behaviour on bad input. Group by
+module. If it is public and undocumented, it does not exist
+for your users.</li>
+<li><strong>Examples</strong> — complete programs with exact output, from
+beginner to realistic. Show both architectures where it fits.</li>
+</ul>
+<p>Each page starts with one <code>#</code> title, then <code>##</code> sections. Pages
+render in <code>order</code>, with a navigation bar of their titles.
+Relative links between docs pages and into the repo are
+rewritten to the pinned commit.</p>
+<h2>3. examples/ — code readers can copy</h2>
+<ul>
+<li><code>examples/beginner.xp</code> — the single-file on-ramp.</li>
+<li><code>examples/tri-modular/</code> — the same program split <code>.xh</code> logic
+<ul>
+<li><code>.xp0</code> execution, when the package suits it.</li>
+</ul>
+</li>
+<li>Compile and run examples in CI so they can never rot.</li>
+</ul>
+<h2>4. Metadata — how readers find you</h2>
+<p>In <code>xpm.toml</code>, fill every field; the site renders all of them:</p>
+<pre><code class="language-toml">[package]
+name = &quot;mypackage&quot;
+version = &quot;0.1.0&quot;
+description = &quot;One clear sentence, shown on cards and search&quot;
+license = &quot;AGPL-3.0&quot;
+keywords = [&quot;three&quot;, &quot;to&quot;, &quot;five&quot;, &quot;searchable&quot;, &quot;words&quot;]
+homepage = &quot;https://example.org/mypackage&quot;
+publisher = &quot;Your Name or Org&quot;
+xphage_min = &quot;0.1.0&quot;
+</code></pre>
+<ul>
+<li><code>description</code> — one sentence, no marketing fluff; it is your
+search result.</li>
+<li><code>keywords</code> — words a user would type, not categories.</li>
+<li><code>stats_url</code> — if your git host exposes no download counts,
+declare one so your Downloads figure shows; see the
+<a href="self-hosted-download-counts.md">self-hosted download counts guide</a>.</li>
+</ul>
+<h2>5. Checklist before publishing</h2>
+<ul>
+<li><input type="checkbox" disabled="" /> README renders the story in 30 seconds: what, install,
+quick start with output, limitations, licence.</li>
+<li><input type="checkbox" disabled="" /> <code>docs/</code> has Getting Started, API Reference, Examples,
+declared in <code>xpm.toml</code> <code>[docs]</code>.</li>
+<li><input type="checkbox" disabled="" /> Every example compiles and runs in CI on the release tag.</li>
+<li><input type="checkbox" disabled="" /> Metadata complete: description, keywords, licence,
+publisher, <code>xphage_min</code>.</li>
+<li><input type="checkbox" disabled="" /> CHANGELOG entry for the release, Keep-a-Changelog style.</li>
+<li><input type="checkbox" disabled="" /> No raw HTML, no dead relative links, images committed in
+the repo (they are served from your host at the pin).</li>
+</ul>
+<p>Publish with <code>xpm publish</code>, and the next site regeneration
+fetches the new README and docs at the new pinned commit
+automatically.</p>
+ </section> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

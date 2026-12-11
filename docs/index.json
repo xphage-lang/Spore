@@ -1,0 +1,150 @@
+{
+  "registry": "spore",
+  "packages": [
+    {
+      "name": "cli",
+      "description": "Command-line argument parsing for XPhage: flags, options, positionals and generated help text",
+      "repository": "https://github.com/AeonCoreX-Lab/cli",
+      "publisher": "AeonCoreX-Lab",
+      "license": "AGPL-3.0",
+      "keywords": [
+        "cli",
+        "arguments",
+        "parser",
+        "help"
+      ],
+      "trust_level": "official",
+      "latest_version": "0.1.0",
+      "versions": [
+        "0.1.0"
+      ],
+      "dependencies": [],
+      "reverse_dependencies": []
+    },
+    {
+      "name": "http",
+      "description": "Ergonomic HTTP/HTTPS client for XPhage: full-URL get/post/json, headers, status helpers and URL parsing over the stdlib net module",
+      "repository": "https://github.com/AeonCoreX-Lab/http",
+      "publisher": "AeonCoreX-Lab",
+      "license": "AGPL-3.0",
+      "keywords": [
+        "http",
+        "https",
+        "client",
+        "json",
+        "networking"
+      ],
+      "trust_level": "official",
+      "latest_version": "0.1.0",
+      "versions": [
+        "0.1.0"
+      ],
+      "dependencies": [],
+      "reverse_dependencies": []
+    },
+    {
+      "name": "json",
+      "description": "Path access, deep merge, merge-patch and query helpers extending the XPhage standard library Json type",
+      "repository": "https://github.com/AeonCoreX-Lab/json",
+      "publisher": "AeonCoreX-Lab",
+      "license": "AGPL-3.0",
+      "keywords": [
+        "json",
+        "path",
+        "merge",
+        "patch",
+        "query",
+        "data"
+      ],
+      "trust_level": "official",
+      "latest_version": "0.1.0",
+      "versions": [
+        "0.1.0"
+      ],
+      "dependencies": [],
+      "reverse_dependencies": []
+    },
+    {
+      "name": "log",
+      "description": "Leveled, formatted logging for XPhage: TRACE..ERROR filtering, timestamps, stderr or stdout, env-configured levels",
+      "repository": "https://github.com/AeonCoreX-Lab/log",
+      "publisher": "AeonCoreX-Lab",
+      "license": "AGPL-3.0",
+      "keywords": [
+        "log",
+        "logging",
+        "logger",
+        "levels"
+      ],
+      "trust_level": "official",
+      "latest_version": "0.1.0",
+      "versions": [
+        "0.1.0"
+      ],
+      "dependencies": [],
+      "reverse_dependencies": []
+    },
+    {
+      "name": "rand",
+      "description": "Seeded randomness for XPhage: choice, shuffle, sample, weighted picks, random strings and UUID-shaped ids, deterministic from a seed",
+      "repository": "https://github.com/AeonCoreX-Lab/rand",
+      "publisher": "AeonCoreX-Lab",
+      "license": "AGPL-3.0",
+      "keywords": [
+        "random",
+        "rng",
+        "shuffle",
+        "uuid",
+        "games"
+      ],
+      "trust_level": "official",
+      "latest_version": "0.1.0",
+      "versions": [
+        "0.1.0"
+      ],
+      "dependencies": [],
+      "reverse_dependencies": []
+    },
+    {
+      "name": "test",
+      "description": "Assertions and test suites for XPhage programs, with value-checked failures and CI-friendly exit codes",
+      "repository": "https://github.com/AeonCoreX-Lab/test",
+      "publisher": "AeonCoreX-Lab",
+      "license": "AGPL-3.0",
+      "keywords": [
+        "test",
+        "testing",
+        "assertions",
+        "unit-test"
+      ],
+      "trust_level": "official",
+      "latest_version": "0.1.0",
+      "versions": [
+        "0.1.0"
+      ],
+      "dependencies": [],
+      "reverse_dependencies": []
+    },
+    {
+      "name": "toml",
+      "description": "TOML parser and serializer for XPhage: tables, arrays of tables, dotted keys, inline tables, datetimes and typed configuration reads",
+      "repository": "https://github.com/AeonCoreX-Lab/toml",
+      "publisher": "AeonCoreX-Lab",
+      "license": "AGPL-3.0",
+      "keywords": [
+        "toml",
+        "config",
+        "parser",
+        "serializer",
+        "data"
+      ],
+      "trust_level": "official",
+      "latest_version": "0.1.0",
+      "versions": [
+        "0.1.0"
+      ],
+      "dependencies": [],
+      "reverse_dependencies": []
+    }
+  ]
+}
