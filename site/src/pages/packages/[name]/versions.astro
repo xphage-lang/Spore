@@ -1,14 +1,14 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import PackageHeader from '../../../components/PackageHeader.astro';
-import { loadPackages, latest, versionsDesc, repoBase, githubRepo } from '../../../lib/packages';
+import { loadPackages, latest, versionsDesc, commitUrl, downloadsKey } from '../../../lib/packages';
 export function getStaticPaths() {
   return loadPackages().map(p => ({ params: { name: p.name }, props: { p } }));
 }
 const { p } = Astro.props;
 const l = latest(p);
 const vers = versionsDesc(p);
-const ghRepo = githubRepo(p);
+const ghRepo = downloadsKey(p);
 ---
 <Base title={`${p.name} versions \u2014 Spore`} description={`All published versions of ${p.name} on Spore.`}>
 <PackageHeader p={p} tab="versions" />
@@ -27,7 +27,7 @@ const ghRepo = githubRepo(p);
         {v.tag ? <span class="vertag">{v.tag}</span> : null}
       </div>
       <div class="vermeta">
-        <span>commit <a href={`${repoBase(p.repository)}/commit/${v.commit}`}><code>{v.commit.slice(0,10)}</code></a></span>
+        <span>commit {commitUrl(p,v.commit) ? <a href={commitUrl(p,v.commit)}><code>{v.commit.slice(0,10)}</code></a> : <code>{v.commit.slice(0,10)}</code>}</span>
         <span>sha256 <code title={v.sha256}>{v.sha256.slice(0,12)}&hellip;</code></span>
         {v.xphage_min ? <span>XPhage &ge; {v.xphage_min}</span> : null}
         {ghRepo && v.tag ? <span><span data-dl-repo={ghRepo} data-dl-mode={`tag:${v.tag}`}>&hellip;</span> downloads</span> : null}
