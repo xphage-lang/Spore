@@ -13,7 +13,14 @@ import { gfm, gfmHtml } from 'micromark-extension-gfm';
 import data from '../generated/docs.json';
 
 export interface DocPage { title: string; file: string; markdown: string }
-export interface PkgDocs { commit: string; readme: string | null; pages: DocPage[] }
+export interface ApiEntry { file: string; signature: string }
+export interface PkgDocs { commit: string; readme: string | null; pages: DocPage[];
+  dependencies?: { name: string; requirement: string }[]; api?: ApiEntry[] }
+export function reverseDependencies(name: string): string[] {
+  return Object.entries(data as Record<string, PkgDocs>)
+    .filter(([, d]) => (d.dependencies ?? []).some(dep => dep.name === name))
+    .map(([n]) => n).sort();
+}
 
 export function docsFor(name: string): PkgDocs | null {
   return (data as Record<string, PkgDocs>)[name] ?? null;
