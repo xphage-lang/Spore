@@ -63,8 +63,12 @@ index itself is likewise just a git repository: the default
 index is hosted on GitHub, but `XPM_INDEX` / `--index` /
 `[registries] default` may point at any git URL or local path,
 so a private or self-hosted registry needs no GitHub account.
-On the website, commit/documentation links use each host's own
-URL scheme, and download counts are read live from the
+On the website, each package's README and declared
+documentation pages are fetched at site-regeneration time from
+the publisher's repository at the pinned commit (plain
+`git fetch`, any host) and rendered on the package pages;
+fetched copies are never stored in this repository. Commit and
+documentation links use each host's own URL scheme, and download counts are read live from the
 publisher's host where it exposes them (GitHub, GitLab,
 Codeberg/Gitea); hosts without a count API show an em dash —
 never a fabricated number. Only this repository's own CI and
