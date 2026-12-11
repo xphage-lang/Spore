@@ -21,3 +21,5 @@ export function cmpVer(a:string,b:string){const pa=a.split('.').map(Number),pb=b
 export function latest(p:Pkg):Version{const ok=p.versions.filter(v=>!v.yanked);const pool=ok.length?ok:p.versions;return [...pool].sort((x,y)=>cmpVer(y.version,x.version))[0]}
 export function versionsDesc(p:Pkg){return [...p.versions].sort((x,y)=>cmpVer(y.version,x.version))}
 export function repoBase(r:string){return r.replace(/\/$/,'').replace(/\.git$/,'')}
+
+export function githubRepo(p:Pkg):string|null{const m=repoBase(p.repository).match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)$/);return m?`${m[1]}/${m[2]}`:null}
