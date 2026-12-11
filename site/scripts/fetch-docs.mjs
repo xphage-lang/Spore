@@ -89,6 +89,25 @@ function gitFetchFiles(repo, commit, files) {
     }
     git(['checkout', '-q', commit]);
     const out = {};
+    // docs.rs-style API index, adapted: extract public pulse/forge
+    // signatures from the pinned source tree. Internal helpers
+    // (name containing 'x_' after the package prefix) are skipped.
+    try {
+      const tree = execFileSync('git', ['ls-tree', '-r', '--name-only', commit],
+        { cwd: dir, encoding: 'utf8', timeout: 30000 }).split('\n');
+      const api = [];
+      for (const f of tree.filter(f => f.startsWith('src/') && f.endsWith('.xh'))) {
+        const text = readFileSync(join(dir, f), 'utf8');
+        for (const line of text.split('\n')) {
+          const m = line.match(/^(pulse\s+([A-Za-z_]\w*)\s*\([^)]*\)(?:\s*->\s*[^{]+)?|forge\s+([A-Za-z_]\w*))\s*\{/);
+          if (!m) continue;
+          const name = m[2] || m[3];
+          if (/^[a-z]+x_/.test(name)) continue;
+          api.push({ file: f, signature: m[1].trim() });
+        }
+      }
+      out['__api'] = JSON.stringify(api);
+    } catch { /* API index is best-effort */ }
     for (const f of files) {
       const p = join(dir, f);
       if (existsSync(p)) {
@@ -135,7 +154,7 @@ for (const file of entries) {
   const commit = latest.docs_commit || latest.commit;
   const docsPath = (raw.docs?.path ?? 'docs/').replace(/\/?$/, '/');
   const pages = [...(raw.docs?.pages ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
-  const wanted = ['README.md', ...pages.map(pg => docsPath + pg.file)];
+  const wanted = ['README.md', 'xpm.toml', ...pages.map(pg => docsPath + pg.file)];
   const info = parseRepo(p.repository);
   let files = {};
   try {
@@ -144,7 +163,16 @@ for (const file of entries) {
     console.warn(`[fetch-docs] ${p.name}: git fetch failed (${e.message.split('\n')[0]}), trying raw URLs`);
   }
   if (!Object.keys(files).length) files = await rawFetchFiles(info, commit, wanted);
-  const entry = { commit, readme: null, pages: [] };
+  const entry = { commit, readme: null, pages: [], dependencies: [], api: [] };
+  if (files['__api']) { try { entry.api = JSON.parse(files['__api']); } catch {} }
+  if (files['xpm.toml']) {
+    try {
+      const manifest = parse(files['xpm.toml']);
+      const deps = manifest.dependencies ?? {};
+      entry.dependencies = Object.entries(deps).map(([name, v]) =>
+        ({ name, requirement: typeof v === 'string' ? v : (v.version ?? '') }));
+    } catch { /* manifest parse is best-effort */ }
+  }
   if (files['README.md']) entry.readme = rewriteLinks(files['README.md'], info, commit, '.');
   for (const pg of pages) {
     const text = files[docsPath + pg.file];
