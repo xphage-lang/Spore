@@ -38,6 +38,15 @@ tools are **written in XPhage itself**.
 
 ### Added
 
+- Registry features adapted to the decentralised architecture
+  (guides/registry-features.md): keyword browse pages,
+  dependencies and reverse dependencies computed from pinned
+  manifests, an extracted API index on the Documentation tab,
+  static per-package version badges, and a static index.json
+  summary. Deferred with reasons: accounts/owners, daily
+  download charts, category taxonomy, full compiler-emitted
+  API docs.
+
 - Official documentation writing guide for publishers
   (guides/writing-package-docs.md, rendered at
   /writing-docs.html, linked from the site publish section and
