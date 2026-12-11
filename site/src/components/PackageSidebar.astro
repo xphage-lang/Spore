@@ -1,13 +1,23 @@
 ---
-import { latest, repoBase } from '../lib/packages';
+import { latest, repoBase, githubRepo } from '../lib/packages';
 const { p } = Astro.props;
 const l = latest(p);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const docsCommit = l.docs_commit || l.commit;
 const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
+const ghRepo = githubRepo(p);
 const repoLabel = repoBase(p.repository).replace(/^https?:\/\//, '');
 ---
 <aside class="side" aria-label="Package metadata">
+  <section>
+    <h2>Stats overview</h2>
+    <ul class="metalist">
+      {ghRepo && <li><span>Downloads</span><strong data-dl-repo={ghRepo}>&hellip;</strong>&nbsp;all time (release assets)</li>}
+      {ghRepo && <li><span>Recent</span><strong data-dl-repo={ghRepo} data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li>}
+      <li><span>Versions</span><a href={`${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
+    </ul>
+    <p class="sidehint">Live from the GitHub API for the publisher&rsquo;s repository. Spore has no central download server, so <code>xpm add</code> git installs are not counted, and GitHub provides no daily series for a 90-day chart.</p>
+  </section>
   <section>
     <h2>Metadata</h2>
     <ul class="metalist">
@@ -15,7 +25,6 @@ const repoLabel = repoBase(p.repository).replace(/^https?:\/\//, '');
       {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
       {p.license && <li><span>License</span>{p.license}</li>}
       {p.trust_level && <li><span>Trust level</span>{p.trust_level}</li>}
-      <li><span>Versions</span><a href={`${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
     </ul>
   </section>
   <section>
