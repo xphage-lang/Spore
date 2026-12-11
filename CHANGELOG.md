@@ -23,6 +23,14 @@ pins, and SHA-256 checksums. Package source code never lives
 here — it stays in publishers' own repositories. The registry
 tools are **written in XPhage itself**.
 
+### Fixed
+
+- Mobile alignment on package and documentation pages: long
+  code lines no longer widen the layout beyond the viewport, so
+  the title card, tab bar, content and sidebar share one column
+  width; tabs and documentation navigation scroll horizontally
+  instead of wrapping.
+
 ### Changed
 
 - Website redesigned in the layout tradition of established
