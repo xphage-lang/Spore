@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Spore logo">
+  <defs>
+    <linearGradient id="spore-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6C63FF"/>
+      <stop offset="0.55" stop-color="#E040FB"/>
+      <stop offset="1" stop-color="#00E5FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M256.0 108.0 L384.2 182.0 L384.2 330.0 L256.0 404.0 L127.8 330.0 L127.8 182.0 Z M256.0 152.0 L346.1 204.0 L346.1 308.0 L256.0 360.0 L165.9 308.0 L165.9 204.0 Z" fill="url(#spore-grad)" fill-rule="evenodd"/>
+  <circle cx="256" cy="256" r="44" fill="url(#spore-grad)"/>
+  <circle cx="256.0" cy="54.0" r="27" fill="url(#spore-grad)"/>
+  <circle cx="430.9" cy="155.0" r="27" fill="url(#spore-grad)"/>
+  <circle cx="430.9" cy="357.0" r="27" fill="url(#spore-grad)"/>
+  <circle cx="256.0" cy="458.0" r="27" fill="url(#spore-grad)"/>
+  <circle cx="81.1" cy="357.0" r="27" fill="url(#spore-grad)"/>
+  <circle cx="81.1" cy="155.0" r="27" fill="url(#spore-grad)"/>
+</svg>

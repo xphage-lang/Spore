@@ -1,2 +1,5 @@
 bin/
 .build/
+
+site/node_modules/
+site/.astro/

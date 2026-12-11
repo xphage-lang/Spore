@@ -1,0 +1,5 @@
+# Registry entries require maintainer approval before merge.
+# Automated checks verify a submission first (validate.yml +
+# review.yml); the maintainer then approves and merges
+# manually. Nothing is auto-merged.
+packages/ @cybernahid-dev

@@ -1,0 +1,190 @@
+# ============================================================
+# Spore release — registry index snapshot via GitHub Releases
+# (same changelog-first flow as xphage-lang/XPhage; see
+# RELEASING.md)
+#
+# Spore is a package index, not a binary tool, so a release
+# is a versioned snapshot of the index and its tools:
+#   spore-<version>.tar.gz
+#     packages/ (the index)  tools/ (validator + site
+#     generator, written in XPhage)  docs/ (discovery site)
+#     scripts/  examples/  README/CHANGELOG/LICENSE*
+# plus SHA256SUMS. Day-to-day package resolution does NOT
+# use releases: XPM consumes this repository directly as a
+# git index. A release marks a known-good state of the
+# registry format, validator, and site.
+#
+# Trigger: push a tag v<version> (matching the VERSION
+# file), or run manually with a tag input naming an
+# existing tag (retry/repair path).
+#
+# Changelog-first: the release body is CHANGELOG.md's
+# [Unreleased] section, extracted by scripts/cut-release.sh.
+# A preflight job fails the run in seconds if [Unreleased]
+# is empty or the tag does not match VERSION. The release
+# job re-validates the whole index before archiving, so a
+# release can never snapshot an invalid registry. After
+# publishing, a final job runs cut-release.sh bump and
+# commits the emptied [Unreleased] back to the default
+# branch.
+# ============================================================
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (e.g. v0.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  preflight:
+    name: Preflight (changelog + version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="$GITHUB_REF_NAME"
+          fi
+          V="${TAG#v}"
+          FILE_V=$(cat VERSION)
+          if [ "$V" != "$FILE_V" ]; then
+            echo "::error::tag $TAG (version $V) does not match VERSION file ($FILE_V)"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Releasing $TAG (version $V)"
+      - name: Generate release notes from CHANGELOG.md
+        run: |
+          bash scripts/cut-release.sh notes '${{ steps.tag.outputs.tag }}' > CHANGELOG_NOTES.md
+          echo "--- release notes ---"
+          cat CHANGELOG_NOTES.md
+      - name: Upload release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: CHANGELOG_NOTES.md
+          if-no-files-found: error
+
+  release:
+    name: Validate, archive, and publish
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Download release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+
+      # A release must never snapshot an invalid index.
+      # This is the same zero-dependency Python mirror the
+      # registry CI gate runs (validate.yml additionally
+      # cross-checks with the canonical XPhage validator on
+      # every index change).
+      - name: Validate the index
+        run: python3 scripts/validate_package.py
+
+      - name: Archive the index snapshot
+        run: |
+          V="${{ needs.preflight.outputs.version }}"
+          STAGE="spore-$V"
+          mkdir -p "dist/$STAGE"
+          cp -r packages tools docs scripts examples "dist/$STAGE/"
+          cp README.md CHANGELOG.md LICENSE LICENSE-DATA VERSION spore "dist/$STAGE/"
+          tar -czf "dist/spore-$V.tar.gz" -C dist "$STAGE"
+          rm -rf "dist/$STAGE"
+          cd dist
+          sha256sum "spore-$V.tar.gz" > SHA256SUMS
+          cat SHA256SUMS
+          ls -lh
+
+      - name: Release notes
+        run: |
+          V="${{ needs.preflight.outputs.version }}"
+          {
+            echo "## Spore v$V"
+            echo ""
+            echo "Versioned snapshot of the Spore package index and its tools"
+            echo "(packages/ index, XPhage validator + site generator, docs/)."
+            echo "Verify downloads against \`SHA256SUMS\`."
+            echo ""
+            echo "Package resolution does not use this archive: XPM consumes"
+            echo "this repository directly as its default git index"
+            echo "(https://github.com/xphage-lang/Spore), and the discovery"
+            echo "site lives at https://xphage-lang.github.io/Spore."
+            echo ""
+            echo "---"
+            echo ""
+            cat CHANGELOG_NOTES.md
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ needs.preflight.outputs.tag }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Retry/repair path (workflow_dispatch on an
+            # existing tag): refresh assets and notes in
+            # place instead of failing on "release already
+            # exists".
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --clobber dist/spore-*.tar.gz dist/SHA256SUMS
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Spore $TAG" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Spore $TAG" \
+              --notes-file RELEASE_NOTES.md \
+              dist/spore-*.tar.gz dist/SHA256SUMS
+          fi
+
+  # Moves CHANGELOG.md's [Unreleased] content under this
+  # release's version heading and leaves [Unreleased] empty,
+  # then commits that back to the default branch. Runs after
+  # publishing so a failure here never blocks the release.
+  update-changelog:
+    name: Update CHANGELOG.md
+    needs: [preflight, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Update CHANGELOG.md for this release
+        run: |
+          TAG="${{ needs.preflight.outputs.tag }}"
+          bash scripts/cut-release.sh bump "$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "docs: move CHANGELOG.md [Unreleased] into $TAG"
+          # HEAD is detached at the tag; push explicitly to
+          # the default branch. If it has moved past the tag,
+          # this fails loudly (non-fast-forward) rather than
+          # guessing — bump CHANGELOG.md by hand then.
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"

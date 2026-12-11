@@ -1,0 +1,146 @@
+# Maintainer review gate for package submissions.
+#
+# Flow (ecosystem spec section 5 checks, with the merge step
+# changed by maintainer direction): a PR is checked and
+# verified automatically, then a maintainer approves and
+# merges MANUALLY. Nothing is ever auto-merged. The spec
+# originally prescribed auto-merge for updates; that is a
+# documented deviation (see CONTRIBUTING.md).
+#
+# Why workflow_run, not pull_request_target: fork PRs get a
+# read-only token under pull_request, and checking out PR
+# code with a write token is the classic supply-chain hole.
+# This workflow runs in the base repository after validation,
+# never checks out or runs PR code, and reads only the
+# changed-file list and packages/*.toml contents via the API,
+# classifying them with the trusted scripts/check_publish_pr.py
+# from main.
+#
+# Outcomes:
+#   checks pass -> label ready-for-maintainer-review, summary
+#                  comment, review requested from maintainer
+#                  (also CODEOWNERS on packages/)
+#   checks fail -> label changes-requested, comment with reason
+# After the maintainer merges manually, pages.yml regenerates
+# the discovery site on the push to main.
+name: Maintainer Review Gate
+
+on:
+  workflow_run:
+    workflows: ["Validate Package Submission"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  review:
+    name: Label, summarise, request maintainer review
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Classify and route to maintainer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          MAINTAINER: cybernahid-dev
+        run: |
+          set -eu
+          pr=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" \
+            --jq '[.[] | select(.state=="open")][0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No open PR for $HEAD_SHA; nothing to do."
+            exit 0
+          fi
+          echo "PR #$pr"
+          # Ensure routing labels exist (idempotent).
+          gh label create ready-for-maintainer-review --repo "$REPO" \
+            --color 0E8A16 --description "Automated checks pass; maintainer approval required" --force >/dev/null
+          gh label create changes-requested --repo "$REPO" \
+            --color D93F0B --description "Automated checks failed or submission blocked" --force >/dev/null
+          comment() {
+            # One rolling bot comment per PR, updated in place.
+            marker='<!-- spore-review-gate -->'
+            body="$marker
+          $1"
+            cid=$(gh api "repos/$REPO/issues/$pr/comments" --paginate \
+              --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+            if [ -n "$cid" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$cid" -f body="$body" >/dev/null
+            else
+              gh pr comment "$pr" --repo "$REPO" --body "$body"
+            fi
+          }
+          if [ "$CONCLUSION" != "success" ]; then
+            gh pr edit "$pr" --repo "$REPO" \
+              --add-label changes-requested \
+              --remove-label ready-for-maintainer-review || true
+            comment "Automated validation did not pass, so this submission is **not ready for maintainer review**. See the failing checks: $RUN_URL — the validator output names the exact rule (schema, checksum/commit pin, duplicate version, yanked_reason). Fix the entry (regenerate it with \`xpm publish\`, do not hand-edit), push, and checks re-run automatically."
+            exit 0
+          fi
+          head_now=$(gh pr view "$pr" --repo "$REPO" \
+            --json headRefOid --jq '.headRefOid')
+          draft=$(gh pr view "$pr" --repo "$REPO" \
+            --json isDraft --jq '.isDraft')
+          if [ "$head_now" != "$HEAD_SHA" ] || [ "$draft" = "true" ]; then
+            echo "Head moved or PR is draft; leaving for the next validation run."
+            exit 0
+          fi
+          gh api "repos/$REPO/pulls/$pr/files" --paginate \
+            --jq '.[].filename' > files.txt
+          echo "Changed files:"; cat files.txt
+          mkdir -p head/packages
+          while IFS= read -r f; do
+            case "$f" in
+              packages/*.toml)
+                gh api "repos/$REPO/contents/$f?ref=$HEAD_SHA" \
+                  -H "Accept: application/vnd.github.raw" \
+                  > "head/$f" ;;
+            esac
+          done < files.txt
+          set +e
+          verdict_json=$(python3 scripts/check_publish_pr.py \
+            --base-dir . --head-dir head --files files.txt)
+          rc=$?
+          set -e
+          echo "$verdict_json"
+          reasons=$(printf '%s' "$verdict_json" | python3 -c \
+            'import json,sys; print("; ".join(json.load(sys.stdin)["reasons"]))')
+          summary=$(printf '%s' "$verdict_json" | python3 -c '
+          import json,sys
+          for p in json.load(sys.stdin)["packages"]:
+              kind = "new package" if p["new_package"] else "update"
+              vers = ", ".join(p["new_versions"]) or "no new version"
+              yank = ("; yanks " + ", ".join(p["yanked_versions"])) if p["yanked_versions"] else ""
+              print("- `%s` (%s): %s%s; trust_level `%s`" % (p["package"], kind, vers, yank, p["trust_level"]))
+          ')
+          if [ "$rc" -eq 0 ]; then
+            gh pr edit "$pr" --repo "$REPO" \
+              --add-label ready-for-maintainer-review \
+              --remove-label changes-requested || true
+            # Request maintainer review (CODEOWNERS also routes
+            # packages/ PRs). Never merge here: the maintainer
+            # approves and merges manually.
+            gh api -X POST "repos/$REPO/pulls/$pr/requested_reviewers" \
+              -f "reviewers[]=$MAINTAINER" >/dev/null || \
+              echo "Review request skipped (maintainer may be PR author)."
+            comment "Automated checks **passed** — ready for maintainer review. Nothing is auto-merged; @$MAINTAINER approves and merges manually.
+
+          Submission summary:
+          $summary
+
+          Checks: both validators (schema, checksum/commit pins, duplicate versions, yanked rules) and publish rules ($reasons). After merge, the discovery site regenerates automatically."
+          else
+            gh pr edit "$pr" --repo "$REPO" \
+              --add-label changes-requested \
+              --remove-label ready-for-maintainer-review || true
+            comment "This submission is **blocked** and cannot be merged as-is: $reasons. Published versions are immutable — publish a new version, or yank with yanked_reason. Push a fix and checks re-run automatically."
+          fi

@@ -7,11 +7,12 @@
 //       OUT_DIR defaults to INDEX_DIR/docs (the GitHub Pages
 //       source folder of this repository).
 //
-// Reads every packages/*.toml and emits plain HTML + one
-// stylesheet: an index page listing all packages, and one
-// page per package with its metadata, documentation page
-// list and full version table. No JavaScript, no framework,
-// no build inputs beyond the index itself.
+// Reads every packages/*.toml and emits the official Spore
+// site: branded static HTML/CSS, one small dependency-free
+// search script, a generated index.json, an index page with
+// client-side search, and one page per package with its
+// metadata, documentation page list and full version table.
+// No framework, no CDN, no build inputs beyond the index.
 //
 // Entries are parsed with the same strict schema the
 // validator enforces (spore_index.xh): an invalid entry
@@ -202,94 +203,250 @@ pulse join_path(a: str, b: str) -> str {
 
 pulse css_text() -> str {
     shadow t = ""
-    t = t + "body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; line-height: 1.5; color: #1a1a1a; }\n"
-    t = t + "a { color: #0b5cad; }\n"
-    t = t + "header h1 { margin-bottom: 0.2rem; }\n"
-    t = t + ".sub { color: #555; margin-top: 0; }\n"
-    t = t + "table { border-collapse: collapse; width: 100%; margin: 1rem 0; }\n"
-    t = t + "th, td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }\n"
-    t = t + "th { background: #f2f2f2; }\n"
-    t = t + ".pkg { border: 1px solid #ccc; border-radius: 6px; padding: 0.8rem 1rem; margin: 0.8rem 0; }\n"
-    t = t + ".pkg h2 { margin: 0 0 0.3rem 0; font-size: 1.2rem; }\n"
-    t = t + ".badge { display: inline-block; border: 1px solid #888; border-radius: 1rem; padding: 0 0.5rem; font-size: 0.8rem; color: #333; }\n"
-    t = t + ".yanked { border-color: #b00020; color: #b00020; }\n"
-    t = t + "code, pre { font-family: ui-monospace, monospace; }\n"
-    t = t + "pre { background: #f6f6f6; padding: 0.6rem; overflow-x: auto; }\n"
-    t = t + "footer { margin-top: 3rem; color: #555; font-size: 0.9rem; }\n"
+    t = t + ":root{--bg:#0D0D1A;--panel:#15152B;--panel2:#1B1B36;--text:#F2F2FA;--muted:#B9B9D6;--line:#2E2E52;--violet:#6C63FF;--magenta:#E040FB;--cyan:#00E5FF;--danger:#FF7A90;--radius:16px}\n"
+    t = t + "*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(60rem 30rem at 80% -10%,rgba(224,64,251,.18),transparent 60%),radial-gradient(50rem 26rem at 0% 0%,rgba(0,229,255,.12),transparent 55%),var(--bg);color:var(--text);line-height:1.6}\n"
+    t = t + "a{color:var(--cyan)}a:hover{text-decoration:underline}:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;border-radius:4px}\n"
+    t = t + ".skip{position:absolute;left:-9999px}.skip:focus{left:1rem;top:1rem;background:var(--panel2);padding:.5rem 1rem;z-index:10}\n"
+    t = t + ".wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem 3rem}.topbar{display:flex;align-items:center;gap:.8rem;padding:1.1rem 0;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:.7rem;color:var(--text);text-decoration:none;font-weight:800;font-size:1.35rem;letter-spacing:.02em}.brand svg{width:2.4rem;height:2.4rem}.brand small{display:block;font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}\n"
+    t = t + "nav{margin-left:auto;display:flex;gap:1.1rem;flex-wrap:wrap}nav a{color:var(--muted);text-decoration:none;font-weight:600}nav a:hover{color:var(--text)}\n"
+    t = t + ".hero{padding:2.6rem 0 1.6rem}.eyebrow{color:var(--cyan);font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:.8rem}h1{font-size:clamp(2.4rem,6vw,4rem);line-height:1.05;margin:.4rem 0}.grad{background:linear-gradient(90deg,var(--violet),var(--magenta),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}.lede{color:var(--muted);font-size:1.15rem;max-width:44rem}\n"
+    t = t + ".stats{display:flex;gap:1rem;flex-wrap:wrap;margin:1.4rem 0}.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.9rem 1.2rem;min-width:9rem}.stat b{display:block;font-size:1.5rem}.stat span{color:var(--muted);font-size:.85rem}\n"
+    t = t + ".searchbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem;margin:1.6rem 0}.searchbox label{font-weight:700;display:block;margin-bottom:.5rem}.searchrow{display:flex;gap:.7rem;flex-wrap:wrap}input[type=search]{flex:1;min-width:14rem;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;font-size:1rem}input[type=search]::placeholder{color:#8B8BB3}.hint{color:var(--muted);font-size:.9rem;margin:.6rem 0 0}\n"
+    t = t + ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}.pkg{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem}.pkg h3{margin:.2rem 0 .4rem;font-size:1.3rem}.pkg h3 a{color:var(--text);text-decoration:none}.pkg h3 a:hover{color:var(--cyan)}.pkg p{color:var(--muted)}.meta{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:.8rem}\n"
+    t = t + ".badge{display:inline-block;border:1px solid var(--violet);color:#CFCBFF;border-radius:999px;padding:.05rem .6rem;font-size:.8rem;font-weight:700}.badge.trust{border-color:var(--cyan);color:#B8F6FF}.badge.yanked{border-color:var(--danger);color:var(--danger)}.chip{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:.1rem .6rem;cursor:pointer;font:inherit;font-size:.85rem}.chip:hover{color:var(--text);border-color:var(--magenta)}\n"
+    t = t + ".empty,.card{background:var(--panel);border:1px dashed var(--violet);border-radius:var(--radius);padding:1.6rem;margin:1.4rem 0}.card{border-style:solid}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem;margin:1.2rem 0}h2{margin-top:2.4rem;font-size:1.7rem}h3{margin-top:0}\n"
+    t = t + "code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}pre{background:background:#080814;border:1px solid var(--line);border-radius:12px;padding:1rem;overflow-x:auto;color:#D8F9FF}.install{display:flex;gap:.6rem;align-items:stretch;flex-wrap:wrap}.install pre{flex:1;margin:0}.copy{background:linear-gradient(90deg,var(--violet),var(--magenta));color:white;border:0;border-radius:10px;padding:.7rem 1.1rem;font-weight:700;cursor:pointer}\n"
+    t = t + ".tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}table{border-collapse:collapse;width:100%;min-width:42rem;background:var(--panel)}th,td{padding:.65rem .8rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}th{background:var(--panel2);color:#DADAF5}.kv{min-width:0}.kv th{width:11rem}\n"
+    t = t + "footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;color:var(--muted);font-size:.92rem}.hidden{display:none!important}.crumb{color:var(--muted);margin-top:1.4rem}\n"
+    t = t + "@media (max-width:640px){nav{margin-left:0}.hero{padding-top:1.4rem}.kv th{width:8rem}}\n"
+    t = t + "@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}\n"
     return t
 }
 
-pulse page_head(title: str, css_href: str) -> str {
+pulse logo_svg() -> str {
+    shadow t = "<svg viewBox=\"0 0 512 512\" role=\"img\" aria-label=\"Spore logo\" aria-hidden=\"true\">"
+    t = t + "<defs><linearGradient id=\"spore-grad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">"
+    t = t + "<stop offset=\"0\" stop-color=\"#6C63FF\"/><stop offset=\"0.55\" stop-color=\"#E040FB\"/>"
+    t = t + "<stop offset=\"1\" stop-color=\"#00E5FF\"/></linearGradient></defs>"
+    t = t + "<path d=\"M256 108 L384.2 182 L384.2 330 L256 404 L127.8 330 L127.8 182 Z M256 152 L346.1 204 L346.1 308 L256 360 L165.9 308 L165.9 204 Z\" fill=\"url(#spore-grad)\" fill-rule=\"evenodd\"/>"
+    t = t + "<circle cx=\"256\" cy=\"256\" r=\"44\" fill=\"url(#spore-grad)\"/>"
+    t = t + "<circle cx=\"256\" cy=\"54\" r=\"27\" fill=\"url(#spore-grad)\"/><circle cx=\"430.9\" cy=\"155\" r=\"27\" fill=\"url(#spore-grad)\"/>"
+    t = t + "<circle cx=\"430.9\" cy=\"357\" r=\"27\" fill=\"url(#spore-grad)\"/><circle cx=\"256\" cy=\"458\" r=\"27\" fill=\"url(#spore-grad)\"/>"
+    t = t + "<circle cx=\"81.1\" cy=\"357\" r=\"27\" fill=\"url(#spore-grad)\"/><circle cx=\"81.1\" cy=\"155\" r=\"27\" fill=\"url(#spore-grad)\"/></svg>"
+    return t
+}
+
+pulse favicon_svg() -> str {
+    return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">" + logo_svg() + "</svg>\n"
+}
+
+pulse topbar(prefix: str) -> str {
+    shadow t = "<a class=\"skip\" href=\"#main\">Skip to content</a>\n<div class=\"wrap\">\n"
+    t = t + "<header class=\"topbar\">"
+    t = t + f"<a class=\"brand\" href=\"{prefix}index.html\">{logo_svg()}<span>Spore<small>XPhage package registry</small></span></a>"
+    t = t + "<nav aria-label=\"Main\">"
+    t = t + f"<a href=\"{prefix}index.html#packages\">Packages</a>"
+    t = t + f"<a href=\"{prefix}index.html#install\">Install</a>"
+    t = t + f"<a href=\"{prefix}index.html#publish\">Publish</a>"
+    t = t + "<a href=\"https://github.com/xphage-lang/XPhage\">XPhage</a>"
+    t = t + "<a href=\"https://github.com/xphage-lang/Spore\">GitHub</a>"
+    t = t + "</nav></header>\n<main id=\"main\">\n"
+    return t
+}
+
+pulse json_escape(s: str) -> str {
+    shadow out = ""
+    shadow i = 0
+    while i < str_len(s) {
+        atom c = str_slice(s, i, i + 1)
+        i += 1
+        if c == "\"" { out = out + "\\\"" }
+        elif c == "\\" { out = out + "\\\\" }
+        elif c == "\n" { out = out + "\\n" }
+        elif c == "\r" { out = out + "\\r" }
+        elif c == "\t" { out = out + "\\t" }
+        else { out = out + c }
+    }
+    return out
+}
+
+pulse search_js() -> str {
+    shadow t = ""
+    t = t + "(function(){var q=document.getElementById('q');var cards=[].slice.call(document.querySelectorAll('[data-search]'));var count=document.getElementById('result-count');var none=document.getElementById('no-results');function run(){var needle=(q.value||'').trim().toLowerCase();var terms=needle?needle.split(/\\s+/):[];var shown=0;cards.forEach(function(card){var hay=card.getAttribute('data-search');var ok=terms.every(function(term){return hay.indexOf(term)!==-1;});card.classList.toggle('hidden',!ok);if(ok)shown++;});if(count)count.textContent=shown+(shown===1?' package':' packages');if(none)none.classList.toggle('hidden',shown!==0);}if(q){q.addEventListener('input',run);var params=new URLSearchParams(location.search);if(params.get('q')){q.value=params.get('q');}run();}document.querySelectorAll('[data-keyword]').forEach(function(chip){chip.addEventListener('click',function(){if(q){q.value=chip.getAttribute('data-keyword');run();q.focus();}});});document.querySelectorAll('[data-copy]').forEach(function(btn){btn.addEventListener('click',function(){var text=btn.getAttribute('data-copy');if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy';},1600);});}});});})();\n"
+    return t
+}
+
+pulse index_json(pkgs: ref Vec<SEntry>) -> str {
+    shadow t = "{\"registry\":\"Spore\",\"packages\":["
+    shadow i = 0
+    while i < pkgs.len() {
+        atom e = pkgs.get(i)
+        i += 1
+        if i > 1 { t = t + "," }
+        atom latest = pick_latest(e)
+        t = t + "{\"name\":\"" + json_escape(e.name) + "\","
+        t = t + "\"description\":\"" + json_escape(e.description) + "\","
+        t = t + "\"latest\":\"" + json_escape(latest.version) + "\","
+        t = t + "\"repository\":\"" + json_escape(e.repository) + "\","
+        t = t + "\"license\":\"" + json_escape(e.license) + "\","
+        t = t + "\"publisher\":\"" + json_escape(e.publisher) + "\","
+        t = t + "\"trust_level\":\"" + json_escape(e.trust_level) + "\","
+        t = t + "\"keywords\":["
+        shadow ki = 0
+        while ki < e.keywords.len() {
+            if ki > 0 { t = t + "," }
+            t = t + "\"" + json_escape(e.keywords.get(ki)) + "\""
+            ki += 1
+        }
+        t = t + "]}"
+    }
+    t = t + "]}\n"
+    return t
+}
+
+pulse keywords_html(e: ref SEntry) -> str {
+    shadow t = ""
+    shadow i = 0
+    while i < e.keywords.len() {
+        atom kw = e.keywords.get(i)
+        i += 1
+        t = t + f"<button type=\"button\" class=\"chip\" data-keyword=\"{html_escape(kw)}\">{html_escape(kw)}</button> "
+    }
+    return t
+}
+
+pulse search_text(e: ref SEntry) -> str {
+    shadow t = e.name + " " + e.description + " " + e.publisher + " " + e.license + " " + e.trust_level
+    shadow i = 0
+    while i < e.keywords.len() {
+        t = t + " " + e.keywords.get(i)
+        i += 1
+    }
+    return str_lower(html_escape(t))
+}
+
+pulse page_head(title: str, css_href: str, prefix: str, desc: str) -> str {
     shadow t = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
     t = t + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+    t = t + f"<meta name=\"description\" content=\"{html_escape(desc)}\">\n"
+    t = t + "<meta name=\"theme-color\" content=\"#0D0D1A\">\n"
     t = t + f"<title>{html_escape(title)}</title>\n"
+    t = t + f"<link rel=\"icon\" href=\"{prefix}favicon.svg\" type=\"image/svg+xml\">\n"
     t = t + f"<link rel=\"stylesheet\" href=\"{css_href}\">\n</head>\n<body>\n"
+    t = t + topbar(prefix)
     return t
 }
 
-pulse page_foot() -> str {
-    shadow t = "<footer><p>Generated by <code>spore-gensite</code> from the "
-    t = t + "<a href=\"https://github.com/xphage-lang/Spore\">Spore registry index</a>. "
-    t = t + "Package resolution (<code>xpm add</code>) reads the index as a git repository "
-    t = t + "and never depends on this website.</p></footer>\n</body>\n</html>\n"
+pulse page_foot(prefix: str) -> str {
+    shadow t = "</main>\n<footer><p><strong>Spore</strong> is the package registry for "
+    t = t + "<a href=\"https://github.com/xphage-lang/XPhage\">XPhage</a>, generated from the "
+    t = t + "<a href=\"https://github.com/xphage-lang/Spore\">Spore registry index</a> by "
+    t = t + "<code>spore-gensite</code> (written in XPhage). Package resolution "
+    t = t + "(<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p>"
+    t = t + "<p>From Silicon to the Stars &middot; AeonCoreX</p></footer>\n</div>\n"
+    t = t + f"<script src=\"{prefix}search.js\" defer></script>\n</body>\n</html>\n"
     return t
 }
 
 pulse index_page(pkgs: ref Vec<SEntry>) -> str {
-    shadow t = page_head("Spore -- XPhage Package Registry", "style.css")
-    t = t + "<header><h1>Spore</h1>\n"
-    t = t + "<p class=\"sub\">The package registry for the <a href=\"https://github.com/xphage-lang/XPhage\">XPhage</a> programming language.</p></header>\n"
+    shadow t = page_head("Spore -- XPhage Package Registry", "style.css", "", "Spore is the package registry for the XPhage programming language. Browse and search packages, install with xpm add, publish with xpm publish.")
+    t = t + "<section class=\"hero\"><p class=\"eyebrow\">The XPhage package registry</p>"
+    t = t + "<h1>Find a <span class=\"grad\">Spore</span>.<br>Grow your program.</h1>"
+    t = t + "<p class=\"lede\">Spore is a sparse, git-based package index for <a href=\"https://github.com/xphage-lang/XPhage\">XPhage</a>. "
+    t = t + "Every package is pinned by commit and SHA-256 checksum, validated in CI, and installed with one command.</p>"
+    t = t + "<div class=\"stats\">"
+    t = t + f"<div class=\"stat\"><b>{pkgs.len()}</b><span>published packages</span></div>"
+    t = t + "<div class=\"stat\"><b>$0</b><span>hosting, forever</span></div>"
+    t = t + "<div class=\"stat\"><b>git</b><span>is the database</span></div></div></section>\n"
+
+    t = t + "<section id=\"packages\" aria-labelledby=\"packages-h\"><h2 id=\"packages-h\">Packages</h2>"
+    t = t + "<div class=\"searchbox\" role=\"search\"><label for=\"q\">Search packages</label>"
+    t = t + "<div class=\"searchrow\"><input type=\"search\" id=\"q\" name=\"q\" placeholder=\"Search by name, keyword, publisher...\" autocomplete=\"off\" aria-describedby=\"search-hint\">"
+    t = t + "</div><p class=\"hint\" id=\"search-hint\">Instant client-side search over the generated index. "
+    t = t + f"<span id=\"result-count\" aria-live=\"polite\">{pkgs.len()} package(s)</span></p></div>\n"
     if pkgs.len() == 0 {
-        t = t + "<p><strong>No packages have been published yet.</strong></p>\n"
-        t = t + "<p>Spore is a sparse index: one TOML file per package in a git repository, "
-        t = t + "read directly by <code>xpm</code>. Publishing is automated -- a publisher runs "
-        t = t + "<code>xpm publish</code>, opens a pull request against the index, and CI "
-        t = t + "validation gates the merge. This page is generated from the index and will "
-        t = t + "list packages as they are published.</p>\n"
+        t = t + "<div class=\"empty\"><h3>No packages have been published yet.</h3>"
+        t = t + "<p>The registry is open and ready. Spore starts empty on purpose: the first real package will appear here "
+        t = t + "as soon as a publisher runs <code>xpm publish</code> and the validated index pull request merges. "
+        t = t + "Nothing is seeded, faked, or pre-filled.</p>"
+        t = t + "<p><a href=\"#publish\">Publish the first package &rarr;</a></p></div>\n"
     } else {
-        t = t + f"<p>{pkgs.len()} package(s). Install any of them with <code>xpm add &lt;name&gt;</code>.</p>\n"
+        t = t + "<div class=\"grid\">\n"
         shadow i = 0
         while i < pkgs.len() {
             atom e = pkgs.get(i)
             i += 1
             atom latest = pick_latest(e)
-            t = t + "<div class=\"pkg\">\n"
-            t = t + f"<h2><a href=\"packages/{html_escape(e.name)}.html\">{html_escape(e.name)}</a></h2>\n"
-            t = t + f"<p>{html_escape(e.description)}</p>\n"
-            t = t + f"<p>Latest: <strong>{html_escape(latest.version)}</strong>"
-            if latest.yanked {
-                t = t + " <span class=\"badge yanked\">yanked</span>"
-            }
-            if e.trust_level != "" {
-                t = t + f" <span class=\"badge\">{html_escape(e.trust_level)}</span>"
-            }
-            t = t + f" &middot; <a href=\"{html_escape(e.repository)}\">repository</a></p>\n"
-            t = t + "</div>\n"
+            t = t + f"<article class=\"pkg\" data-search=\"{search_text(e)}\">"
+            t = t + f"<h3><a href=\"packages/{html_escape(e.name)}.html\">{html_escape(e.name)}</a></h3>"
+            t = t + f"<p>{html_escape(e.description)}</p>"
+            t = t + f"<p><code>xpm add {html_escape(e.name)}</code></p>"
+            t = t + "<div class=\"meta\">"
+            t = t + f"<span class=\"badge\">v{html_escape(latest.version)}</span>"
+            if latest.yanked { t = t + "<span class=\"badge yanked\">yanked</span>" }
+            if e.trust_level != "" { t = t + f"<span class=\"badge trust\">{html_escape(e.trust_level)}</span>" }
+            if e.license != "" { t = t + f"<span class=\"badge\">{html_escape(e.license)}</span>" }
+            t = t + "</div>"
+            if e.keywords.len() > 0 { t = t + f"<div class=\"meta\">{keywords_html(e)}</div>" }
+            t = t + f"<p><a href=\"{html_escape(e.repository)}\">Repository</a></p></article>\n"
         }
+        t = t + "</div><div class=\"empty hidden\" id=\"no-results\"><h3>No packages match your search.</h3>"
+        t = t + "<p>Try a shorter term, or clear the search to browse everything.</p></div>\n"
     }
-    t = t + page_foot()
+    t = t + "</section>\n"
+
+    t = t + "<section id=\"install\"><h2>Install a package</h2><div class=\"cols\">"
+    t = t + "<div class=\"card\"><h3>1. Add it</h3><pre>xpm add &lt;name&gt;</pre>"
+    t = t + "<p>XPM resolves the package from this index, verifies the commit pin and SHA-256 checksum, and records it in your lockfile.</p></div>"
+    t = t + "<div class=\"card\"><h3>2. Link it</h3><pre>~link \"&lt;name&gt;\"</pre>"
+    t = t + "<p>Link the library in your XPhage source and use its pulses and forges like any standard library module.</p></div>"
+    t = t + "<div class=\"card\"><h3>3. Build</h3><pre>xpm build\nxpm run</pre>"
+    t = t + "<p>Dependencies are fetched once, pinned exactly, and reproduced from the lockfile on every machine.</p></div>"
+    t = t + "</div></section>\n"
+
+    t = t + "<section id=\"publish\"><h2>Publish your package</h2>"
+    t = t + "<div class=\"card\"><pre>xpm new my-lib --lib\n# write code, set name/version/description in xpm.toml\ngit tag v0.1.0\nxpm publish</pre>"
+    t = t + "<p><code>xpm publish</code> generates your registry entry and opens a pull request against the Spore index. "
+    t = t + "CI validates the entry schema, version, commit pin and checksum; a clean, packages-only pull request can merge automatically. "
+    t = t + "This site then regenerates from the index -- your package page, documentation links and version history appear here with no extra hosting to set up.</p>"
+    t = t + "<p>Declare documentation pages in the <code>[docs]</code> section of your <code>xpm.toml</code> and they are listed on your package page, pinned to the exact release commit.</p></div></section>\n"
+
+    t = t + "<section><h2>How Spore works</h2><div class=\"cols\">"
+    t = t + "<div class=\"card\"><h3>Layer 1 -- Index</h3><p>One TOML file per package in a git repository. That is the whole database: auditable, forkable, free.</p></div>"
+    t = t + "<div class=\"card\"><h3>Layer 2 -- Resolution</h3><p><code>xpm add</code> reads the index directly, clones the pinned commit, and verifies the SHA-256 tree checksum before anything builds.</p></div>"
+    t = t + "<div class=\"card\"><h3>Layer 3 -- Discovery</h3><p>This static site, generated from the index on every merge and served by GitHub Pages. No backend, no database, no bill.</p></div>"
+    t = t + "</div></section>\n"
+    t = t + page_foot("")
     return t
 }
 
 pulse package_page(e: ref SEntry) -> str {
     atom latest = pick_latest(e)
-    shadow t = page_head(f"{e.name} -- Spore", "../style.css")
-    t = t + f"<p><a href=\"../index.html\">&larr; all packages</a></p>\n"
-    t = t + f"<header><h1>{html_escape(e.name)}</h1>\n"
-    t = t + f"<p class=\"sub\">{html_escape(e.description)}</p></header>\n"
+    shadow t = page_head(f"{e.name} -- Spore", "../style.css", "../", e.description)
+    t = t + "<p class=\"crumb\"><a href=\"../index.html#packages\">&larr; all packages</a></p>\n"
+    t = t + "<section class=\"hero\"><p class=\"eyebrow\">Spore package</p>"
+    t = t + f"<h1>{html_escape(e.name)}</h1>"
+    t = t + f"<p class=\"lede\">{html_escape(e.description)}</p>"
+    t = t + "<div class=\"meta\">"
+    t = t + f"<span class=\"badge\">latest v{html_escape(latest.version)}</span>"
+    if latest.yanked { t = t + "<span class=\"badge yanked\">latest is yanked</span>" }
+    if e.trust_level != "" { t = t + f"<span class=\"badge trust\">{html_escape(e.trust_level)}</span>" }
+    if e.license != "" { t = t + f"<span class=\"badge\">{html_escape(e.license)}</span>" }
+    t = t + "</div>"
+    if e.keywords.len() > 0 { t = t + f"<div class=\"meta\">{keywords_html(e)}</div>" }
+    t = t + "</section>\n"
 
-    t = t + "<table>\n"
-    t = t + f"<tr><th>Repository</th><td><a href=\"{html_escape(e.repository)}\">{html_escape(e.repository)}</a></td></tr>\n"
-    t = t + f"<tr><th>License</th><td>{html_escape(e.license)}</td></tr>\n"
-    if e.publisher != "" {
-        t = t + f"<tr><th>Publisher</th><td>{html_escape(e.publisher)}</td></tr>\n"
-    }
-    if e.trust_level != "" {
-        t = t + f"<tr><th>Trust level</th><td>{html_escape(e.trust_level)}</td></tr>\n"
-    }
-    if e.homepage != "" {
-        t = t + f"<tr><th>Homepage</th><td><a href=\"{html_escape(e.homepage)}\">{html_escape(e.homepage)}</a></td></tr>\n"
-    }
+    t = t + "<h2>Install</h2><div class=\"install\">"
+    t = t + f"<pre>xpm add {html_escape(e.name)}</pre>"
+    t = t + f"<button type=\"button\" class=\"copy\" data-copy=\"xpm add {html_escape(e.name)}\">Copy</button></div>"
+    t = t + f"<pre>~link \"{html_escape(e.name)}\"</pre>\n"
+
+    t = t + "<h2>About</h2><div class=\"tablewrap\"><table class=\"kv\">\n"
+    t = t + f"<tr><th scope=\"row\">Repository</th><td><a href=\"{html_escape(e.repository)}\">{html_escape(e.repository)}</a></td></tr>\n"
+    t = t + f"<tr><th scope=\"row\">License</th><td>{html_escape(e.license)}</td></tr>\n"
+    if e.publisher != "" { t = t + f"<tr><th scope=\"row\">Publisher</th><td>{html_escape(e.publisher)}</td></tr>\n" }
+    if e.trust_level != "" { t = t + f"<tr><th scope=\"row\">Trust level</th><td>{html_escape(e.trust_level)}</td></tr>\n" }
+    if e.homepage != "" { t = t + f"<tr><th scope=\"row\">Homepage</th><td><a href=\"{html_escape(e.homepage)}\">{html_escape(e.homepage)}</a></td></tr>\n" }
     if e.keywords.len() > 0 {
         shadow kw = ""
         shadow ki = 0
@@ -298,15 +455,12 @@ pulse package_page(e: ref SEntry) -> str {
             kw = kw + html_escape(e.keywords.get(ki))
             ki += 1
         }
-        t = t + f"<tr><th>Keywords</th><td>{kw}</td></tr>\n"
+        t = t + f"<tr><th scope=\"row\">Keywords</th><td>{kw}</td></tr>\n"
     }
-    t = t + "</table>\n"
-
-    t = t + "<h2>Install</h2>\n"
-    t = t + f"<pre>xpm add {html_escape(e.name)}\n~link \"{html_escape(e.name)}\"</pre>\n"
+    t = t + "</table></div>\n"
 
     if e.pages.len() > 0 {
-        t = t + "<h2>Documentation</h2>\n<ul>\n"
+        t = t + "<h2>Documentation</h2><div class=\"card\"><ul>\n"
         atom pages = pages_sorted(e)
         shadow dcommit = latest.docs_commit
         if dcommit == "" { dcommit = latest.commit }
@@ -322,11 +476,11 @@ pulse package_page(e: ref SEntry) -> str {
                 t = t + f"<li>{html_escape(pg.title)} (<code>{html_escape(full)}</code> in the package repository)</li>\n"
             }
         }
-        t = t + "</ul>\n"
+        t = t + "</ul><p>Documentation is pinned to the latest release commit, so the docs you read match the code you install.</p></div>\n"
     }
 
-    t = t + "<h2>Versions</h2>\n<table>\n"
-    t = t + "<tr><th>Version</th><th>Tag</th><th>Commit</th><th>SHA-256</th><th>Requires</th><th>Status</th></tr>\n"
+    t = t + "<h2>Versions</h2><div class=\"tablewrap\"><table>\n"
+    t = t + "<thead><tr><th scope=\"col\">Version</th><th scope=\"col\">Tag</th><th scope=\"col\">Commit</th><th scope=\"col\">SHA-256</th><th scope=\"col\">Requires</th><th scope=\"col\">Status</th></tr></thead><tbody>\n"
     atom vers = versions_desc(e)
     shadow vi = 0
     while vi < vers.len() {
@@ -341,7 +495,7 @@ pulse package_page(e: ref SEntry) -> str {
         } else {
             t = t + f"<td><code>{html_escape(short_hash(v.commit, 10))}</code></td>"
         }
-        t = t + f"<td><code>{html_escape(short_hash(v.sha256, 12))}&hellip;</code></td>"
+        t = t + f"<td><code title=\"{html_escape(v.sha256)}\">{html_escape(short_hash(v.sha256, 12))}&hellip;</code></td>"
         if v.xphage_min != "" {
             t = t + f"<td>XPhage &ge; {html_escape(v.xphage_min)}</td>"
         } else {
@@ -350,12 +504,12 @@ pulse package_page(e: ref SEntry) -> str {
         if v.yanked {
             t = t + f"<td><span class=\"badge yanked\">yanked</span> {html_escape(v.yanked_reason)}</td>"
         } else {
-            t = t + "<td>&mdash;</td>"
+            t = t + "<td>available</td>"
         }
         t = t + "</tr>\n"
     }
-    t = t + "</table>\n"
-    t = t + page_foot()
+    t = t + "</tbody></table></div>\n"
+    t = t + page_foot("../")
     return t
 }
 
@@ -422,6 +576,9 @@ pulse main() {
     ensure_dir(out)
     ensure_dir(path_join(out, "packages"))
     write_file(path_join(out, "style.css"), css_text())
+    write_file(path_join(out, "search.js"), search_js())
+    write_file(path_join(out, "index.json"), index_json(sorted))
+    write_file(path_join(out, "favicon.svg"), favicon_svg())
     write_file(path_join(out, ".nojekyll"), "")
     write_file(path_join(out, "index.html"), index_page(sorted))
     shadow wi = 0

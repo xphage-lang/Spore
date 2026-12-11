@@ -1,4 +1,12 @@
+![Spore — the XPhage Package Registry](assets/spore-banner-readme.png)
+
 # Spore — the XPhage Package Registry
+
+[![Index validation](https://github.com/xphage-lang/Spore/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/xphage-lang/Spore/actions/workflows/validate.yml)
+[![Website](https://github.com/xphage-lang/Spore/actions/workflows/pages.yml/badge.svg?branch=main)](https://xphage-lang.github.io/Spore)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-00B8D4?style=flat)](LICENSE)
+[![Index data](https://img.shields.io/badge/index%20data-CC0-6C63FF?style=flat)](LICENSE-DATA)
+[![Written in XPhage](https://img.shields.io/badge/written%20in-XPhage-E040FB?style=flat)](https://github.com/xphage-lang/XPhage)
 
 Spore is the registry for the [XPhage](https://github.com/xphage-lang/XPhage)
 programming language: a **sparse index** — one TOML file per package in a
@@ -60,7 +68,8 @@ examples/
 tests/
   run_e2e.sh           the offline end-to-end suite
 .github/workflows/
-  validate.yml         the publishing gate (validation + auto-merge)
+  validate.yml         the publishing gate (validation, read-only)
+  review.yml           labels checked submissions, requests maintainer review
   pages.yml            regenerates docs/ when the index changes
 spore                  launcher: builds the tools on first use, then
                        dispatches `./spore validate` / `./spore gensite`
@@ -121,12 +130,20 @@ publisher:  xpm publish            (validates, builds, checksums,
                                     a local index working copy)
 publisher:  open a PR against this repository with that file
 CI:         .github/workflows/validate.yml validates the entry
-merge:      auto-merged when validation passes and the PR touches
-            only packages/*.toml; anything else waits for a
-            maintainer (first-time publishers get a manual
-            security review, per specification section 5)
-site:       .github/workflows/pages.yml regenerates docs/
+review:     .github/workflows/review.yml labels the PR
+            ready-for-maintainer-review with a summary and
+            requests maintainer review when checks pass;
+            failures are labelled changes-requested with the
+            reason in a PR comment. Nothing is auto-merged
+            (deviation from spec section 5, by maintainer
+            direction): the maintainer approves and merges
+            manually, new packages after a first-time
+            security review
+site:       after merge, pages.yml regenerates docs/ so the
+            package appears on the discovery site
 ```
+
+Full publisher guide: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Yanking a version today is a hand-made PR that sets `yanked = true`
 and adds `yanked_reason` in the version's `[[versions]]` block; the
@@ -201,33 +218,42 @@ valid, `1` validation errors, `2` the index could not be read.
 
 ## The discovery website
 
+The official site is built exactly as the specification's Layer 3
+(§6) prescribes: **Astro** static generation + **Pagefind**
+client-side fuzzy search, served free by **GitHub Pages** from
+`docs/` — no backend, no database, no CDN, no paid service.
+
 ```sh
-./spore gensite [INDEX_DIR] [OUT_DIR]   # OUT_DIR defaults to INDEX_DIR/docs
+cd site
+npm ci
+npm run build   # Astro -> ../docs, then Pagefind indexes it
 ```
 
-Generates plain HTML + one stylesheet — an index page listing every
-package (name, description, latest non-yanked version, trust level,
-repository link) and one page per package (metadata, install snippet,
-documentation page list, and the full version table with commit pins,
-checksums and yank status). All publisher-controlled text is
-HTML-escaped. With an empty index the site generates honestly and says
-no packages have been published yet. Entries are parsed with the same
-strict schema the validator enforces; an invalid entry aborts
-generation rather than silently vanishing from the site.
+The site (`site/`) reads `packages/*.toml` at build time and emits
+a branded home page (hero, live package count, Pagefind search,
+package cards, install/publish guides, honest empty-registry state)
+plus one page per package (install snippet with copy button,
+metadata, trust level, keywords, documentation links pinned to the
+release commit, and the full version table with commit pins,
+checksums and yank status). Design follows the XPhage brand:
+dark `#0D0D1A`, gradient `#6C63FF -> #E040FB -> #00E5FF`, the
+phage logo, responsive layout, skip link, focus rings and
+reduced-motion support.
 
 **GitHub Pages setup** (one-time, in this repository's settings):
 Settings → Pages → *Deploy from a branch* → branch `main`, folder
-`/docs`. The `pages.yml` workflow keeps `docs/` regenerated on every
-index change; no deploy action is needed.
+`/docs`. The `pages.yml` workflow rebuilds the site with
+Astro + Pagefind on every index or site change and commits `docs/`;
+no deploy action is needed.
+
+`tools/gensite.xp` remains as a dependency-free fallback generator
+(written in XPhage): `./spore gensite [INDEX_DIR] [OUT_DIR]` emits
+the same branded design with a small client-side search script and
+`index.json`, needing no Node toolchain. The Astro site is the
+official one; the fallback keeps the registry browsable anywhere.
 
 ### Substitutions vs. the specification's Layer 3 (§6, §7)
 
-- **No Astro, no Pagefind.** The spec's stack is a JavaScript
-  toolchain; this repository's generator is an XPhage program
-  emitting dependency-free HTML/CSS (no JavaScript at all in
-  v0.1.0, hence no client-side search yet). The architecture —
-  build-time static generation from the TOML files, hosted free
-  on GitHub Pages — is unchanged.
 - **Regenerated on merge, not nightly.** Strictly fresher, same
   cost. (The nightly statistics fetching of §8/§10 — download
   and star counts — is not implemented; no statistics are shown.)
@@ -240,6 +266,12 @@ index change; no deploy action is needed.
   preserves §7's per-version documentation pinning property.
 - **No custom domain.** `xphage-lang.github.io/Spore`, per the
   hosting plan (the spec's `spore.xphage.dev` does not exist).
+- **One added dependency:** `smol-toml` parses registry entries in
+  the Astro build (the spec's stack needs a TOML reader; this is
+  the smallest maintained one). Astro, Pagefind and smol-toml are
+  pinned by `site/package-lock.json` and installed with `npm ci`
+  in CI; nothing is vendored and the published site is plain
+  static files.
 
 ## Tools: building and running
 

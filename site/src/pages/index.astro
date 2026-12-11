@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadPackages, latest } from '../lib/packages';
+import PackageCard from '../components/PackageCard.astro';
+const pkgs = loadPackages().map(p => ({ p, l: latest(p) }));
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title="Spore — XPhage Package Registry">
+<section class="hero">
+  <p class="eyebrow">The XPhage package registry</p>
+  <h1>Find a <span class="grad">Spore</span>.<br/>Grow your program.</h1>
+  <p class="lede">Spore is a sparse, git-based package index for <a href="https://github.com/xphage-lang/XPhage">XPhage</a>. Every package is pinned by commit and SHA-256 checksum, validated in CI, and installed with one command.</p>
+  <div class="stats">
+    <div class="stat"><b>{pkgs.length}</b><span>published packages</span></div>
+    <div class="stat"><b>$0</b><span>hosting, forever</span></div>
+    <div class="stat"><b>git</b><span>is the database</span></div>
+  </div>
+</section>
+
+<section id="packages" aria-labelledby="packages-h">
+  <h2 id="packages-h">Packages</h2>
+  <div class="searchbox" role="search">
+    <label for="search">Search packages</label>
+    <div id="search"></div>
+    <p class="hint">Instant fuzzy search powered by Pagefind — fully client-side, no backend. Or browse every package below.</p>
+  </div>
+  {pkgs.length === 0 ? (
+    <div class="empty">
+      <h3>No packages have been published yet.</h3>
+      <p>The registry is open and ready. Spore starts empty on purpose: the first real package will appear here as soon as a publisher runs <code>xpm publish</code> and the validated index pull request merges. Nothing is seeded, faked, or pre-filled.</p>
+      <p><a href="#publish">Publish the first package &rarr;</a></p>
+    </div>
+  ) : (
+    <div class="grid">
+      {pkgs.map(({p,l}) => <PackageCard p={p} l={l} base={base} />)}
+      </div>
+  )}
+</section>
+
+<section id="install"><h2>Install a package</h2><div class="cols">
+  <div class="card"><h3>1. Add it</h3><pre>xpm add &lt;name&gt;</pre><p>XPM resolves the package from this index, verifies the commit pin and SHA-256 checksum, and records it in your lockfile.</p></div>
+  <div class="card"><h3>2. Link it</h3><pre>~link "&lt;name&gt;"</pre><p>Link the library in your XPhage source and use its pulses and forges like any standard library module.</p></div>
+  <div class="card"><h3>3. Build</h3><pre>xpm build
+xpm run</pre><p>Dependencies are fetched once, pinned exactly, and reproduced from the lockfile on every machine.</p></div>
+</div>
+</section>
+
+<section id="publish"><h2>Publish your package</h2>
+  <div class="card">
+    <pre>xpm new my-lib --lib
+write code, set name/version/description in xpm.toml
+git tag v0.1.0
+xpm publish</pre>
+    <p><code>xpm publish</code> generates your registry entry and opens a pull request against the Spore index. CI validates the entry schema, version, commit pin and checksum; a clean, packages-only pull request can merge automatically. This site then regenerates from the index — your package page, documentation links and version history appear here with no extra hosting to set up.</p>
+    <p>Declare documentation pages in the <code>[docs]</code> section of your <code>xpm.toml</code> and they are listed on your package page, pinned to the exact release commit.</p>
+  </div>
+</section>
+
+<section><h2>How Spore works</h2><div class="cols">
+  <div class="card"><h3>Layer 1 — Index</h3><p>One TOML file per package in a git repository. That is the whole database: auditable, forkable, free.</p></div>
+  <div class="card"><h3>Layer 2 — Resolution</h3><p><code>xpm add</code> reads the index directly, clones the pinned commit, and verifies the SHA-256 tree checksum before anything builds.</p></div>
+  <div class="card"><h3>Layer 3 — Discovery</h3><p>This static site, generated with Astro from the index on every merge, searched with Pagefind, and served by GitHub Pages. No backend, no database, no bill.</p></div>
+</div></section>
+<script is:inline src={`${base}pagefind/pagefind-ui.js`}></script>
+<script is:inline>
+  window.addEventListener('DOMContentLoaded', function () {
+    if (window.PagefindUI) new PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false });
+  });
+</script>
+</Base>

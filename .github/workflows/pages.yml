@@ -1,43 +1,31 @@
-# Regenerate the Layer 3 discovery website.
-#
-# The site is plain HTML generated from packages/*.toml by
-# tools/gensite.xp into docs/. GitHub Pages serves docs/ from
-# the main branch (repository Settings -> Pages -> "Deploy
-# from a branch": main, /docs), so this workflow only has to
-# keep docs/ fresh: whenever the index changes on main, it
-# rebuilds the site and commits the result. Package
-# resolution never depends on this workflow or on the site.
-#
-# The specification (section 6) refreshes the site on a
-# nightly cycle; regenerating on change is strictly fresher
-# and just as free. See the README for the substitution list.
+# Regenerate the Layer 3 discovery website (spec section 6):
+# Astro static generation + Pagefind client-side search,
+# served free by GitHub Pages from docs/ on main
+# (Settings -> Pages -> Deploy from a branch: main, /docs).
+# Package resolution never depends on this site.
 name: Regenerate Discovery Site
-
 on:
   push:
     branches: [main]
-    paths: ["packages/*.toml", "tools/**"]
+    paths: ["packages/*.toml", "site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   gensite:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
-      - name: Check out the XPhage compiler
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
         with:
-          repository: xphage-lang/XPhage
-          path: xphage
-      - name: Build the compiler (transpiler backend)
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build site (Astro + Pagefind)
+        working-directory: site
         run: |
-          make -C xphage
-          make -C xphage xprt
-      - name: Generate the site
-        run: XPHAGE_HOME="$GITHUB_WORKSPACE/xphage" sh ./spore gensite .
+          npm ci
+          npm run build
       - name: Commit the regenerated site
         run: |
           git config user.name "github-actions[bot]"
