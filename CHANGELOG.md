@@ -23,6 +23,13 @@ pins, and SHA-256 checksums. Package source code never lives
 here — it stays in publishers' own repositories. The registry
 tools are **written in XPhage itself**.
 
+### Changed
+
+- Website redesigned in the layout tradition of established
+  package registries (centred search band, pill calls to action,
+  registry statistics, three-column package lists, sidebar
+  package pages) with original Spore branding and content.
+
 ### Added
 
 - The official discovery website, built per specification §6:

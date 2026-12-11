@@ -10,42 +10,31 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const docsCommit = l.docs_commit || l.commit;
 const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
 ---
-<Base title={`${p.name} — Spore`} description={p.description}>
+<Base title={`${p.name} \u2014 Spore`} description={p.description}>
 <p class="crumb"><a href={`${base}#packages`}>&larr; all packages</a></p>
 <section class="pkghead">
-  <h1>{p.name}</h1>
+  <h1>{p.name} <span class="meta">v{l.version}</span></h1>
   <p class="lede">{p.description}</p>
   <div class="meta">
-    <span>latest v{l.version}</span>
     {l.yanked ? <span class="yanked">latest is yanked</span> : null}
     {p.trust_level ? <span>{p.trust_level}</span> : null}
     {p.license ? <span>{p.license}</span> : null}
+    {p.keywords?.length ? <span>{p.keywords.join(' \u00b7 ')}</span> : null}
   </div>
-  {p.keywords?.length ? <div class="meta"><span>{p.keywords.join(' · ')}</span></div> : null}
 </section>
-
+<div class="pkggrid">
+<div>
 <section class="block"><h2>Install</h2>
 <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
 <pre>~link "{p.name}"</pre>
-
-</section><section class="block"><h2>About</h2>
-<div class="tablewrap"><table class="kv"><tbody>
-  <tr><th scope="row">Repository</th><td><a href={p.repository}>{p.repository}</a></td></tr>
-  <tr><th scope="row">License</th><td>{p.license}</td></tr>
-  {p.publisher && <tr><th scope="row">Publisher</th><td>{p.publisher}</td></tr>}
-  {p.trust_level && <tr><th scope="row">Trust level</th><td>{p.trust_level}</td></tr>}
-  {p.homepage && <tr><th scope="row">Homepage</th><td><a href={p.homepage}>{p.homepage}</a></td></tr>}
-  {p.keywords?.length ? <tr><th scope="row">Keywords</th><td>{p.keywords.join(', ')}</td></tr> : null}
-</tbody></table></div></section>
-
-{pages.length > 0 && <>
-  </section><section class="block"><h2>Documentation</h2>
+</section>
+{pages.length > 0 && (
+<section class="block"><h2>Documentation</h2>
   <ul class="doclist">
     {pages.map(pg => <li><a href={`${repoBase(p.repository)}/blob/${docsCommit}/${(p.docs?.path ?? 'docs/')}${pg.file}`}>{pg.title}</a></li>)}
-  </ul><p class="hint">Documentation is pinned to the latest release commit, so the docs you read match the code you install.</p>
-</>}
-
-</section><section class="block"><h2>Versions</h2>
+  </ul><p class="hint" style="text-align:left">Documentation is pinned to the latest release commit, so the docs you read match the code you install.</p>
+</section>)}
+<section class="block"><h2>Versions</h2>
 <div class="tablewrap"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Tag</th><th scope="col">Commit</th><th scope="col">SHA-256</th><th scope="col">Requires</th><th scope="col">Status</th></tr></thead>
 <tbody>{versionsDesc(p).map(v => (
@@ -53,10 +42,21 @@ const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99)
     <td><strong>{v.version}</strong></td><td>{v.tag}</td>
     <td><a href={`${repoBase(p.repository)}/commit/${v.commit}`}><code>{v.commit.slice(0,10)}</code></a></td>
     <td><code title={v.sha256}>{v.sha256.slice(0,12)}&hellip;</code></td>
-    <td>{v.xphage_min ? `XPhage ≥ ${v.xphage_min}` : '—'}</td>
+    <td>{v.xphage_min ? `XPhage \u2265 ${v.xphage_min}` : '\u2014'}</td>
     <td>{v.yanked ? <><span class="yanked">yanked</span> {v.yanked_reason}</> : 'available'}</td>
   </tr>))}
 </tbody></table></div></section>
+</div>
+<aside class="side"><h2>About</h2><dl>
+  <dt>Repository</dt><dd><a href={p.repository}>{p.repository}</a></dd>
+  <dt>License</dt><dd>{p.license}</dd>
+  {p.publisher && <><dt>Publisher</dt><dd>{p.publisher}</dd></>}
+  {p.trust_level && <><dt>Trust level</dt><dd>{p.trust_level}</dd></>}
+  {p.homepage && <><dt>Homepage</dt><dd><a href={p.homepage}>{p.homepage}</a></dd></>}
+  {p.keywords?.length ? <><dt>Keywords</dt><dd>{p.keywords.join(', ')}</dd></> : null}
+  <dt>Latest</dt><dd>v{l.version}{l.tag ? ` (${l.tag})` : ''}</dd>
+</dl></aside>
+</div>
 <script is:inline>
   document.querySelectorAll('[data-copy]').forEach(function(btn){btn.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1600)});});});
 </script>
