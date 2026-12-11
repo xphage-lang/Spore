@@ -38,6 +38,14 @@ tools are **written in XPhage itself**.
 
 ### Added
 
+- Any-git-platform support made explicit end to end: package
+  repositories on GitLab, Codeberg/Gitea/Forgejo and
+  self-hosted servers (https/ssh/git/scp-style URLs) get
+  host-correct commit/documentation links and live download
+  counts where the host exposes them, with an honest em dash
+  where it does not; validators accept scp-style remotes for
+  any user, not only `git@`.
+
 - Registry statistics like established registries: total
   packages, published versions and total downloads on the
   homepage, per-package download counts on cards and package
