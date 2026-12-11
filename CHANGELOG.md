@@ -38,6 +38,12 @@ tools are **written in XPhage itself**.
 
 ### Added
 
+- Official documentation writing guide for publishers
+  (guides/writing-package-docs.md, rendered at
+  /writing-docs.html, linked from the site publish section and
+  CONTRIBUTING): README structure, docs/ pages, examples and
+  metadata for a professional package page.
+
 - Self-hosted download counts: the Downloads field is now
   mandatory display on every package; publishers on hosts
   without a count API can declare `stats_url` (https JSON:
