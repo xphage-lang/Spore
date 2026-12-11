@@ -5,14 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && rm -f ../docs/content-assets.mjs ../docs/content-modules.mjs && pagefind --site ../docs",
-    "preview": "astro preview"
+    "build": "node scripts/fetch-docs.mjs && astro build && rm -f ../docs/content-assets.mjs ../docs/content-modules.mjs && pagefind --site ../docs",
+    "preview": "astro preview",
+    "fetch-docs": "node scripts/fetch-docs.mjs"
   },
   "dependencies": {
     "@fontsource/fira-mono": "^5.3.1",
     "@fontsource/fira-sans": "^5.3.1",
     "astro": "^5.0.0",
     "pagefind": "^1.3.0",
-    "smol-toml": "^1.3.0"
+    "smol-toml": "^1.3.0",
+    "micromark": "^4.0.3",
+    "micromark-extension-gfm": "^3.0.0"
   }
 }
