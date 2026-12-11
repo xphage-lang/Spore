@@ -1,22 +1,24 @@
 ---
-import { latest, repoBase, githubRepo } from '../lib/packages';
+import { latest, repoWeb, blobUrl, downloadsKey, parseRepo } from '../lib/packages';
 const { p } = Astro.props;
 const l = latest(p);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const docsCommit = l.docs_commit || l.commit;
 const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
-const ghRepo = githubRepo(p);
-const repoLabel = repoBase(p.repository).replace(/^https?:\/\//, '');
+const ghRepo = downloadsKey(p);
+const web = repoWeb(p);
+const platform = parseRepo(p.repository)?.platform;
+const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
 ---
 <aside class="side" aria-label="Package metadata">
   <section>
     <h2>Stats overview</h2>
     <ul class="metalist">
-      {ghRepo && <li><span>Downloads</span><strong data-dl-repo={ghRepo}>&hellip;</strong>&nbsp;all time (release assets)</li>}
-      {ghRepo && <li><span>Recent</span><strong data-dl-repo={ghRepo} data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li>}
+      {<li><span>Downloads</span><strong data-dl-repo={ghRepo}>&hellip;</strong>&nbsp;all time (release assets)</li>}
+      {<li><span>Recent</span><strong data-dl-repo={ghRepo} data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li>}
       <li><span>Versions</span><a href={`${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
     </ul>
-    <p class="sidehint">Live from the GitHub API for the publisher&rsquo;s repository. Spore has no central download server, so <code>xpm add</code> git installs are not counted, and GitHub provides no daily series for a 90-day chart.</p>
+    <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.</p>
   </section>
   <section>
     <h2>Metadata</h2>
@@ -39,10 +41,10 @@ const repoLabel = repoBase(p.repository).replace(/^https?:\/\//, '');
   <section>
     <h2>Documentation</h2>
     <ul class="sidelinks">
-      {pages.map(pg => <li><a href={`${repoBase(p.repository)}/blob/${docsCommit}/${(p.docs?.path ?? 'docs/')}${pg.file}`}>{pg.title}</a></li>)}
+      {pages.map(pg => <li>{blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file) ? <a href={blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file)}>{pg.title}</a> : pg.title}</li>)}
     </ul>
   </section>)}
-  <section><h2>Repository</h2><p><a href={p.repository}>{repoLabel}</a></p></section>
+  <section><h2>Repository</h2><p>{web ? <a href={web}>{repoLabel}</a> : <code>{p.repository}</code>}</p></section>
   {p.publisher && <section><h2>Publisher</h2><p>{p.publisher}</p></section>}
   {p.keywords?.length ? <section><h2>Keywords</h2><div class="kwtags">{p.keywords.map(k => <span>#{k}</span>)}</div></section> : null}
 </aside>
