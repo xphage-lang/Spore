@@ -83,7 +83,7 @@ git tag v0.1.0
 xpm publish</pre>
     <div>
       <p><code>xpm publish</code> generates your registry entry for a pull request against the Spore index. Automated checks verify the entry schema, version, commit pin and checksum; a maintainer then reviews and approves it before it joins the registry.</p>
-      <p>After the merge this site regenerates from the index &mdash; your package page, documentation links and version history appear here with no extra hosting to set up. Declare documentation pages in the <code>[docs]</code> section of your <code>xpm.toml</code> and they are listed on your package page, pinned to the exact release commit.</p>
+      <p>After the merge this site regenerates from the index &mdash; your package page, documentation links and version history appear here with no extra hosting to set up. Your README and declared <code>[docs]</code> pages are fetched from your repository at the pinned release commit and rendered on your package page. Follow the <a href="writing-docs.html">official documentation guide</a> so they look professional.</p>
     </div>
   </div>
 </section>
