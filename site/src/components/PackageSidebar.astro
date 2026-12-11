@@ -1,0 +1,39 @@
+---
+import { latest, repoBase } from '../lib/packages';
+const { p } = Astro.props;
+const l = latest(p);
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const docsCommit = l.docs_commit || l.commit;
+const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
+const repoLabel = repoBase(p.repository).replace(/^https?:\/\//, '');
+---
+<aside class="side" aria-label="Package metadata">
+  <section>
+    <h2>Metadata</h2>
+    <ul class="metalist">
+      <li><span>Latest</span><strong>v{l.version}{l.tag ? ` (${l.tag})` : ''}</strong></li>
+      {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
+      {p.license && <li><span>License</span>{p.license}</li>}
+      {p.trust_level && <li><span>Trust level</span>{p.trust_level}</li>}
+      <li><span>Versions</span><a href={`${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Install</h2>
+    <p class="sidehint">Run the following XPM command in your project directory:</p>
+    <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
+    <p class="sidehint">Then link it in your XPhage source:</p>
+    <pre>~link "{p.name}"</pre>
+  </section>
+  {p.homepage && <section><h2>Homepage</h2><p><a href={p.homepage}>{p.homepage.replace(/^https?:\/\//,'')}</a></p></section>}
+  {pages.length > 0 && (
+  <section>
+    <h2>Documentation</h2>
+    <ul class="sidelinks">
+      {pages.map(pg => <li><a href={`${repoBase(p.repository)}/blob/${docsCommit}/${(p.docs?.path ?? 'docs/')}${pg.file}`}>{pg.title}</a></li>)}
+    </ul>
+  </section>)}
+  <section><h2>Repository</h2><p><a href={p.repository}>{repoLabel}</a></p></section>
+  {p.publisher && <section><h2>Publisher</h2><p>{p.publisher}</p></section>}
+  {p.keywords?.length ? <section><h2>Keywords</h2><div class="kwtags">{p.keywords.map(k => <span>#{k}</span>)}</div></section> : null}
+</aside>

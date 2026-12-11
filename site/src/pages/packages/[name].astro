@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { loadPackages, latest, versionsDesc, repoBase } from '../../lib/packages';
+import PackageHeader from '../../components/PackageHeader.astro';
+import PackageSidebar from '../../components/PackageSidebar.astro';
+import { loadPackages, latest, repoBase } from '../../lib/packages';
 export function getStaticPaths() {
   return loadPackages().map(p => ({ params: { name: p.name }, props: { p } }));
 }
@@ -11,51 +13,44 @@ const docsCommit = l.docs_commit || l.commit;
 const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
 ---
 <Base title={`${p.name} \u2014 Spore`} description={p.description}>
-<p class="crumb"><a href={`${base}#packages`}>&larr; all packages</a></p>
-<section class="pkghead">
-  <h1>{p.name} <span class="meta">v{l.version}</span></h1>
-  <p class="lede">{p.description}</p>
-  <div class="meta">
-    {l.yanked ? <span class="yanked">latest is yanked</span> : null}
-    {p.trust_level ? <span>{p.trust_level}</span> : null}
-    {p.license ? <span>{p.license}</span> : null}
-    {p.keywords?.length ? <span>{p.keywords.join(' \u00b7 ')}</span> : null}
-  </div>
-</section>
+<PackageHeader p={p} tab="overview" />
 <div class="pkggrid">
-<div>
-<section class="block"><h2>Install</h2>
-<div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
-<pre>~link "{p.name}"</pre>
+<div class="pkgmain">
+<section class="block first">
+  <h2>About</h2>
+  <p>{p.description}</p>
+  <p class="muted">Spore records this package as a registry entry only — the source lives in the
+  <a href={p.repository}>publisher's repository</a>, and every release is pinned by commit and
+  SHA-256 checksum, so what <code>xpm add</code> installs is exactly what was reviewed.</p>
+</section>
+<section class="block">
+  <h2>Getting started</h2>
+  <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
+  <pre>~link "{p.name}"</pre>
+  <p class="muted">XPM resolves the newest available release from this index, verifies the commit
+  pin and checksum, and records both in your lockfile.</p>
 </section>
 {pages.length > 0 && (
-<section class="block"><h2>Documentation</h2>
+<section class="block" id="docs">
+  <h2>Documentation</h2>
   <ul class="doclist">
     {pages.map(pg => <li><a href={`${repoBase(p.repository)}/blob/${docsCommit}/${(p.docs?.path ?? 'docs/')}${pg.file}`}>{pg.title}</a></li>)}
-  </ul><p class="hint" style="text-align:left">Documentation is pinned to the latest release commit, so the docs you read match the code you install.</p>
+  </ul>
+  <p class="muted">Documentation is pinned to the latest release commit, so the docs you read
+  match the code you install.</p>
 </section>)}
-<section class="block"><h2>Versions</h2>
-<div class="tablewrap"><table>
-<thead><tr><th scope="col">Version</th><th scope="col">Tag</th><th scope="col">Commit</th><th scope="col">SHA-256</th><th scope="col">Requires</th><th scope="col">Status</th></tr></thead>
-<tbody>{versionsDesc(p).map(v => (
-  <tr>
-    <td><strong>{v.version}</strong></td><td>{v.tag}</td>
-    <td><a href={`${repoBase(p.repository)}/commit/${v.commit}`}><code>{v.commit.slice(0,10)}</code></a></td>
-    <td><code title={v.sha256}>{v.sha256.slice(0,12)}&hellip;</code></td>
-    <td>{v.xphage_min ? `XPhage \u2265 ${v.xphage_min}` : '\u2014'}</td>
-    <td>{v.yanked ? <><span class="yanked">yanked</span> {v.yanked_reason}</> : 'available'}</td>
-  </tr>))}
-</tbody></table></div></section>
+<section class="block">
+  <h2>Latest release</h2>
+  <ul class="metalist wide">
+    <li><span>Version</span><strong>{l.version}</strong>{l.tag ? ` (${l.tag})` : ''}{l.yanked ? <> — <span class="yanked">yanked</span></> : null}</li>
+    <li><span>Commit</span><a href={`${repoBase(p.repository)}/commit/${l.commit}`}><code>{l.commit.slice(0,10)}</code></a></li>
+    <li><span>SHA-256</span><code title={l.sha256}>{l.sha256.slice(0,16)}&hellip;</code></li>
+    {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
+  </ul>
+  <p><a href={`${base}packages/${p.name}/versions.html`}>All {p.versions.length} {p.versions.length === 1 ? 'version' : 'versions'} &rarr;</a></p>
+</section>
 </div>
-<aside class="side"><h2>About</h2><dl>
-  <dt>Repository</dt><dd><a href={p.repository}>{p.repository}</a></dd>
-  <dt>License</dt><dd>{p.license}</dd>
-  {p.publisher && <><dt>Publisher</dt><dd>{p.publisher}</dd></>}
-  {p.trust_level && <><dt>Trust level</dt><dd>{p.trust_level}</dd></>}
-  {p.homepage && <><dt>Homepage</dt><dd><a href={p.homepage}>{p.homepage}</a></dd></>}
-  {p.keywords?.length ? <><dt>Keywords</dt><dd>{p.keywords.join(', ')}</dd></> : null}
-  <dt>Latest</dt><dd>v{l.version}{l.tag ? ` (${l.tag})` : ''}</dd>
-</dl></aside>
+<PackageSidebar p={p} />
 </div>
 <script is:inline>
   document.querySelectorAll('[data-copy]').forEach(function(btn){btn.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1600)});});});

@@ -29,6 +29,12 @@ tools are **written in XPhage itself**.
   package registries (centred search band, pill calls to action,
   registry statistics, three-column package lists, sidebar
   package pages) with original Spore branding and content.
+- Package pages split into an overview (title card, keyword
+  tags, tab bar, metadata/install sidebar, documentation,
+  latest release) and a separate versions page (full version
+  history with commit pins, checksums, and yanked reasons), so
+  no single page is crowded; the `gensite` fallback mirrors
+  the same two-page structure.
 
 ### Added
 

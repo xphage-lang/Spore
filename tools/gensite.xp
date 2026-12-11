@@ -217,7 +217,7 @@ pulse css_text() -> str {
     t = t + ".empty,.card{background:var(--panel);border:1px dashed var(--violet);border-radius:var(--radius);padding:1.6rem;margin:1.4rem 0}.card{border-style:solid}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem;margin:1.2rem 0}h2{margin-top:2.4rem;font-size:1.7rem}h3{margin-top:0}\n"
     t = t + "code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}pre{background:background:#080814;border:1px solid var(--line);border-radius:12px;padding:1rem;overflow-x:auto;color:#D8F9FF}.install{display:flex;gap:.6rem;align-items:stretch;flex-wrap:wrap}.install pre{flex:1;margin:0}.copy{background:linear-gradient(90deg,var(--violet),var(--magenta));color:white;border:0;border-radius:10px;padding:.7rem 1.1rem;font-weight:700;cursor:pointer}\n"
     t = t + ".tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius)}table{border-collapse:collapse;width:100%;min-width:42rem;background:var(--panel)}th,td{padding:.65rem .8rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}th{background:var(--panel2);color:#DADAF5}.kv{min-width:0}.kv th{width:11rem}\n"
-    t = t + "footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;color:var(--muted);font-size:.92rem}.hidden{display:none!important}.crumb{color:var(--muted);margin-top:1.4rem}\n"
+    t = t + ".tabs{display:flex;gap:.25rem;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:1.2rem 0}.tabs a{color:var(--muted);text-decoration:none;font-weight:600;padding:.55rem .9rem;border-bottom:2px solid transparent;margin-bottom:-1px}.tabs a.active{color:var(--text);border-bottom-color:var(--cyan)}footer{border-top:1px solid var(--line);margin-top:3.5rem;padding-top:1.4rem;color:var(--muted);font-size:.92rem}.hidden{display:none!important}.crumb{color:var(--muted);margin-top:1.4rem}\n"
     t = t + "@media (max-width:640px){nav{margin-left:0}.hero{padding-top:1.4rem}.kv th{width:8rem}}\n"
     t = t + "@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}\n"
     return t
@@ -406,8 +406,8 @@ pulse index_page(pkgs: ref Vec<SEntry>) -> str {
 
     t = t + "<section id=\"publish\"><h2>Publish your package</h2>"
     t = t + "<div class=\"card\"><pre>xpm new my-lib --lib\n# write code, set name/version/description in xpm.toml\ngit tag v0.1.0\nxpm publish</pre>"
-    t = t + "<p><code>xpm publish</code> generates your registry entry and opens a pull request against the Spore index. "
-    t = t + "CI validates the entry schema, version, commit pin and checksum; a clean, packages-only pull request can merge automatically. "
+    t = t + "<p><code>xpm publish</code> generates your registry entry for a pull request against the Spore index. "
+    t = t + "Automated checks verify the entry schema, version, commit pin and checksum; a maintainer then reviews and approves it before it joins the registry. "
     t = t + "This site then regenerates from the index -- your package page, documentation links and version history appear here with no extra hosting to set up.</p>"
     t = t + "<p>Declare documentation pages in the <code>[docs]</code> section of your <code>xpm.toml</code> and they are listed on your package page, pinned to the exact release commit.</p></div></section>\n"
 
@@ -435,6 +435,10 @@ pulse package_page(e: ref SEntry) -> str {
     t = t + "</div>"
     if e.keywords.len() > 0 { t = t + f"<div class=\"meta\">{keywords_html(e)}</div>" }
     t = t + "</section>\n"
+    t = t + "<nav class=\"tabs\" aria-label=\"Package\">"
+    t = t + f"<a class=\"active\" href=\"{html_escape(e.name)}.html\">Overview</a>"
+    t = t + f"<a href=\"{html_escape(e.name)}/versions.html\">{e.versions.len()} Versions</a>"
+    t = t + f"<a href=\"{html_escape(e.repository)}\">Repository</a></nav>\n"
 
     t = t + "<h2>Install</h2><div class=\"install\">"
     t = t + f"<pre>xpm add {html_escape(e.name)}</pre>"
@@ -479,6 +483,23 @@ pulse package_page(e: ref SEntry) -> str {
         t = t + "</ul><p>Documentation is pinned to the latest release commit, so the docs you read match the code you install.</p></div>\n"
     }
 
+    t = t + "<h2>Versions</h2>"
+    t = t + f"<p><a href=\"{html_escape(e.name)}/versions.html\">All {e.versions.len()} published versions</a>, newest first, with commit pins and checksums.</p>\n"
+    t = t + page_foot("../")
+    return t
+}
+
+pulse versions_page(e: ref SEntry) -> str {
+    atom latest = pick_latest(e)
+    shadow t = page_head(f"{e.name} versions -- Spore", "../../style.css", "../../", e.description)
+    t = t + "<p class=\"crumb\"><a href=\"../../index.html#packages\">&larr; all packages</a></p>\n"
+    t = t + "<section class=\"hero\"><p class=\"eyebrow\">Spore package</p>"
+    t = t + f"<h1>{html_escape(e.name)} <span class=\"badge\">latest v{html_escape(latest.version)}</span></h1>"
+    t = t + f"<p class=\"lede\">{html_escape(e.description)}</p></section>\n"
+    t = t + "<nav class=\"tabs\" aria-label=\"Package\">"
+    t = t + f"<a href=\"../{html_escape(e.name)}.html\">Overview</a>"
+    t = t + f"<a class=\"active\" href=\"versions.html\">{e.versions.len()} Versions</a>"
+    t = t + f"<a href=\"{html_escape(e.repository)}\">Repository</a></nav>\n"
     t = t + "<h2>Versions</h2><div class=\"tablewrap\"><table>\n"
     t = t + "<thead><tr><th scope=\"col\">Version</th><th scope=\"col\">Tag</th><th scope=\"col\">Commit</th><th scope=\"col\">SHA-256</th><th scope=\"col\">Requires</th><th scope=\"col\">Status</th></tr></thead><tbody>\n"
     atom vers = versions_desc(e)
@@ -509,7 +530,7 @@ pulse package_page(e: ref SEntry) -> str {
         t = t + "</tr>\n"
     }
     t = t + "</tbody></table></div>\n"
-    t = t + page_foot("../")
+    t = t + page_foot("../../")
     return t
 }
 
@@ -586,6 +607,8 @@ pulse main() {
         atom e = sorted.get(wi)
         wi += 1
         write_file(path_join(path_join(out, "packages"), e.name + ".html"), package_page(e))
+        ensure_dir(path_join(path_join(out, "packages"), e.name))
+        write_file(path_join(path_join(path_join(out, "packages"), e.name), "versions.html"), versions_page(e))
     }
     beam f"spore-gensite: generated index + {sorted.len()} package page(s) in {out}"
     os_exit(0)
