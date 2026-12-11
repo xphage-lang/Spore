@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { loadPackages, latest, githubRepo } from '../lib/packages';
+import { loadPackages, latest, downloadsKey } from '../lib/packages';
 import PackageCard from '../components/PackageCard.astro';
 const pkgs = loadPackages().map(p => ({ p, l: latest(p) }));
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -8,7 +8,7 @@ const totalVersions = pkgs.reduce((n, { p }) => n + p.versions.length, 0);
 const kwCount = new Map<string, number>();
 for (const { p } of pkgs) for (const k of p.keywords ?? []) kwCount.set(k, (kwCount.get(k) ?? 0) + 1);
 const keywords = [...kwCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-const dlRepos = [...new Set(pkgs.map(({p})=>githubRepo(p)).filter(Boolean))];
+const dlRepos = [...new Set(pkgs.map(({p})=>downloadsKey(p)).filter(Boolean))];
 const recent = [...pkgs].reverse().slice(0, 10);
 ---
 <Base title="Spore — XPhage Package Registry">
@@ -19,7 +19,7 @@ const recent = [...pkgs].reverse().slice(0, 10);
     <div id="search"></div>
     <p class="hint">Press <code>/</code> to search &middot; fuzzy, fully client-side (Pagefind), no backend</p>
   </div>
-  <p class="lede">A sparse, git-based package index. Every package is pinned by commit and SHA-256 checksum, validated in CI, and installed with one command.</p>
+  <p class="lede">A sparse, git-based package index &mdash; packages may live on any git platform. Every package is pinned by commit and SHA-256 checksum, validated in CI, and installed with one command.</p>
 </section>
 
 <div class="ctas">
@@ -29,7 +29,7 @@ const recent = [...pkgs].reverse().slice(0, 10);
 
 <div class="intro">
   <p>Publish a library with <code>xpm publish</code> and install it anywhere with <code>xpm add</code>. Automated checks verify every registry entry, and a maintainer approves it before it joins the registry &mdash; so what you install is exactly what was reviewed, pinned to the commit.</p>
-  <p class="dlnote">Download counts are live GitHub release-asset downloads from each publisher&rsquo;s own repository &mdash; Spore is decentralised and has no central download server, so <code>xpm add</code> installs (git clones) are not counted here.</p>
+  <p class="dlnote">Download counts are live release-asset downloads from each publisher&rsquo;s own git host &mdash; GitHub, GitLab, Codeberg/Gitea, self-hosted or any other git platform; hosts that expose no counts show &mdash;. Spore is decentralised and has no central download server, so <code>xpm add</code> installs (git clones) are not counted here.</p>
   <div class="stats">
     <div><div class="num">{pkgs.length}</div><div class="lbl">Packages in the registry</div></div>
     <div><div class="num">{totalVersions}</div><div class="lbl">Published versions</div></div>
