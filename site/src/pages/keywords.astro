@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import { loadPackages } from '../lib/packages';
+const pkgs = loadPackages();
+const counts = new Map<string, number>();
+for (const p of pkgs) for (const k of p.keywords ?? []) counts.set(k, (counts.get(k) ?? 0) + 1);
+const keywords = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title="Keywords — Spore" description="Browse XPhage packages by keyword.">
+<section class="block first">
+  <h1>Keywords</h1>
+  <p class="muted">Spore has no central category taxonomy imposed on publishers;
+  keywords declared in each package manifest are the browse axis, generated
+  from the index itself.</p>
+  <div class="kwtags">
+    {keywords.map(([k, n]) => <a href={`${base}keywords/${k}.html`}>#{k} ({n})</a>)}
+  </div>
+</section>
+</Base>
