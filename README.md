@@ -50,6 +50,27 @@ index itself is consumed from the git repository —
 `https://github.com/xphage-lang/Spore`, XPM's default registry — never
 via the website.)
 
+
+## Any git platform
+
+Spore is **git-based, not GitHub-based** (ecosystem
+specification). A package's `repository` may live on GitHub,
+GitLab (including subgroups), Codeberg/Gitea/Forgejo, or any
+self-hosted git server, over `https://`, `ssh://`, `git://` or
+scp-style `user@host:path` URLs — XPM clones it with plain git
+and verifies the commit pin and checksum the same way. The
+index itself is likewise just a git repository: the default
+index is hosted on GitHub, but `XPM_INDEX` / `--index` /
+`[registries] default` may point at any git URL or local path,
+so a private or self-hosted registry needs no GitHub account.
+On the website, commit/documentation links use each host's own
+URL scheme, and download counts are read live from the
+publisher's host where it exposes them (GitHub, GitLab,
+Codeberg/Gitea); hosts without a count API show an em dash —
+never a fabricated number. Only this repository's own CI and
+website hosting currently run on GitHub; that is hosting, not
+a protocol requirement.
+
 ## Repository layout
 
 ```
