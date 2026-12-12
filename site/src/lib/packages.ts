@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'smol-toml';
+import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
 
-export interface Version { version:string; tag?:string; commit:string; docs_commit?:string; sha256:string; xphage_min?:string; yanked?:boolean; yanked_reason?:string }
+export interface Version { version:string; tag?:string; commit:string; docs_commit?:string; sha256:string; xphage_min?:string; yanked?:boolean; yanked_reason?:string; public_key?:string; signature?:string }
 export interface Pkg {
   name:string; description:string; repository:string; publisher?:string; license:string;
-  keywords?:string[]; homepage?:string; trust_level?:string; stats_url?:string;
+  keywords?:string[]; homepage?:string; trust_level?:string; stats_url?:string; pub_key?:string;
   docs?:{ path?:string; pages?:{title:string;file:string;order?:number}[] };
   versions:Version[];
 }
@@ -72,3 +73,40 @@ export function downloadsKey(p:Pkg):string|null{
 }
 
 // Any git host: see parseRepo above.
+
+// --- Ed25519 registry signatures (spec section 9) ---
+// A version may carry public_key + signature signing the
+// canonical payload below (byte-identical in XPM and both
+// Spore validators). The site verifies cryptographically at
+// build time with Node's built-in crypto, so the badge states
+// a checked fact, not merely that fields are present:
+//   'verified' -- signature present and valid for this entry
+//   'invalid'  -- signature present but does NOT verify
+//                 (the validator gate should have caught it;
+//                 shown loudly rather than hidden)
+//   'unsigned' -- no signature (legacy entries published
+//                 before signing; honest migration state)
+export type SignatureState = 'verified'|'invalid'|'unsigned';
+function edHex(v:string|undefined, n:number):string|null{
+  if(!v || !v.startsWith('ed25519:')) return null;
+  const h=v.slice('ed25519:'.length);
+  return h.length===n && /^[0-9a-f]+$/.test(h) ? h : null;
+}
+export function signatureState(p:Pkg, v:Version):SignatureState{
+  const keyHex=edHex(v.public_key ?? p.pub_key, 64);
+  const sigHex=edHex(v.signature, 128);
+  if(!v.signature && !v.public_key && !p.pub_key) return 'unsigned';
+  if(!keyHex || !sigHex) return 'invalid';
+  const payload=`spore-entry-v1\nname=${p.name}\nversion=${v.version}\nrepository=${p.repository}\ncommit=${v.commit}\nsha256=${v.sha256}\n`;
+  try{
+    const key=createPublicKey({key:{kty:'OKP',crv:'Ed25519',
+      x:Buffer.from(keyHex,'hex').toString('base64url')},format:'jwk'});
+    return cryptoVerify(null, Buffer.from(payload,'utf8'), key,
+      Buffer.from(sigHex,'hex')) ? 'verified' : 'invalid';
+  }catch{ return 'invalid'; }
+}
+export function signatureLabel(state:SignatureState):string{
+  return state==='verified' ? 'signed (Ed25519 verified)'
+    : state==='invalid' ? 'signature INVALID'
+    : 'unsigned';
+}
