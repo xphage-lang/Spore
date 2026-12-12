@@ -14,6 +14,19 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Security
+
+- Ed25519 registry signing is live end to end: per-version
+  `public_key` + `signature` over the canonical entry payload
+  (name, version, repository, commit, sha256); both validators
+  (XPhage + Python mirror) format-check and cryptographically
+  verify signatures, so a tampered entry cannot merge; the
+  site shows a build-time-verified "signed" badge or an honest
+  "unsigned" state; `public_key` joins the immutable version
+  fields in the publish-PR gate. Existing unsigned entries
+  (including the 7 official packages) stay valid and sign from
+  their next release — see `guides/signing-releases.md`.
+
 The first release of Spore, the package registry for the
 [XPhage](https://github.com/xphage-lang/XPhage) programming
 language. Spore is a **sparse index**: one TOML file per
