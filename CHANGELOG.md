@@ -16,6 +16,17 @@ time means nothing gets published.
 
 ### Added
 
+- Security hardening: namespace protection (confusable-skeleton
+  rejection, typosquat warnings, reserved names), signing-key
+  revocation (`security/revocations.json`), SENSITIVE PR flags for
+  key/publisher/repository/trust changes, hash-chained transparency
+  log with Merkle snapshot, offline vulnerability advisories,
+  deterministic static package scan, security tests in CI, and
+  `SECURITY.md` (threat model, rotation/revocation, incident
+  response, honest limits).
+
+### Added
+
 - Code tab: browser caching of the pinned-commit file tree and
   file contents (repeat visits skip the publisher host API),
   retry with backoff on rate-limit/server errors, a Retry
