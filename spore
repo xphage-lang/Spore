@@ -82,7 +82,7 @@ build_tool() {
     L="$XPHAGE_HOME/library"
     ( cd "$STAGE" && XPHAGE_HOME="$XPHAGE_HOME" "$XPHAGE" build \
         "$L/core/core.xh" "$L/string/string.xh" "$L/io/io.xh" \
-        "$L/os/os.xh" "$L/collections/collections.xh" \
+        "$L/os/os.xh" "$L/collections/collections.xh" "$L/crypt/crypt.xh" \
         "$ROOT/tools/spore_util.xh" "$ROOT/tools/spore_toml.xh" \
         "$ROOT/tools/spore_index.xh" "$main_src" )
     mv "$STAGE/a.out" "$bin"
