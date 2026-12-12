@@ -39,3 +39,32 @@ Requirements:
 
 If no count is available for a package, the field shows `—`.
 Publishing is never blocked for missing counts.
+
+## Source browsing and downloads
+
+Every package page has a **Code** tab that shows the source
+tree of each published version at its pinned release commit —
+the exact tree `xpm add` verifies against the registry
+checksum. How it works depends on your host:
+
+- **GitHub, GitLab, Codeberg/Gitea/Forgejo** (including
+  self-hosted GitLab/Gitea/Forgejo whose hostname contains
+  `gitlab`, `gitea`, or `forgejo`): nothing to configure. The
+  Code tab reads the file tree and file contents live from
+  your host's public API at the pinned commit, with file
+  search, file sizes, and syntax highlighting. Your
+  repository must be public for this to work.
+- **Any other git host:** the package still installs normally
+  with `xpm add` (git clone at the pinned commit, checksum
+  verified), and the Code tab links readers to your
+  repository at that commit instead of browsing in-site. To
+  get in-site browsing, host the repository on one of the
+  supported platforms above, or run Gitea/Forgejo/GitLab on a
+  hostname that identifies the platform.
+
+Downloads work the same way on every host: users install
+with `xpm add <name>`, which clones your repository at the
+pinned commit — Spore never hosts a copy of your source, so
+there is nothing extra to upload. If you also publish
+release archives on your host, their download counts feed
+the Downloads field as described above.
