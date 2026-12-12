@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Spore publisher identity rules: publisher must be your profile or organisation username and must own the declared repository; display names are rejected."><meta name="theme-color" content="#0D0D1A"><title>Publisher identity — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/index.JmY9YAnV.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap"> <section class="block md"> <h1>Publisher identity: username only</h1>
+<p>Every package in the Spore registry declares <strong>who publishes
+it</strong>. That declaration is strict, and this guide explains
+exactly what is accepted, what is rejected, and how to fix a
+rejection.</p>
+<h2>The rule in one sentence</h2>
+<p><code>publisher</code> in your <code>xpm.toml</code> must be your <strong>profile or
+organisation username</strong> on your git host — the account name in
+your profile URL — and it must be the account that <strong>owns the
+declared repository</strong>. A personal name or an organisation
+display name is never accepted.</p>
+<pre><code class="language-toml">[package]
+name       = &quot;mypackage&quot;
+repository = &quot;https://github.com/cybernahid-dev/mypackage&quot;
+publisher  = &quot;cybernahid-dev&quot;        # username: accepted
+# publisher = &quot;Nahid Hasan&quot;          # display name: REJECTED
+</code></pre>
+<p>For an organisation, use the organisation username, exactly as
+it appears in the repository URL:</p>
+<pre><code class="language-toml">repository = &quot;https://github.com/AeonCoreX-Lab/cli&quot;
+publisher  = &quot;AeonCoreX-Lab&quot;         # organisation username: accepted
+# publisher = &quot;AeonCoreX Labs&quot;       # organisation display name: REJECTED
+</code></pre>
+<h2>Username vs display name</h2>
+<p>Most git hosts show two different names for an account:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Username</th>
+<th>Display name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where it appears</td>
+<td>In URLs: <code>github.com/&lt;username&gt;</code></td>
+<td>On the profile page, as a heading</td>
+</tr>
+<tr>
+<td>Example</td>
+<td><code>cybernahid-dev</code>, <code>AeonCoreX-Lab</code></td>
+<td>&quot;Nahid Hasan&quot;, &quot;AeonCoreX Labs&quot;</td>
+</tr>
+<tr>
+<td>Spaces</td>
+<td>Never</td>
+<td>Often</td>
+</tr>
+<tr>
+<td>Accepted as <code>publisher</code></td>
+<td><strong>Yes — required</strong></td>
+<td><strong>No — validation fails</strong></td>
+</tr>
+</tbody>
+</table>
+<p>If you are not sure which one yours is, open your profile page
+and read the URL: the segment after the host name is your
+username. The same applies on GitLab, Codeberg, Gitea/Forgejo
+and self-hosted instances — the first path segment of your
+profile or group URL is the username.</p>
+<h2>Format rules</h2>
+<p>A publisher username must be:</p>
+<ul>
+<li>1–64 characters;</li>
+<li>letters (<code>a</code>–<code>z</code>, <code>A</code>–<code>Z</code>), digits, <code>-</code>, <code>_</code> or <code>.</code> only;</li>
+<li>starting and ending with a letter or digit;</li>
+<li>without two separators in a row (<code>--</code>, <code>..</code>, <code>.-</code>, …);</li>
+<li><strong>without spaces</strong> — a space means it is a display name.</li>
+</ul>
+<p><code>publisher</code> is a <strong>required</strong> field in the registry entry.
+Omitting it fails validation just like a wrong value does.</p>
+<h2>The repository owner check</h2>
+<p>The validator also verifies your username against the declared
+<code>repository</code> link, silently, on every submission:</p>
+<ul>
+<li>The owner is the first path segment of a host-based
+repository URL: <code>https://github.com/&lt;owner&gt;/&lt;repo&gt;</code>,
+<code>https://gitlab.com/&lt;owner&gt;/&lt;repo&gt;</code>,
+<code>git@codeberg.org:&lt;owner&gt;/&lt;repo&gt;</code>, and the same shapes on
+any self-hosted host.</li>
+<li><code>publisher</code> must equal that owner. The comparison is
+case-insensitive, because git hosts treat usernames that way:
+<code>AeonCoreX-Lab</code> and <code>aeoncorex-lab</code> are the same account.</li>
+<li>If they differ, validation <strong>fails</strong> — for example,
+<code>publisher = &quot;cybernahid-dev&quot;</code> with
+<code>repository = &quot;https://github.com/AeonCoreX-Lab/cli&quot;</code> is
+rejected, because that repository belongs to the
+organisation, not the personal account. Publish it as the
+organisation, or move the repository under your own account.</li>
+<li>For GitLab groups with subgroups
+(<code>gitlab.com/&lt;group&gt;/&lt;subgroup&gt;/&lt;repo&gt;</code>), the publisher is
+the top-level group username.</li>
+<li><code>file://</code> URLs and local paths name no host account, so
+there is nothing to verify against; the username format rule
+still applies. This covers private and local indexes.</li>
+</ul>
+<p><code>xpm publish</code> runs the same checks before writing anything,
+so you see the error locally instead of in a failed pull
+request. The registry CI then re-checks with both validators
+(the canonical XPhage validator and its Python mirror), which
+enforce identical rules.</p>
+<h2><code>authors</code> is not <code>publisher</code></h2>
+<p><code>authors</code> is free-form credit text and may contain display
+names:</p>
+<pre><code class="language-toml">authors   = [&quot;Nahid Hasan&quot;]     # credit: display name is fine here
+publisher = &quot;cybernahid-dev&quot;    # identity: username only
+</code></pre>
+<p>If <code>publisher</code> is omitted from <code>xpm.toml</code>, XPM falls back to
+<code>authors[0]</code> — but only when that value is itself a valid
+username. A display name in <code>authors[0]</code> does not become your
+publisher; publishing then fails with a clear error. Set
+<code>publisher</code> explicitly; it is one line and removes all doubt.
+<code>xpm new</code> includes a commented <code>publisher</code> line in the
+manifest template as a reminder.</p>
+<h2>Common rejections and fixes</h2>
+<p><strong><code>publisher 'Nahid Hasan' must be your profile or organisation username … not a personal or organisation display name</code></strong>
+You used your display name. Replace it with the username from
+your profile URL.</p>
+<p><strong><code>publisher 'cybernahid-dev' does not match the repository owner 'AeonCoreX-Lab' …</code></strong>
+The repository belongs to a different account than the
+publisher you declared. Either set <code>publisher</code> to the
+repository's owner username, or point <code>repository</code> at the
+copy under your own account. Both must name the same account.</p>
+<p><strong><code>missing required field 'publisher'</code></strong>
+The registry entry has no publisher. Add <code>publisher</code> to
+<code>xpm.toml</code> and re-run <code>xpm publish</code> — never hand-edit the
+registry entry.</p>
+<p><strong><code>refusing to publish: no publisher username</code></strong>
+Neither <code>publisher</code> nor a username-shaped <code>authors[0]</code> was
+found. Add the <code>publisher</code> line to <code>xpm.toml</code>.</p>
+<h2>Changing username or transferring a repository</h2>
+<p>If you rename your account, or transfer the repository to an
+organisation (or the reverse), update <code>publisher</code> and
+<code>repository</code> <strong>together</strong> in <code>xpm.toml</code> before the next
+release, so they still name the same account. The publisher
+field lives at package level in the registry entry, so the
+next publish updates it for the whole package; mention the
+transfer in your pull request so the maintainer can review
+the identity change. Signing keys are separate from this
+identity: if you also rotate your Ed25519 key, see the
+<a href="signing-releases.md">signing guide</a>.</p>
+<h2>Checklist</h2>
+<ul>
+<li><input type="checkbox" disabled="" /> <code>publisher</code> is set in <code>xpm.toml</code>.</li>
+<li><input type="checkbox" disabled="" /> It is my profile or organisation <strong>username</strong> (from the
+profile URL), not a display name.</li>
+<li><input type="checkbox" disabled="" /> It has no spaces and matches the format rules above.</li>
+<li><input type="checkbox" disabled="" /> It is the same account that owns the <code>repository</code> URL.</li>
+<li><input type="checkbox" disabled="" /> <code>xpm publish</code> accepts it locally before I open the PR.</li>
+</ul>
+ </section> </main> <footer class="bandfoot"><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://xphage-lang.github.io/xpm-book/">The XPM Book</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  // Floating corner copy button on every code/link box, site-wide.
+  document.documentElement.classList.add('js-copy');
+  var icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  function copyText(text){
+    if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text);
+    return new Promise(function(resolve,reject){
+      var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy')?resolve():reject(new Error('copy failed'))}catch(e){reject(e)}
+      ta.remove();
+    });
+  }
+  document.querySelectorAll('.md table').forEach(function(table){
+    if(table.closest('.tablewrap'))return;
+    var wrap=document.createElement('div');wrap.className='tablewrap';
+    table.parentNode.insertBefore(wrap,table);wrap.appendChild(table);
+  });
+  document.querySelectorAll('pre').forEach(function(pre){
+    if(pre.closest('.codebox'))return;
+    var box=document.createElement('div');box.className='codebox';
+    pre.parentNode.insertBefore(box,pre);box.appendChild(pre);
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='copy-float';btn.setAttribute('aria-label','Copy code');
+    btn.innerHTML=icon+'<span>Copy</span>';
+    btn.addEventListener('click',function(){
+      copyText(pre.innerText.replace(/\n+$/,'')).then(function(){
+        btn.classList.add('copied');btn.querySelector('span').textContent='Copied';
+        setTimeout(function(){btn.classList.remove('copied');btn.querySelector('span').textContent='Copy'},1600);
+      }).catch(function(){
+        btn.querySelector('span').textContent='Failed';
+        setTimeout(function(){btn.querySelector('span').textContent='Copy'},1600);
+      });
+    });
+    box.appendChild(btn);
+  });
+})();
+</script> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  var XPM_STATS_URL='https://xphage.pages.dev/v1/stats';
+  function xpmInstalls(force){
+    var ck='spore-xpm-installs';
+    if(!force)try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<60000)return Promise.resolve(c.d)}catch(e){}
+    return fetch(XPM_STATS_URL,{headers:{'Accept':'application/json'},cache:'no-store'})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(d){if(typeof d.total!=='number'||!d.packages||typeof d.packages!=='object')return null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:d}))}catch(e){} return d});
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var xpmEls=document.querySelectorAll('[data-xpm-installs],[data-xpm-total]');
+    function applyXpm(d){
+      xpmEls.forEach(function(el){
+        var n=!d?null:(el.hasAttribute('data-xpm-total')?d.total:(typeof d.packages[el.getAttribute('data-xpm-installs')]==='number'?d.packages[el.getAttribute('data-xpm-installs')]:0));
+        el.textContent=(n==null?'—':fmt(n));
+      });
+      // Most downloaded: order by XPM installs, show the top 10.
+      document.querySelectorAll('[data-xpm-sort]').forEach(function(list){
+        var cards=Array.prototype.slice.call(list.children);
+        cards.sort(function(a,b){
+          var na=(d&&typeof d.packages[a.getAttribute('data-pkg-name')]==='number')?d.packages[a.getAttribute('data-pkg-name')]:0;
+          var nb=(d&&typeof d.packages[b.getAttribute('data-pkg-name')]==='number')?d.packages[b.getAttribute('data-pkg-name')]:0;
+          return nb-na||String(a.getAttribute('data-pkg-name')).localeCompare(String(b.getAttribute('data-pkg-name')));
+        });
+        var signedOnly=document.getElementById('signed-only');
+        cards.forEach(function(c,i){
+          c.dataset.overflow=i>=10?'1':'0';
+          c.style.display=(i<10&&(!signedOnly||!signedOnly.checked||c.dataset.signature==='verified'))?'':'none';
+          list.appendChild(c);
+        });
+      });
+    }
+    if(xpmEls.length){
+      xpmInstalls().then(applyXpm)
+        .catch(function(){xpmEls.forEach(function(el){el.textContent='—'})});
+      setInterval(function(){xpmInstalls(true).then(applyXpm).catch(function(){})},60000);
+    }
+    var searchLists=document.querySelectorAll('[data-search-sort]');
+    function applySearches(d){
+      searchLists.forEach(function(list){
+        var cards=Array.prototype.slice.call(list.children);
+        cards.sort(function(a,b){
+          var na=(d&&typeof d.packages[a.getAttribute('data-pkg-name')]==='number')?d.packages[a.getAttribute('data-pkg-name')]:0;
+          var nb=(d&&typeof d.packages[b.getAttribute('data-pkg-name')]==='number')?d.packages[b.getAttribute('data-pkg-name')]:0;
+          return nb-na||String(a.getAttribute('data-pkg-name')).localeCompare(String(b.getAttribute('data-pkg-name')));
+        });
+        var signedOnly=document.getElementById('signed-only');
+        cards.forEach(function(c,i){
+          c.dataset.overflow=i>=10?'1':'0';
+          c.style.display=(i<10&&(!signedOnly||!signedOnly.checked||c.dataset.signature==='verified'))?'':'none';
+          list.appendChild(c);
+        });
+      });
+    }
+    if(searchLists.length){
+      var loadSearches=function(){return fetch('https://xphage.pages.dev/v1/searches',{headers:{'Accept':'application/json'},cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})};
+      loadSearches().then(applySearches).catch(function(){applySearches(null)});
+      setInterval(function(){loadSearches().then(applySearches).catch(function(){})},60000);
+    }
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+      });
+    });
+  });
+})();
+</script> </body> </html>

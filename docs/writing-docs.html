@@ -107,13 +107,24 @@ description = &quot;One clear sentence, shown on cards and search&quot;
 license = &quot;AGPL-3.0&quot;
 keywords = [&quot;three&quot;, &quot;to&quot;, &quot;five&quot;, &quot;searchable&quot;, &quot;words&quot;]
 homepage = &quot;https://example.org/mypackage&quot;
-publisher = &quot;Your Name or Org&quot;
+publisher = &quot;your-username&quot;
 xphage_min = &quot;0.1.0&quot;
 </code></pre>
 <ul>
 <li><code>description</code> — one sentence, no marketing fluff; it is your
 search result.</li>
 <li><code>keywords</code> — words a user would type, not categories.</li>
+<li><code>publisher</code> — <strong>required, username only</strong>: your profile or
+organisation username on your git host (for example
+<code>cybernahid-dev</code> or <code>AeonCoreX-Lab</code>). A personal or
+organisation display name (anything with spaces, such as
+&quot;Your Name&quot; or &quot;Your Org Name&quot;) is rejected by <code>xpm publish</code>
+and by the registry validator. The username must also be the
+account that owns the declared <code>repository</code> URL — the
+validator checks it against the repository owner and rejects
+a mismatch. See the
+<a href="publisher-identity.md">publisher identity guide</a> for the
+full rules and examples.</li>
 <li><code>stats_url</code> — if your git host exposes no download counts,
 declare one so your Downloads figure shows; see the
 <a href="self-hosted-download-counts.md">self-hosted download counts guide</a>.</li>
