@@ -38,6 +38,12 @@ source trees, never from a central service we do not run.
   summary API). The authoritative index remains
   `packages/*.toml` in git, which `xpm` reads directly.
 - **Search** — Pagefind over the generated pages, client-side.
+- **Signed releases** — `xpm keygen` + `xpm publish` sign each
+  version's canonical entry payload with Ed25519; XPM verifies
+  before downloading, both registry validators verify
+  cryptographically at the merge gate, and the site badge is
+  checked at build time. Unsigned legacy entries stay honestly
+  labelled; see `guides/signing-releases.md`.
 
 ## Deferred, with reasons
 
@@ -60,6 +66,3 @@ source trees, never from a central service we do not run.
 - **Features/flags, crate size, build status** — XPhage has no
   feature-flag system yet; size and CI status live on the
   publisher's host and are linked, not mirrored.
-- **Signed releases** — Ed25519 `pub_key` is reserved in the
-  schema; enforcement waits on XPM/Spore signing support.
-  Commit pins plus SHA-256 checksums are enforced today.
