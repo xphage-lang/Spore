@@ -1,0 +1,119 @@
+---
+import { parseRepo, commitUrl } from '../lib/packages';
+const { p, version } = Astro.props;
+const info = parseRepo(p.repository);
+const commit = version.commit;
+const curl = commitUrl(p, commit);
+---
+<section class="block first codebrowser" data-platform={info?.platform ?? 'generic'}
+  data-host={info?.host ?? ''} data-path={info?.path ?? ''} data-commit={commit}
+  data-repo={info?.web ?? p.repository}>
+  <h2>Code <span class="muted">v{version.version}</span></h2>
+  <p class="muted">Source at the pinned release commit
+    {curl ? <a href={curl}><code>{commit.slice(0,10)}</code></a> : <code>{commit.slice(0,10)}</code>}
+    — exactly what <code>xpm add</code> verifies and installs.</p>
+  <div class="cb-grid">
+    <div class="cb-tree">
+      <input class="cb-search" type="search" placeholder="Search files…" aria-label="Search files" />
+      <div class="cb-files" role="tree"><p class="muted cb-status">Loading file tree…</p></div>
+    </div>
+    <div class="cb-view">
+      <div class="cb-head"><span class="cb-name muted">Select a file</span><span class="cb-size muted"></span></div>
+      <pre class="cb-code"><code></code></pre>
+    </div>
+  </div>
+  <noscript><p class="muted">Browsing source here needs JavaScript; the same tree is in the
+    <a href={info?.web ?? p.repository}>repository</a> at commit <code>{commit.slice(0,10)}</code>.</p></noscript>
+</section>
+<style is:global>
+.cb-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:1rem;align-items:start}
+@media(max-width:860px){.cb-grid{grid-template-columns:minmax(0,1fr)}}
+.cb-search{width:100%;box-sizing:border-box;background:var(--code,#12122a);color:inherit;border:1px solid var(--line);border-radius:6px;padding:.55rem .7rem;margin-bottom:.6rem;font:inherit}
+.cb-files{border:1px solid var(--line);border-radius:6px;padding:.4rem;max-height:70vh;overflow:auto}
+.cb-dir{font-weight:600;color:var(--muted);padding:.25rem .4rem;white-space:nowrap}
+.cb-file{display:flex;justify-content:space-between;gap:.6rem;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:.9rem;padding:.3rem .4rem;border-radius:4px;cursor:pointer;white-space:nowrap}
+.cb-file:hover{background:rgba(127,127,255,.12)} .cb-file.active{background:rgba(0,229,255,.14)}
+.cb-file .sz{color:var(--muted);font-size:.8rem}
+.cb-head{display:flex;justify-content:space-between;gap:1rem;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:.5rem .8rem;font-family:"Fira Mono",monospace;font-size:.85rem;overflow-x:auto;white-space:nowrap}
+.cb-code{margin:0!important;border-radius:0 0 6px 6px!important;max-height:75vh;overflow:auto}
+.cb-code .ln{display:inline-block;width:3.2em;text-align:right;margin-right:1em;color:var(--muted);user-select:none}
+.cb-code .hl{background:rgba(0,229,255,.12);display:block}
+.tok-k{color:#E040FB}.tok-s{color:#9EE7A8}.tok-c{color:#8b8bb5;font-style:italic}.tok-n{color:#FFC46B}.tok-t{color:#00E5FF}
+</style>
+<script is:inline>
+(function(){
+document.querySelectorAll('.codebrowser').forEach(function(root){
+  var platform=root.dataset.platform, host=root.dataset.host, path=root.dataset.path,
+      commit=root.dataset.commit, repo=root.dataset.repo;
+  var filesEl=root.querySelector('.cb-files'), search=root.querySelector('.cb-search'),
+      nameEl=root.querySelector('.cb-name'), sizeEl=root.querySelector('.cb-size'),
+      codeEl=root.querySelector('.cb-code code');
+  function fail(msg){filesEl.innerHTML='';var p=document.createElement('p');p.className='muted';
+    p.textContent=msg+' ';var a=document.createElement('a');a.href=repo;a.textContent='Open the repository';
+    p.appendChild(a);p.appendChild(document.createTextNode(' at commit '+commit.slice(0,10)+'.'));filesEl.appendChild(p);}
+  if(platform==='generic'||!host||!path){fail('In-site source browsing is not available for this git host yet.');return;}
+  function fmt(n){if(n==null)return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(2)+' KiB';return (n/1048576).toFixed(2)+' MiB';}
+  function treeUrl(){
+    if(platform==='github')return 'https://api.github.com/repos/'+path+'/git/trees/'+commit+'?recursive=1';
+    if(platform==='gitlab')return 'https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/repository/tree?ref='+commit+'&recursive=true&per_page=100';
+    return 'https://'+host+'/api/v1/repos/'+path+'/git/trees/'+commit+'?recursive=true';}
+  function rawUrl(f){
+    if(platform==='github')return 'https://raw.githubusercontent.com/'+path+'/'+commit+'/'+f.split('/').map(encodeURIComponent).join('/');
+    if(platform==='gitlab')return 'https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+commit;
+    return 'https://'+host+'/'+path+'/raw/commit/'+commit+'/'+f.split('/').map(encodeURIComponent).join('/');}
+  var entries=[];
+  function render(filter){
+    filesEl.innerHTML='';var lastDir=null,shown=0;
+    entries.forEach(function(e){
+      if(filter&&e.path.toLowerCase().indexOf(filter)<0)return;
+      var dir=e.path.indexOf('/')>=0?e.path.slice(0,e.path.lastIndexOf('/')):'';
+      if(dir!==lastDir){lastDir=dir;if(dir){var d=document.createElement('div');d.className='cb-dir';d.textContent=dir+'/';filesEl.appendChild(d);}}
+      var b=document.createElement('button');b.className='cb-file';b.type='button';
+      var s=document.createElement('span');s.textContent=e.path.split('/').pop();
+      var z=document.createElement('span');z.className='sz';z.textContent=fmt(e.size);
+      b.appendChild(s);b.appendChild(z);b.title=e.path;
+      b.onclick=function(){open(e,b)};filesEl.appendChild(b);shown++;});
+    if(!shown){var p=document.createElement('p');p.className='muted';p.textContent='No files match.';filesEl.appendChild(p);}}
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function highlight(line,ext){
+    var out=esc(line);
+    if(['xh','xp','xp0','xui','rs','c','h','cpp','hpp','js','ts','py','sh'].indexOf(ext)>=0){
+      out=out.replace(/(\/\/.*$|#.*$)/,'<span class="tok-c">$1</span>')
+        .replace(/(&quot;[^&]*?&quot;|"[^"]*")/g,'<span class="tok-s">$1</span>')
+        .replace(/\b(pulse|forge|atom|shadow|beam|probe|own|ref|mut_ref|return|if|else|for|while|let|mut|const|fn|pub|struct|enum|impl|import|link|true|false|match|diverge)\b/g,'<span class="tok-k">$1</span>')
+        .replace(/\b(int|float|bool|str|char|void|Vec|Map)\b/g,'<span class="tok-t">$1</span>')
+        .replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="tok-n">$1</span>');}
+    else if(ext==='toml'||ext==='yml'||ext==='yaml'){out=out.replace(/(#.*$)/,'<span class="tok-c">$1</span>').replace(/^(\s*[\w.-]+)(\s*=)/,'<span class="tok-t">$1</span>$2');}
+    return out;}
+  function open(e,btn){
+    root.querySelectorAll('.cb-file.active').forEach(function(x){x.classList.remove('active')});
+    if(btn)btn.classList.add('active');
+    nameEl.textContent=e.path;sizeEl.textContent=fmt(e.size);codeEl.textContent='Loading…';
+    history.replaceState(null,'','#file='+encodeURIComponent(e.path));
+    fetch(rawUrl(e.path)).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
+    .then(function(text){
+      if(text.indexOf('\0')>=0){codeEl.textContent='Binary file — not displayed.';return;}
+      var ext=(e.path.split('.').pop()||'').toLowerCase();
+      var m=location.hash.match(/L(\d+)(?:-L(\d+))?/);
+      codeEl.innerHTML=text.replace(/\n$/,'').split('\n').map(function(line,i){
+        var n=i+1,hl=m&&n>=+m[1]&&n<=(m[2]?+m[2]:+m[1]);
+        return '<span class="'+(hl?'hl':'')+'" id="L'+n+'"><span class="ln">'+n+'</span>'+highlight(line,ext)+'</span>';
+      }).join('\n');})
+    .catch(function(){codeEl.textContent='Could not load this file from the publisher host.';});}
+  search.addEventListener('input',function(){render(search.value.trim().toLowerCase());});
+  fetch(treeUrl(),{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(function(data){
+    var list=platform==='gitlab'?data:(data.tree||[]);
+    entries=list.filter(function(e){return (e.type==='blob'||e.type==='file')&&e.path;})
+      .map(function(e){return{path:e.path,size:e.size};})
+      .sort(function(a,b){return a.path.localeCompare(b.path);});
+    if(!entries.length){fail('No files were returned for this commit.');return;}
+    render('');
+    var want=decodeURIComponent((location.hash.match(/file=([^&]+)/)||[])[1]||'');
+    var first=entries.filter(function(e){return e.path===want;})[0]||
+      entries.filter(function(e){return /^(src\/)?(lib|main)\.(xh|xp|xp0)$/.test(e.path);})[0]||entries[0];
+    open(first,null);})
+  .catch(function(){fail('The file tree could not be loaded from the publisher host (it may be private or rate-limited).');});
+});
+})();
+</script>
