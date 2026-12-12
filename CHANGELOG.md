@@ -21,6 +21,8 @@ time means nothing gets published.
 
 ### Fixed
 
+- Documentation tables keep readable column widths on mobile
+  and scroll horizontally instead of breaking words mid-column.
 - News box post dates are spaced and styled correctly
   (the styles are global so they reach the dynamically
   rendered list items).
