@@ -9,5 +9,5 @@ const sig = signatureState(p, l);
   <span class="ver">{l.yanked ? 'yanked' : `v${l.version}`}</span>
   <span class={`verbadge sig-${sig}`} title={sig==='verified' ? 'The latest version carries an Ed25519 signature over its registry entry, verified when this site was built' : sig==='invalid' ? 'The latest version carries a signature that does not verify' : 'The latest version predates Ed25519 signing (or was published without a key); its commit pin and checksum are still enforced'}>{signatureLabel(sig)}</span>
   <p title={p.description}>{p.description}</p>
-  <span class="dl">{repo && <span title="Release asset downloads from the publisher's git host, where the host exposes them"><span data-dl-repo={repo}>&hellip;</span> downloads &middot; </span>}<span title="Verified xpm add installs reported by the anonymous, opt-out XPM stats ping"><span data-xpm-installs={p.name}>&hellip;</span> XPM installs</span></span>
+  <span class="dl">{repo && <span><span data-dl-repo={repo}>&hellip;</span> downloads &middot; </span>}<span><span data-xpm-installs={p.name}>&hellip;</span> XPM installs</span></span>
 </article>
