@@ -16,6 +16,23 @@ time means nothing gets published.
 
 ### Added
 
+- Publisher identity guide (`guides/publisher-identity.md`,
+  also on the site): username-only rule, repository-owner
+  verification, common rejections and fixes.
+
+
+### Changed
+
+- Publisher identity is now strict: `[package].publisher` is
+  required and must be a profile or organisation username
+  (letters, digits, `-`, `_` or `.`; no spaces). Personal or
+  organisation display names are rejected by both validators,
+  and the username must match the owner of the declared
+  repository URL.
+
+
+### Added
+
 - Per-version source archive download (.zip / .tar.gz of the
   pinned commit, served by the publisher's git host) on the
   package page, Code tab, and Versions list.
