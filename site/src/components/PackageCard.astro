@@ -4,7 +4,7 @@ const { p, l, base } = Astro.props;
 const repo = downloadsKey(p);
 const sig = signatureState(p, l);
 ---
-<article class="pkg" data-pkg-name={p.name}>
+<article class="pkg" data-pkg-name={p.name} data-signature={sig}>
   <h3><a href={`${base}packages/${p.name}.html`}>{p.name}</a></h3>
   <span class="ver">{l.yanked ? 'yanked' : `v${l.version}`}</span>
   <span class={`verbadge sig-${sig}`} title={sig==='verified' ? 'The latest version carries an Ed25519 signature over its registry entry, verified when this site was built' : sig==='invalid' ? 'The latest version carries a signature that does not verify' : 'The latest version predates Ed25519 signing (or was published without a key); its commit pin and checksum are still enforced'}>{signatureLabel(sig)}</span>
