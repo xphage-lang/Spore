@@ -8,8 +8,12 @@
 // and read by XPM v0.1.0): strict TOML syntax, required
 // fields, name/file-name agreement, well-formed versions,
 // 40-hex commit pins, 64-hex SHA-256 checksums, well-formed
-// repository URLs, no duplicate versions, and the section 9
-// yanked-version rule (a yanked version must state why).
+// repository URLs, no duplicate versions, the section 9
+// yanked-version rule (a yanked version must state why), and
+// section 9 Ed25519 signatures: public_key + signature must
+// appear together, be well-formed, and cryptographically
+// verify over the canonical entry payload (unsigned legacy
+// versions remain valid).
 //
 // This is the CI gate for the automated publishing flow: a
 // submission that fails here does not merge. Exit codes:
