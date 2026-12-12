@@ -1,11 +1,13 @@
 ---
-import { downloadsKey } from '../lib/packages';
+import { downloadsKey, signatureState, signatureLabel } from '../lib/packages';
 const { p, l, base } = Astro.props;
 const repo = downloadsKey(p);
+const sig = signatureState(p, l);
 ---
 <article class="pkg" data-pkg-name={p.name}>
   <h3><a href={`${base}packages/${p.name}.html`}>{p.name}</a></h3>
   <span class="ver">{l.yanked ? 'yanked' : `v${l.version}`}</span>
+  <span class={`verbadge sig-${sig}`} title={sig==='verified' ? 'The latest version carries an Ed25519 signature over its registry entry, verified when this site was built' : sig==='invalid' ? 'The latest version carries a signature that does not verify' : 'The latest version predates Ed25519 signing (or was published without a key); its commit pin and checksum are still enforced'}>{signatureLabel(sig)}</span>
   <p title={p.description}>{p.description}</p>
   {repo && <span class="dl" title="Release asset downloads from the publisher's git host, where the host exposes them"><span data-dl-repo={repo}>&hellip;</span> downloads</span>}
 </article>
