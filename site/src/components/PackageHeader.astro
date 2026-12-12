@@ -1,11 +1,12 @@
 ---
 import { latest, signatureState, signatureLabel } from '../lib/packages';
-const { p, tab } = Astro.props;
-const l = latest(p);
+const { p, tab, version } = Astro.props;
+const l = version ?? latest(p);
+const isLatest = l.version === latest(p).version;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const overview = `${base}packages/${p.name}.html`;
+const overview = version ? `${base}packages/${p.name}/${l.version}.html` : `${base}packages/${p.name}.html`;
 const versions = `${base}packages/${p.name}/versions.html`;
-const docs = `${base}packages/${p.name}/docs.html`;
+const docs = version ? `${base}packages/${p.name}/${l.version}/docs.html` : `${base}packages/${p.name}/docs.html`;
 const n = p.versions.length;
 const sig = signatureState(p, l);
 ---
@@ -14,7 +15,8 @@ const sig = signatureState(p, l);
   <h1>{p.name} <span class="pkgver">v{l.version}</span> <span class={`verbadge sig-${sig}`}>{signatureLabel(sig)}</span></h1>
   <p class="lede">{p.description}</p>
   {p.keywords?.length ? <div class="kwtags">{p.keywords.map(k => <a href={`${base}keywords/${k}.html`}>#{k}</a>)}</div> : null}
-  {l.yanked ? <p class="yanked-note">The latest published version is yanked; <code>xpm add</code> resolves to the newest available release.</p> : null}
+  {l.yanked ? <p class="yanked-note">This version is yanked; <code>xpm add</code> never resolves to it.</p> : null}
+  {!isLatest ? <p class="yanked-note">You are viewing v{l.version}; the latest release is <a href={`${base}packages/${p.name}.html`}>v{latest(p).version}</a>.</p> : null}
 </section>
 <nav class="tabs" aria-label="Package">
   <a href={overview} class={tab === 'overview' ? 'active' : undefined} aria-current={tab === 'overview' ? 'page' : undefined}>Overview</a>
