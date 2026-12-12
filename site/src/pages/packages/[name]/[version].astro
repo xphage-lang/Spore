@@ -56,7 +56,7 @@ const readmeHtml = fetched?.readme ? renderMarkdown(fetched.readme) : null;
     <li><span>SHA-256</span><code title={l.sha256}>{l.sha256.slice(0,16)}&hellip;</code></li>
     {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
   </ul>
-  <p><a href={`${base}packages/${p.name}/versions.html`}>All {p.versions.length} {p.versions.length === 1 ? 'version' : 'versions'} &rarr;</a></p>
+  <p><a href={`${base}packages/${p.name}/${l.version}/versions.html`}>All {p.versions.length} {p.versions.length === 1 ? 'version' : 'versions'} &rarr;</a></p>
 </section>
 </div>
 <PackageSidebar p={p} version={l} />
