@@ -81,6 +81,9 @@ time means nothing gets published.
 
 ### Fixed
 
+- Code viewer download button is now a compact symbol
+  below the Copy button instead of a wide labelled button
+  covering the code.
 - Code tab syntax highlighting no longer leaks markup text
   into comment lines (single-pass tokenizer).
 - Documentation tables keep readable column widths on mobile
