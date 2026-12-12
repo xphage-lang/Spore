@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import PackageHeader from '../../../components/PackageHeader.astro';
-import { loadPackages, latest, versionsDesc, commitUrl, downloadsKey } from '../../../lib/packages';
+import { loadPackages, latest, versionsDesc, commitUrl, downloadsKey, signatureState, signatureLabel } from '../../../lib/packages';
 export function getStaticPaths() {
   return loadPackages().map(p => ({ params: { name: p.name }, props: { p } }));
 }
@@ -15,7 +15,9 @@ const ghRepo = downloadsKey(p);
 <section class="block first">
   <h2>Versions</h2>
   <p class="muted verintro">Every release of {p.name} recorded in the index, newest first. Each one is
-  pinned to an exact commit with a SHA-256 tree checksum; yanked releases stay listed for
+  pinned to an exact commit with a SHA-256 tree checksum; signed releases carry an Ed25519
+  signature over the entry (verified when this site was built, and by the registry validator
+  before merge), unsigned ones predate signing. Yanked releases stay listed for
   auditability but are never resolved by <code>xpm add</code>.</p>
   <ol class="verlist">
     {vers.map(v => (
@@ -24,6 +26,7 @@ const ghRepo = downloadsKey(p);
         <span class="vernum">{v.version}</span>
         {v.version === l.version && !v.yanked ? <span class="verbadge">latest</span> : null}
         {v.yanked ? <span class="verbadge yanked">yanked</span> : null}
+        <span class={`verbadge sig-${signatureState(p, v)}`}>{signatureLabel(signatureState(p, v))}</span>
         {v.tag ? <span class="vertag">{v.tag}</span> : null}
       </div>
       <div class="vermeta">
