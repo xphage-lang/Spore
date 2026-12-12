@@ -18,8 +18,9 @@ const curl = commitUrl(p, commit);
       <div class="cb-files" role="tree"><p class="muted cb-status">Loading file tree…</p></div>
     </div>
     <div class="cb-view">
-      <div class="cb-head"><span class="cb-name muted">Select a file</span><span class="cb-size muted"></span></div>
+      <div class="cb-head"><span class="cb-name muted">Select a file</span><span class="cb-size muted"></span><button class="cb-toggle" type="button" hidden>Raw</button></div>
       <pre class="cb-code"><code></code></pre>
+      <article class="cb-reader md" hidden></article>
     </div>
   </div>
   <noscript><p class="muted">Browsing source here needs JavaScript; the same tree is in the
@@ -39,15 +40,23 @@ const curl = commitUrl(p, commit);
 .cb-code .ln{display:inline-block;width:3.2em;text-align:right;margin-right:1em;color:var(--muted);user-select:none}
 .cb-code .hl{background:rgba(0,229,255,.12);display:block}
 .tok-k{color:#E040FB}.tok-s{color:#9EE7A8}.tok-c{color:#8b8bb5;font-style:italic}.tok-n{color:#FFC46B}.tok-t{color:#00E5FF}
+.cb-toggle{margin-left:auto;background:none;border:1px solid var(--line);border-radius:4px;color:inherit;font:inherit;font-size:.8rem;padding:.15rem .6rem;cursor:pointer}
+.cb-toggle:hover{background:rgba(127,127,255,.12)}
+.cb-reader{border:1px solid var(--line);border-radius:0 0 6px 6px;padding:1.2rem 1.4rem;max-height:75vh;overflow:auto;background:rgba(127,127,255,.03)}
+.cb-reader>:first-child{margin-top:0}.cb-reader>:last-child{margin-bottom:0}
+.cb-reader .tablewrap{overflow-x:auto}
+.cb-reader input[type=checkbox]{margin-right:.4rem}
 </style>
-<script is:inline>
+<script>
 (function(){
 document.querySelectorAll('.codebrowser').forEach(function(root){
   var platform=root.dataset.platform, host=root.dataset.host, path=root.dataset.path,
       commit=root.dataset.commit, repo=root.dataset.repo;
   var filesEl=root.querySelector('.cb-files'), search=root.querySelector('.cb-search'),
       nameEl=root.querySelector('.cb-name'), sizeEl=root.querySelector('.cb-size'),
-      codeEl=root.querySelector('.cb-code code');
+      codePre=root.querySelector('.cb-code'), codeEl=root.querySelector('.cb-code code'),
+      readerEl=root.querySelector('.cb-reader'), toggleBtn=root.querySelector('.cb-toggle');
+  var current=null, openSeq=0, mdLib=null;
   function fail(msg){filesEl.innerHTML='';var p=document.createElement('p');p.className='muted';
     p.textContent=msg+' ';var a=document.createElement('a');a.href=repo;a.textContent='Open the repository';
     p.appendChild(a);p.appendChild(document.createTextNode(' at commit '+commit.slice(0,10)+'.'));filesEl.appendChild(p);}
@@ -99,21 +108,87 @@ document.querySelectorAll('.codebrowser').forEach(function(root){
         line=line.slice(key[0].length);}
       return prefix+tokenize(line,/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(#.*$)/g,['','tok-s','tok-c']);}
     return esc(line);}
+  function isMd(ext){return ext==='md'||ext==='markdown';}
+  function showRaw(){
+    if(!current)return;
+    readerEl.hidden=true;codePre.hidden=false;
+    toggleBtn.textContent='Preview';
+    var ext=current.ext,m=location.hash.match(/L(\d+)(?:-L(\d+))?/);
+    codeEl.innerHTML=current.text.replace(/\n$/,'').split('\n').map(function(line,i){
+      var n=i+1,hl=m&&n>=+m[1]&&n<=(m[2]?+m[2]:+m[1]);
+      return '<span class="'+(hl?'hl':'')+'" id="L'+n+'"><span class="ln">'+n+'</span>'+highlight(line,ext)+'</span>';
+    }).join('\n');}
+  function resolveRel(from,rel){
+    var parts=from.indexOf('/')>=0?from.slice(0,from.lastIndexOf('/')).split('/'):[];
+    rel.split('/').forEach(function(seg){
+      if(seg===''||seg==='.')return;
+      if(seg==='..')parts.pop();else parts.push(seg);});
+    return parts.join('/');}
+  function webUrl(f){
+    var enc=f.split('/').map(encodeURIComponent).join('/');
+    if(platform==='gitlab')return repo+'/-/blob/'+commit+'/'+enc;
+    if(platform==='github')return repo+'/blob/'+commit+'/'+enc;
+    return repo+'/src/commit/'+commit+'/'+enc;}
+  function decorateReader(from){
+    readerEl.querySelectorAll('table').forEach(function(t){
+      var w=document.createElement('div');w.className='tablewrap';
+      t.parentNode.insertBefore(w,t);w.appendChild(t);});
+    readerEl.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(function(h){
+      if(!h.id)h.id=h.textContent.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');});
+    readerEl.querySelectorAll('pre code').forEach(function(c){
+      var lang=(c.className.match(/language-([\w-]+)/)||[])[1]||'';
+      var map={xphage:'xp',rust:'rs',python:'py',bash:'sh',shell:'sh',javascript:'js',typescript:'ts'};
+      c.innerHTML=c.textContent.replace(/\n$/,'').split('\n').map(function(line){
+        return highlight(line,map[lang]||lang);}).join('\n');});
+    readerEl.querySelectorAll('img').forEach(function(img){
+      var src=img.getAttribute('src')||'';
+      img.loading='lazy';
+      if(src&&!/^(https?:|data:|\/\/)/i.test(src))
+        img.src=rawUrl(resolveRel(from,decodeURIComponent(src.split('#')[0])));});
+    readerEl.querySelectorAll('a').forEach(function(a){
+      var href=a.getAttribute('href')||'';
+      if(/^https?:\/\//i.test(href)){a.target='_blank';a.rel='noopener noreferrer';return;}
+      if(!href||href.charAt(0)==='#'||/^(mailto:|tel:)/i.test(href))return;
+      var target=resolveRel(from,decodeURIComponent(href.split('#')[0]));
+      var entry=entries.filter(function(e){return e.path===target;})[0];
+      if(entry){a.href='#file='+encodeURIComponent(target);
+        a.addEventListener('click',function(ev){ev.preventDefault();open(entry,null);});}
+      else{a.href=webUrl(target);a.target='_blank';a.rel='noopener noreferrer';}});}
+  function showReader(){
+    if(!current)return;
+    var seq=openSeq,entry=current.entry,text=current.text;
+    codePre.hidden=true;readerEl.hidden=false;toggleBtn.textContent='Raw';
+    readerEl.innerHTML='<p class="muted">Rendering…</p>';
+    // Same micromark+GFM reader as the Documentation tab, lazy-loaded
+    // only when a markdown file is opened. Raw HTML in the source is
+    // escaped by micromark, so a README cannot inject markup.
+    if(!mdLib)mdLib=Promise.all([import('micromark'),import('micromark-extension-gfm')]);
+    mdLib.then(function(mods){
+      if(seq!==openSeq||!current||current.entry!==entry)return;
+      readerEl.innerHTML=mods[0].micromark(text,
+        {extensions:[mods[1].gfm()],htmlExtensions:[mods[1].gfmHtml()]});
+      decorateReader(entry.path);})
+    .catch(function(){if(seq===openSeq)showRaw();});}
+  toggleBtn.addEventListener('click',function(){
+    if(readerEl.hidden)showReader();else showRaw();});
   function open(e,btn){
     root.querySelectorAll('.cb-file.active').forEach(function(x){x.classList.remove('active')});
+    if(!btn)root.querySelectorAll('.cb-file').forEach(function(x){if(x.title===e.path)btn=x;});
     if(btn)btn.classList.add('active');
-    nameEl.textContent=e.path;sizeEl.textContent=fmt(e.size);codeEl.textContent='Loading…';
+    var seq=++openSeq;current=null;
+    nameEl.textContent=e.path;sizeEl.textContent=fmt(e.size);
+    readerEl.hidden=true;codePre.hidden=false;toggleBtn.hidden=true;
+    codeEl.textContent='Loading…';
     history.replaceState(null,'','#file='+encodeURIComponent(e.path));
     fetch(rawUrl(e.path)).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
     .then(function(text){
+      if(seq!==openSeq)return;
       if(text.indexOf('\0')>=0){codeEl.textContent='Binary file — not displayed.';return;}
       var ext=(e.path.split('.').pop()||'').toLowerCase();
-      var m=location.hash.match(/L(\d+)(?:-L(\d+))?/);
-      codeEl.innerHTML=text.replace(/\n$/,'').split('\n').map(function(line,i){
-        var n=i+1,hl=m&&n>=+m[1]&&n<=(m[2]?+m[2]:+m[1]);
-        return '<span class="'+(hl?'hl':'')+'" id="L'+n+'"><span class="ln">'+n+'</span>'+highlight(line,ext)+'</span>';
-      }).join('\n');})
-    .catch(function(){codeEl.textContent='Could not load this file from the publisher host.';});}
+      current={entry:e,text:text,ext:ext};
+      if(isMd(ext)){toggleBtn.hidden=false;showReader();}
+      else showRaw();})
+    .catch(function(){if(seq===openSeq)codeEl.textContent='Could not load this file from the publisher host.';});}
   search.addEventListener('input',function(){render(search.value.trim().toLowerCase());});
   fetch(treeUrl(),{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
   .then(function(data){
