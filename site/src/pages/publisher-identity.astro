@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { renderMarkdown } from '../lib/docs';
+// @ts-ignore -- raw markdown guide, single source in repo guides/
+import guide from '../../../guides/publisher-identity.md?raw';
+---
+<Base title="Publisher identity — Spore" description="Spore publisher identity rules: publisher must be your profile or organisation username and must own the declared repository; display names are rejected.">
+<section class="block md">
+  <Fragment set:html={renderMarkdown(guide)} />
+</section>
+</Base>
