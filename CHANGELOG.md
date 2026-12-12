@@ -14,6 +14,16 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Added
+
+- Signed-package discovery on the site: a "Signed only"
+  filter over the package lists, a signed-releases count in
+  the registry stats, and `latest_signature` in
+  `index.json` for machine consumers. Platform note: the
+  registry/site are platform-neutral; the tools that install
+  from it publish macOS arm64 only (Intel Macs dropped,
+  runners retired) and no Android archive yet.
+
 ### Security
 
 - Ed25519 registry signing is live end to end: per-version
