@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'smol-toml';
 import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 
 export interface Version { version:string; tag?:string; commit:string; docs_commit?:string; sha256:string; xphage_min?:string; yanked?:boolean; yanked_reason?:string; public_key?:string; signature?:string }
 export interface Pkg {
@@ -109,4 +110,28 @@ export function signatureLabel(state:SignatureState):string{
   return state==='verified' ? 'signed (Ed25519 verified)'
     : state==='invalid' ? 'signature INVALID'
     : 'unsigned';
+}
+
+
+// Date each package first entered the registry, from the index
+// repository history (first commit that added packages/<name>.toml).
+// Returns name -> ISO date; empty when history is unavailable
+// (e.g. a shallow checkout), so callers can fall back gracefully.
+export function addedDates(): Map<string,string> {
+  const out = new Map<string,string>();
+  try {
+    const log = execFileSync('git', ['-C', join(process.cwd(),'..'), 'log',
+      '--diff-filter=A', '--format=%cI', '--name-only', '--', 'packages/'],
+      { encoding:'utf8', stdio:['ignore','pipe','ignore'] });
+    let date = '';
+    for (const line of log.split('\n')) {
+      const t = line.trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(t)) date = t;
+      const m = t.match(/^packages\/(.+)\.toml$/);
+      // git log is newest-first; keep overwriting so the earliest
+      // add wins if a file was ever removed and re-added.
+      if (m && date) out.set(m[1], date);
+    }
+  } catch { /* no history: empty map */ }
+  return out;
 }
