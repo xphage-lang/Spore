@@ -19,11 +19,8 @@ source trees, never from a central service we do not run.
   This is the decentralised analogue of docs.rs; the written
   API reference stays authoritative until the compiler can emit
   structured doc comments.
-- **Download counts** — always displayed; read live from the
-  publisher's host (GitHub/GitLab/Gitea APIs) or a declared
-  `stats_url`. Unknown shows `—`, never an invented number,
-  and there is no fake daily chart: hosts do not expose daily
-  series, so none is drawn.
+- **Download counts** — always displayed. Unknown shows `—`,
+  never an invented number.
 - **Keyword browse** — `/keywords.html` and per-keyword pages,
   generated from manifest keywords. No imposed category
   taxonomy: publishers describe their own packages.
