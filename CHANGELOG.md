@@ -32,6 +32,8 @@ time means nothing gets published.
 
 ### Fixed
 
+- Code tab syntax highlighting no longer leaks markup text
+  into comment lines (single-pass tokenizer).
 - Documentation tables keep readable column widths on mobile
   and scroll horizontally instead of breaking words mid-column.
 - News box post dates are spaced and styled correctly
