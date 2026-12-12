@@ -1,15 +1,16 @@
 ---
 import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages, signatureState, signatureLabel } from '../lib/packages';
 import { docsFor, reverseDependencies } from '../lib/docs';
-const { p } = Astro.props;
-const l = latest(p);
+const { p, version } = Astro.props;
+const l = version ?? latest(p);
+const isLatest = l.version === latest(p).version;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const docsCommit = l.docs_commit || l.commit;
 const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
 const ghRepo = downloadsKey(p);
 const web = repoWeb(p);
 const platform = parseRepo(p.repository)?.platform;
-const deps = docsFor(p.name)?.dependencies ?? [];
+const deps = docsFor(p.name, l.version)?.dependencies ?? [];
 const known = new Set(loadPackages().map(x => x.name));
 const revDeps = reverseDependencies(p.name);
 const sig = signatureState(p, l);
@@ -30,7 +31,7 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
   <section>
     <h2>Metadata</h2>
     <ul class="metalist">
-      <li><span>Latest</span><strong>v{l.version}{l.tag ? ` (${l.tag})` : ''}</strong></li>
+      <li><span>{isLatest ? 'Latest' : 'Viewing'}</span><strong>v{l.version}{l.tag ? ` (${l.tag})` : ''}</strong></li>
       {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
       {p.license && <li><span>License</span>{p.license}</li>}
       {p.trust_level && <li><span>Trust level</span>{p.trust_level}</li>}
