@@ -38,16 +38,30 @@ document.querySelectorAll('.codebrowser').forEach(function(root){
       b.onclick=function(){open(e,b)};filesEl.appendChild(b);shown++;});
     if(!shown){var p=document.createElement('p');p.className='muted';p.textContent='No files match.';filesEl.appendChild(p);}}
   function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  // Single-pass tokenizer: matches are found once in the raw line and
+  // each piece is escaped as it is emitted, so inserted <span> markup
+  // is never re-scanned (chained replaces leaked class="tok-c" text).
+  function tokenize(line,re,classes){
+    var out='',last=0,m;
+    while((m=re.exec(line))!==null){
+      out+=esc(line.slice(last,m.index));
+      var cls='';
+      for(var i=1;i<classes.length;i++){if(m[i]!==undefined){cls=classes[i];break;}}
+      out+=cls?'<span class="'+cls+'">'+esc(m[0])+'</span>':esc(m[0]);
+      last=m.index+m[0].length;
+      if(m[0]==='')re.lastIndex++;}
+    return out+esc(line.slice(last));}
   function highlight(line,ext){
-    var out=esc(line);
     if(['xh','xp','xp0','xui','rs','c','h','cpp','hpp','js','ts','py','sh'].indexOf(ext)>=0){
-      out=out.replace(/(\/\/.*$|#.*$)/,'<span class="tok-c">$1</span>')
-        .replace(/(&quot;[^&]*?&quot;|"[^"]*")/g,'<span class="tok-s">$1</span>')
-        .replace(/\b(pulse|forge|atom|shadow|beam|probe|own|ref|mut_ref|return|if|else|for|while|let|mut|const|fn|pub|struct|enum|impl|import|link|true|false|match|diverge)\b/g,'<span class="tok-k">$1</span>')
-        .replace(/\b(int|float|bool|str|char|void|Vec|Map)\b/g,'<span class="tok-t">$1</span>')
-        .replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="tok-n">$1</span>');}
-    else if(ext==='toml'||ext==='yml'||ext==='yaml'){out=out.replace(/(#.*$)/,'<span class="tok-c">$1</span>').replace(/^(\s*[\w.-]+)(\s*=)/,'<span class="tok-t">$1</span>$2');}
-    return out;}
+      var comment=(ext==='py'||ext==='sh')?'#.*$':'//.*$';
+      var re=new RegExp('("(?:\\\\.|[^"\\\\])*")|('+comment+')|\\b(pulse|forge|atom|shadow|beam|probe|own|ref|mut_ref|return|if|else|for|while|let|mut|const|fn|pub|struct|enum|impl|import|link|true|false|match|diverge)\\b|\\b(int|float|bool|str|char|void|Vec|Map)\\b|\\b(\\d+(?:\\.\\d+)?)\\b','g');
+      return tokenize(line,re,['','tok-s','tok-c','tok-k','tok-t','tok-n']);}
+    if(ext==='toml'||ext==='yml'||ext==='yaml'){
+      var key=line.match(/^(\s*)([\w.-]+)(\s*=)/),prefix='';
+      if(key){prefix=esc(key[1])+'<span class="tok-t">'+esc(key[2])+'</span>'+esc(key[3]);
+        line=line.slice(key[0].length);}
+      return prefix+tokenize(line,/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(#.*$)/g,['','tok-s','tok-c']);}
+    return esc(line);}
   function open(e,btn){
     root.querySelectorAll('.cb-file.active').forEach(function(x){x.classList.remove('active')});
     if(btn)btn.classList.add('active');
