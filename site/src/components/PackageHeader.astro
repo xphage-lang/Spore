@@ -1,5 +1,5 @@
 ---
-import { latest } from '../lib/packages';
+import { latest, signatureState, signatureLabel } from '../lib/packages';
 const { p, tab } = Astro.props;
 const l = latest(p);
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -7,10 +7,11 @@ const overview = `${base}packages/${p.name}.html`;
 const versions = `${base}packages/${p.name}/versions.html`;
 const docs = `${base}packages/${p.name}/docs.html`;
 const n = p.versions.length;
+const sig = signatureState(p, l);
 ---
 <p class="crumb"><a href={`${base}#packages`}>&larr; all packages</a></p>
 <section class="pkgtitle">
-  <h1>{p.name} <span class="pkgver">v{l.version}</span></h1>
+  <h1>{p.name} <span class="pkgver">v{l.version}</span> <span class={`verbadge sig-${sig}`}>{signatureLabel(sig)}</span></h1>
   <p class="lede">{p.description}</p>
   {p.keywords?.length ? <div class="kwtags">{p.keywords.map(k => <a href={`${base}keywords/${k}.html`}>#{k}</a>)}</div> : null}
   {l.yanked ? <p class="yanked-note">The latest published version is yanked; <code>xpm add</code> resolves to the newest available release.</p> : null}
