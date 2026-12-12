@@ -1,0 +1,56 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import PackageHeader from '../../../../components/PackageHeader.astro';
+import PackageSidebar from '../../../../components/PackageSidebar.astro';
+import { loadPackages, latest, blobUrl } from '../../../../lib/packages';
+import { docsFor, renderMarkdown, slugify } from '../../../../lib/docs';
+export function getStaticPaths() {
+  return loadPackages().flatMap(p => p.versions.map(v => ({ params: { name: p.name, version: v.version }, props: { p, v } })));
+}
+const { p, v } = Astro.props;
+const l = v;
+const docs = docsFor(p.name, l.version);
+const commit = docs?.commit || l.docs_commit || l.commit;
+const pages = docs?.pages ?? [];
+const api = docs?.api ?? [];
+---
+<Base title={`${p.name} documentation — Spore`} description={`Documentation for ${p.name} ${l.version}, fetched from the publisher's repository at the pinned release commit.`}>
+<PackageHeader p={p} tab="docs" version={l} />
+<div class="pkggrid">
+<div class="pkgmain">
+{pages.length > 0 ? (
+  <>
+  <nav class="docnav" aria-label="Documentation pages">
+    {pages.map(pg => <a href={`#${slugify(pg.title)}`}>{pg.title}</a>)}
+  </nav>
+  {pages.map(pg => (
+    <section class="block md" id={slugify(pg.title)}>
+      <Fragment set:html={renderMarkdown(pg.markdown)} />
+    </section>
+  ))}
+  {api.length > 0 && (
+  <section class="block" id="api-index">
+    <h2>API index</h2>
+    <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p>
+    <pre>{api.map(a => a.signature).join('\n')}</pre>
+  </section>)}
+  <p class="muted">Fetched from the publisher's repository at commit
+  <code>{commit.slice(0, 10)}</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>
+  </>
+) : (
+  <section class="block first">
+    <h2>Documentation</h2>
+    <p class="muted">No documentation could be fetched for this release.
+    {(p.docs?.pages ?? []).map(pg => {
+      const url = blobUrl(p, commit, (p.docs?.path ?? 'docs/') + pg.file);
+      return url ? <span> <a href={url}>{pg.title}</a></span> : <span> {pg.title}</span>;
+    })}</p>
+  </section>
+)}
+</div>
+<PackageSidebar p={p} version={l} />
+</div>
+</Base>
