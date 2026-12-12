@@ -1,5 +1,5 @@
 ---
-import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages, signatureState, signatureLabel } from '../lib/packages';
+import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages, signatureState, signatureLabel, publishedDates, formatDate } from '../lib/packages';
 import { docsFor, reverseDependencies } from '../lib/docs';
 const { p, version } = Astro.props;
 const l = version ?? latest(p);
@@ -15,6 +15,7 @@ const known = new Set(loadPackages().map(x => x.name));
 const revDeps = reverseDependencies(p.name);
 const sig = signatureState(p, l);
 const badgeMd = `[![Spore](https://xphage-lang.github.io/Spore/badges/${p.name}.svg)](https://xphage-lang.github.io/Spore/packages/${p.name}.html)`;
+const published = formatDate(publishedDates().get(p.name)?.get(l.version));
 const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
 ---
 <aside class="side" aria-label="Package metadata">
@@ -31,6 +32,7 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
     <h2>Metadata</h2>
     <ul class="metalist">
       <li><span>{isLatest ? 'Latest' : 'Viewing'}</span><strong>v{l.version}{l.tag ? ` (${l.tag})` : ''}</strong></li>
+      {published && <li><span>Published</span>{published}</li>}
       {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
       {p.license && <li><span>License</span>{p.license}</li>}
       {p.trust_level && <li><span>Trust level</span>{p.trust_level}</li>}
