@@ -21,6 +21,9 @@ time means nothing gets published.
 
 ### Fixed
 
+- News box post dates are spaced and styled correctly
+  (the styles are global so they reach the dynamically
+  rendered list items).
 - Homepage lists stack in a single column on mobile again
   (a stray CSS fragment had disabled the narrow-screen rule),
   and the signed badge stays on one line.
