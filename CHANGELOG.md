@@ -29,6 +29,10 @@ time means nothing gets published.
 
 ### Added
 
+- A floating copy button in the corner of every code/link
+  box on the site (install commands, `~link` lines, badge
+  markdown, documentation code blocks), replacing the old
+  side button on install boxes.
 - Signed-package discovery on the site: a "Signed only"
   filter over the package lists, a signed-releases count in
   the registry stats, and `latest_signature` in
