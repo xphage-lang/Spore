@@ -14,16 +14,22 @@ import data from '../generated/docs.json';
 
 export interface DocPage { title: string; file: string; markdown: string }
 export interface ApiEntry { file: string; signature: string }
-export interface PkgDocs { commit: string; readme: string | null; pages: DocPage[];
-  dependencies?: { name: string; requirement: string }[]; api?: ApiEntry[] }
+export interface PkgDocs { version?: string; commit: string; readme: string | null; pages: DocPage[];
+  dependencies?: { name: string; requirement: string }[]; api?: ApiEntry[];
+  versions?: Record<string, PkgDocs> }
 export function reverseDependencies(name: string): string[] {
   return Object.entries(data as Record<string, PkgDocs>)
     .filter(([, d]) => (d.dependencies ?? []).some(dep => dep.name === name))
     .map(([n]) => n).sort();
 }
 
-export function docsFor(name: string): PkgDocs | null {
-  return (data as Record<string, PkgDocs>)[name] ?? null;
+export function docsFor(name: string, version?: string): PkgDocs | null {
+  const entry = (data as Record<string, PkgDocs>)[name] ?? null;
+  if (!entry) return null;
+  // Per-version docs fetched at that release's pinned commit;
+  // no version (or unknown) falls back to the latest entry.
+  if (version && entry.versions?.[version]) return entry.versions[version];
+  return entry;
 }
 export function renderMarkdown(md: string): string {
   return micromark(md, { extensions: [gfm()], htmlExtensions: [gfmHtml()] });
