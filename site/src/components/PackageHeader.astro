@@ -6,6 +6,7 @@ const isLatest = l.version === latest(p).version;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const overview = version ? `${base}packages/${p.name}/${l.version}.html` : `${base}packages/${p.name}.html`;
 const versions = version ? `${base}packages/${p.name}/${l.version}/versions.html` : `${base}packages/${p.name}/versions.html`;
+const code = version ? `${base}packages/${p.name}/${l.version}/code.html` : `${base}packages/${p.name}/code.html`;
 const docs = version ? `${base}packages/${p.name}/${l.version}/docs.html` : `${base}packages/${p.name}/docs.html`;
 const n = p.versions.length;
 const sig = signatureState(p, l);
@@ -21,6 +22,7 @@ const sig = signatureState(p, l);
 <nav class="tabs" aria-label="Package">
   <a href={overview} class={tab === 'overview' ? 'active' : undefined} aria-current={tab === 'overview' ? 'page' : undefined}>Overview</a>
   <a href={versions} class={tab === 'versions' ? 'active' : undefined} aria-current={tab === 'versions' ? 'page' : undefined}>{n} {n === 1 ? 'Version' : 'Versions'}</a>
+  <a href={code} class={tab === 'code' ? 'active' : undefined} aria-current={tab === 'code' ? 'page' : undefined}>Code</a>
   <a href={docs} class={tab === 'docs' ? 'active' : undefined} aria-current={tab === 'docs' ? 'page' : undefined}>Documentation</a>
   <a href={p.repository}>Repository</a>
 </nav>
