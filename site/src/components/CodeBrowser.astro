@@ -27,7 +27,7 @@ const archive = archiveUrls(p, commit);
     <div class="cb-view">
       <div class="cb-head"><span class="cb-name muted">Select a file</span><span class="cb-size muted"></span><button class="cb-toggle" type="button" hidden>Raw</button></div>
       <div class="cb-body" hidden>
-      <button class="cb-dl-float" type="button" hidden aria-label="Download this file">↓ Download file</button>
+      <button class="cb-dl-float" type="button" hidden aria-label="Download this file" title="Download this file">↓</button>
       <pre class="cb-code"><code></code></pre>
       <article class="cb-reader md" hidden></article>
       </div>
@@ -46,8 +46,8 @@ const archive = archiveUrls(p, commit);
 .cb-file:hover{background:rgba(127,127,255,.12)} .cb-file.active{background:rgba(0,229,255,.14)}
 .cb-file .sz{color:var(--muted);font-size:.8rem}
 .cb-head{display:flex;justify-content:space-between;gap:1rem;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:.5rem .8rem;font-family:"Fira Mono",monospace;font-size:.85rem;overflow-x:auto;white-space:nowrap}
-.cb-body{position:relative}.cb-body[hidden]{display:none}.cb-body:has(.cb-reader:not([hidden])) .codebox{display:none}.cb-body .codebox{margin:0}.cb-body .codebox pre{padding-right:13rem}
-.cb-dl-float{position:absolute;top:.45rem;right:6.4rem;z-index:3;display:inline-flex;align-items:center;gap:.35rem;background:rgba(28,28,66,.92);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:.3rem .6rem;font:inherit;font-size:.78rem;font-weight:600;line-height:1.2;cursor:pointer}
+.cb-body{position:relative}.cb-body[hidden]{display:none}.cb-body:has(.cb-reader:not([hidden])) .codebox{display:none}.cb-body .codebox{margin:0}.cb-body .codebox pre{padding-right:6rem}
+.cb-dl-float{position:absolute;top:2.4rem;right:.45rem;justify-content:center;min-width:2rem;z-index:3;display:inline-flex;align-items:center;gap:.35rem;background:rgba(28,28,66,.92);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:.3rem .6rem;font:inherit;font-size:.78rem;font-weight:600;line-height:1.2;cursor:pointer}
 .cb-dl-float:hover{color:var(--text);border-color:var(--cyan)}
 .cb-dl-float[hidden]{display:none}
 .cb-retry{margin-left:.6rem;background:none;border:1px solid var(--line);border-radius:4px;color:inherit;font:inherit;font-size:.85rem;padding:.15rem .6rem;cursor:pointer}
@@ -245,12 +245,12 @@ document.querySelectorAll('.codebrowser').forEach(function(root){
       saveBlob(new Blob([current.text],{type:'text/plain;charset=utf-8'}),name);return;}
     var cached=cacheGet(cacheKey('file',selected.path));
     if(cached){saveBlob(new Blob([cached.v],{type:'text/plain;charset=utf-8'}),name);return;}
-    dlBtn.disabled=true;dlBtn.textContent='Downloading…';
+    dlBtn.disabled=true;dlBtn.textContent='…';
     fetchRetry(rawUrl(selected.path),null,false)
     .then(function(text){cacheSet(cacheKey('file',selected.path),text);
       saveBlob(new Blob([text],{type:'text/plain;charset=utf-8'}),name);})
     .catch(function(){window.open(rawUrl(selected.path),'_blank','noopener');})
-    .then(function(){dlBtn.disabled=false;dlBtn.textContent='↓ Download file';});});
+    .then(function(){dlBtn.disabled=false;dlBtn.textContent='↓';});});
   function open(e,btn){
     root.querySelectorAll('.cb-file.active').forEach(function(x){x.classList.remove('active')});
     if(!btn)root.querySelectorAll('.cb-file').forEach(function(x){if(x.title===e.path)btn=x;});
