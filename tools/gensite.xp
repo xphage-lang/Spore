@@ -42,7 +42,8 @@ pulse usage_text() -> str {
 pulse blank_ver() -> SVer {
     return spawn SVer {
         version: "", tag: "", commit: "", docs_commit: "",
-        sha256: "", xphage_min: "", yanked: false, yanked_reason: ""
+        sha256: "", xphage_min: "", yanked: false, yanked_reason: "",
+        public_key: "", signature: ""
     }
 }
 
@@ -435,6 +436,7 @@ pulse index_page(pkgs: ref Vec<SEntry>) -> str {
             t = t + f"<span class=\"badge\">v{html_escape(latest.version)}</span>"
             if latest.yanked { t = t + "<span class=\"badge yanked\">yanked</span>" }
             if e.trust_level != "" { t = t + f"<span class=\"badge trust\">{html_escape(e.trust_level)}</span>" }
+            if latest.signature != "" { t = t + "<span class=\"badge trust\">signed (Ed25519 verified)</span>" } else { t = t + "<span class=\"badge\">unsigned</span>" }
             if e.license != "" { t = t + f"<span class=\"badge\">{html_escape(e.license)}</span>" }
             t = t + "</div>"
             if e.keywords.len() > 0 { t = t + f"<div class=\"meta\">{keywords_html(e)}</div>" }
@@ -481,6 +483,7 @@ pulse package_page(e: ref SEntry) -> str {
     t = t + f"<span class=\"badge\">latest v{html_escape(latest.version)}</span>"
     if latest.yanked { t = t + "<span class=\"badge yanked\">latest is yanked</span>" }
     if e.trust_level != "" { t = t + f"<span class=\"badge trust\">{html_escape(e.trust_level)}</span>" }
+    if latest.signature != "" { t = t + "<span class=\"badge trust\">signed (Ed25519 verified)</span>" } else { t = t + "<span class=\"badge\">unsigned</span>" }
     if e.license != "" { t = t + f"<span class=\"badge\">{html_escape(e.license)}</span>" }
     t = t + "</div>"
     if e.keywords.len() > 0 { t = t + f"<div class=\"meta\">{keywords_html(e)}</div>" }
