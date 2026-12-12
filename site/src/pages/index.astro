@@ -34,7 +34,7 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
 
 <div class="intro">
   <p>Publish a library with <code>xpm publish</code> and install it anywhere with <code>xpm add</code>. Automated checks verify every registry entry, and a maintainer approves it before it joins the registry &mdash; so what you install is exactly what was reviewed, pinned to the commit.</p>
-  <p class="dlnote"><a href="self-hosting.html">Self-hosting guide</a> &middot; <a href="signing.html">Signing releases</a> &middot; <a href="keywords.html">Browse by keyword</a> &middot; <a href="index.json">index.json</a>.</p>
+  <p class="dlnote"><a href="publisher-identity.html">Publisher identity</a> &middot; <a href="self-hosting.html">Self-hosting guide</a> &middot; <a href="signing.html">Signing releases</a> &middot; <a href="keywords.html">Browse by keyword</a> &middot; <a href="index.json">index.json</a>.</p>
   <div class="stats">
     <div><div class="num">{pkgs.length}</div><div class="lbl">Packages in the registry</div></div>
     <div><div class="num">{totalVersions}</div><div class="lbl">Published versions</div></div>
