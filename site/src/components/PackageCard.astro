@@ -1,6 +1,7 @@
 ---
 import { downloadsKey, signatureState, signatureLabel } from '../lib/packages';
-const { p, l, base } = Astro.props;
+const { p, l, base, added } = Astro.props;
+const addedLabel = added ? new Date(added).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : null;
 const repo = downloadsKey(p);
 const sig = signatureState(p, l);
 ---
@@ -9,5 +10,5 @@ const sig = signatureState(p, l);
   <span class="ver">{l.yanked ? 'yanked' : `v${l.version}`}</span>
   <span class={`verbadge sig-${sig}`} title={sig==='verified' ? 'The latest version carries an Ed25519 signature over its registry entry, verified when this site was built' : sig==='invalid' ? 'The latest version carries a signature that does not verify' : 'The latest version predates Ed25519 signing (or was published without a key); its commit pin and checksum are still enforced'}>{signatureLabel(sig)}</span>
   <p title={p.description}>{p.description}</p>
-  <span class="dl">{repo && <span><span data-dl-repo={repo}>&hellip;</span> downloads &middot; </span>}<span><span data-xpm-installs={p.name}>&hellip;</span> XPM installs</span></span>
+  {addedLabel && <span class="dl">Added {addedLabel} &middot; </span>}<span class="dl">{repo && <span><span data-dl-repo={repo}>&hellip;</span> downloads &middot; </span>}<span><span data-xpm-installs={p.name}>&hellip;</span> XPM installs</span></span>
 </article>
