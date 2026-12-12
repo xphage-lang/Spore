@@ -20,8 +20,9 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
   <h1>The package registry for XPhage</h1>
   <div class="searchbox" role="search">
     <label for="search">Search packages</label>
-    <div id="search"></div>
-    <p class="hint">Press <code>/</code> to search &middot; fuzzy, fully client-side (Pagefind), no backend</p>
+    <input id="search" type="search" placeholder="Search packages" autocomplete="off" aria-label="Search packages" />
+    <div id="search-results" hidden></div>
+    <p class="hint">Press <code>/</code> to search &middot; fuzzy, fully client-side</p>
   </div>
   <p class="lede">A sparse, git-based package index &mdash; packages may live on any git platform. Every package is pinned by commit and SHA-256 checksum, validated in CI, and installed with one command.</p>
 </section>
@@ -71,6 +72,14 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
     )}
   </div>
   <div>
+    <h2>Most searched</h2>
+    {pkgs.length === 0 ? (
+      <div class="empty"><p>Packages people look for most will appear here.</p></div>
+    ) : (
+      <div class="pkglist" data-search-sort>{pkgs.map(({p,l}) => <PackageCard p={p} l={l} base={base} />)}</div>
+    )}
+  </div>
+  <div>
     <h2>Keywords</h2>
     {keywords.length === 0 ? (
       <div class="empty"><p>Keywords declared in <code>xpm.toml</code> will be listed here, with package counts, as the registry grows.</p></div>
@@ -106,18 +115,47 @@ xpm publish</pre>
 <section class="block"><h2>How Spore works</h2><div class="cols">
   <div><h3>Layer 1 &mdash; Index</h3><p>One TOML file per package in a git repository. That is the whole database: auditable, forkable, free.</p></div>
   <div><h3>Layer 2 &mdash; Resolution</h3><p><code>xpm add</code> reads the index directly, clones the pinned commit, and verifies the SHA-256 tree checksum before anything builds.</p></div>
-  <div><h3>Layer 3 &mdash; Discovery</h3><p>This static site, generated with Astro from the index on every merge, searched with Pagefind, and served by GitHub Pages. No backend, no database, no bill.</p></div>
+  <div><h3>Layer 3 &mdash; Discovery</h3><p>This static site, generated with Astro from the index on every merge, searched in your browser, and served by GitHub Pages. No backend, no database, no bill.</p></div>
 </div></section>
-<script is:inline src={`${base}pagefind/pagefind-ui.js`}></script>
-<script is:inline>
-  window.addEventListener('DOMContentLoaded', function () {
-    if (window.PagefindUI) new PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false, translations: { placeholder: 'Search packages' } });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
-        var input = document.querySelector('.pagefind-ui__search-input');
-        if (input) { e.preventDefault(); input.focus(); }
-      }
-    });
+<script>
+  import { create, insertMultiple, search } from '@orama/orama';
+  const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+  const input = document.getElementById('search');
+  const box = document.getElementById('search-results');
+  let db = null;
+  async function ensureDb() {
+    if (db) return db;
+    const res = await fetch(base + 'search-index.json');
+    const data = await res.json();
+    db = await create({ schema: { name: 'string', description: 'string', keywords: 'string', publisher: 'string', version: 'string' } });
+    await insertMultiple(db, data.packages);
+    return db;
+  }
+  function esc(t){const d=document.createElement('div');d.textContent=t??'';return d.innerHTML}
+  let timer;
+  input?.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = input.value.trim();
+      if (!q) { box.hidden = true; box.innerHTML=''; return; }
+      const idx = await ensureDb();
+      const r = await search(idx, { term: q, tolerance: 1, limit: 8, boost: { name: 3, keywords: 2 } });
+      box.innerHTML = r.hits.length
+        ? r.hits.map(h => `<a class="sresult" data-pkg="${esc(h.document.name)}" href="${base}packages/${esc(h.document.name)}.html"><strong>${esc(h.document.name)}</strong> <span>v${esc(h.document.version)}</span><p>${esc(h.document.description)}</p></a>`).join('')
+        : '<p class="snone">No packages found.</p>';
+      box.hidden = false;
+    }, 120);
+  });
+  box?.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-pkg]');
+    if (!a) return;
+    try {
+      fetch('https://xphage.pages.dev/v1/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ package: a.dataset.pkg }), keepalive: true }).catch(() => {});
+    } catch {}
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); input?.focus(); }
+    if (e.key === 'Escape') { box.hidden = true; }
   });
 </script>
 </Base>
