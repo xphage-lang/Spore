@@ -29,7 +29,9 @@ Exit codes: 0 = all entries valid, 1 = validation errors,
 2 = an index/packages directory could not be found or read.
 """
 
+import json
 import os
+import unicodedata
 import shutil
 import subprocess
 import sys
@@ -899,6 +901,70 @@ def check_entry(filename, text):
     return errors
 
 
+
+# ------------------------------------------------------------------
+# Namespace protection, key revocation (security hardening)
+# ------------------------------------------------------------------
+WARNINGS = []
+RESERVED_NAMES = {"xphage","xpm","spore","xforge","std","stdlib","core","official","admin","security","registry","aeoncorex"}
+_CONFUSABLE = {"0":"o","1":"l","3":"e","5":"s","7":"t","@":"a","$":"s"}
+def name_skeleton(name):
+    n = unicodedata.normalize("NFKC", name).lower()
+    n = "".join(_CONFUSABLE.get(c,c) for c in n if c not in "-_")
+    return n.replace("rn","m").replace("vv","w")
+def damerau(a,b):
+    la,lb=len(a),len(b); d=[[0]*(lb+1) for _ in range(la+1)]
+    for i in range(la+1): d[i][0]=i
+    for j in range(lb+1): d[0][j]=j
+    for i in range(1,la+1):
+        for j in range(1,lb+1):
+            cost=0 if a[i-1]==b[j-1] else 1
+            d[i][j]=min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+cost)
+            if i>1 and j>1 and a[i-1]==b[j-2] and a[i-2]==b[j-1]:
+                d[i][j]=min(d[i][j],d[i-2][j-2]+1)
+    return d[la][lb]
+def cross_package_checks(entries):
+    """entries: {name: text}. Returns errors; appends WARNINGS.
+    Similarity alone never rejects; identical confusable skeleton
+    or reserved name does."""
+    errors=[]; names=sorted(entries)
+    for n in names:
+        if any(unicodedata.category(c).startswith("C") for c in n):
+            errors.append("%s: invisible/control Unicode in package name" % n)
+        if n in RESERVED_NAMES and 'trust_level = "official"' not in entries[n]:
+            errors.append("%s: reserved package name (maintainer approval and official trust required)" % n)
+    for i,a in enumerate(names):
+        for b in names[i+1:]:
+            if name_skeleton(a)==name_skeleton(b):
+                errors.append("confusable package names '%s' and '%s' (same lookalike skeleton)" % (a,b)); continue
+            dist=damerau(a,b)
+            if (max(len(a),len(b))>=4 and dist<=1) or (max(len(a),len(b))>=8 and dist<=2):
+                WARNINGS.append("possible typosquat: '%s' is edit-distance %d from '%s'; extra maintainer review required" % (b,dist,a))
+    return errors
+def load_revocations(pkgdir):
+    for cand in (os.path.join(os.path.dirname(os.path.abspath(pkgdir)),"security","revocations.json"),
+                 os.path.join(os.path.abspath(pkgdir),"..","security","revocations.json")):
+        try:
+            with open(cand,encoding="utf-8") as fh: data=json.load(fh)
+            return {r["public_key"]:r for r in data.get("revocations",[]) if r.get("public_key")}
+        except (OSError,ValueError,KeyError,TypeError):
+            continue
+    return {}
+def revocation_errors(entries, revoked):
+    import re; errors=[]
+    for name,text in entries.items():
+        for block in re.split(r"\[\[versions\]\]",text)[1:]:
+            ver=re.search(r'version\s*=\s*"([^"]+)"',block)
+            key=re.search(r'public_key\s*=\s*"([^"]+)"',block)
+            yanked=bool(re.search(r'yanked\s*=\s*true',block))
+            if key and key.group(1) in revoked and not yanked:
+                r=revoked[key.group(1)]
+                errors.append("%s %s: signing key revoked (%s, %s); yank this version and re-release with a rotated key" % (name, ver.group(1) if ver else "?", r.get("revoked_at",""), r.get("reason","")))
+        keys=set(re.findall(r'public_key\s*=\s*"([^"]+)"',text))
+        if len(keys)>1:
+            WARNINGS.append("%s: multiple signing keys across versions; verify key rotation was authorised" % name)
+    return errors
+
 # ------------------------------------------------------------------
 # Driver
 # ------------------------------------------------------------------
@@ -909,6 +975,7 @@ def validate_packages_dir(pkgdir, display_prefix):
     Returns (checked_count, error_count)."""
     checked = 0
     nerrors = 0
+    entries = {}
     try:
         names = sorted(os.listdir(pkgdir))
     except OSError as e:
@@ -938,6 +1005,7 @@ def validate_packages_dir(pkgdir, display_prefix):
             print("%s: error: cannot read: %s" % (disp, e), file=sys.stderr)
             nerrors += 1
             continue
+        entries[name[:-5]] = text
         errs = check_entry(name, text)
         if errs:
             for e in errs:
@@ -945,6 +1013,10 @@ def validate_packages_dir(pkgdir, display_prefix):
             nerrors += len(errs)
         else:
             print("%s: ok" % disp)
+    for e in cross_package_checks(entries) + revocation_errors(entries, load_revocations(pkgdir)):
+        print("security: error: %s" % e, file=sys.stderr); nerrors += 1
+    for w in WARNINGS:
+        print("security: warning: %s" % w, file=sys.stderr)
     return (checked, nerrors)
 
 
