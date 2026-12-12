@@ -16,6 +16,12 @@ time means nothing gets published.
 
 ### Added
 
+- Per-version source archive download (.zip / .tar.gz of the
+  pinned commit, served by the publisher's git host) on the
+  package page, Code tab, and Versions list.
+
+### Added
+
 - Markdown files in the Code tab open in a rendered reader
   (tables, task lists, highlighted code blocks, relative
   links and images resolved at the pinned commit), with a
