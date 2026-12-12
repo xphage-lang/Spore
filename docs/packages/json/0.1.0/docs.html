@@ -306,7 +306,27 @@ pulse jsonext_count_nodes(v: ref Json) -&gt; int</pre> </section><p class="muted
         try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
     return cache[key];
   }
+  // Real-time XPM installs (anonymous opt-out ping after a verified
+  // `xpm add` download), shown separately from git-host release-asset
+  // downloads above. One aggregate fetch serves the homepage total,
+  // package sidebars and cards; any failure leaves an em dash.
+  var XPM_STATS_URL='https://xphage.pages.dev/v1/stats';
+  function xpmInstalls(){
+    var ck='spore-xpm-installs';
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<60000)return Promise.resolve(c.d)}catch(e){}
+    return fetch(XPM_STATS_URL,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(d){if(typeof d.total!=='number'||!d.packages||typeof d.packages!=='object')return null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:d}))}catch(e){} return d});
+  }
   document.addEventListener('DOMContentLoaded',function(){
+    var xpmEls=document.querySelectorAll('[data-xpm-installs],[data-xpm-total]');
+    if(xpmEls.length)xpmInstalls().then(function(d){
+      xpmEls.forEach(function(el){
+        var n=!d?null:(el.hasAttribute('data-xpm-total')?d.total:(typeof d.packages[el.getAttribute('data-xpm-installs')]==='number'?d.packages[el.getAttribute('data-xpm-installs')]:0));
+        el.textContent=(n==null?'—':fmt(n));
+      });
+    }).catch(function(){xpmEls.forEach(function(el){el.textContent='—'})});
     var els=document.querySelectorAll('[data-dl-repo]'),repos={};
     els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
     var totals=document.querySelectorAll('[data-dl-total]');
