@@ -26,8 +26,11 @@ const archive = archiveUrls(p, commit);
     </div>
     <div class="cb-view">
       <div class="cb-head"><span class="cb-name muted">Select a file</span><span class="cb-size muted"></span><button class="cb-toggle" type="button" hidden>Raw</button></div>
+      <div class="cb-body" hidden>
+      <button class="cb-dl-float" type="button" hidden aria-label="Download this file">↓ Download file</button>
       <pre class="cb-code"><code></code></pre>
       <article class="cb-reader md" hidden></article>
+      </div>
     </div>
   </div>
   <noscript><p class="muted">Browsing source here needs JavaScript; the same tree is in the
@@ -43,6 +46,11 @@ const archive = archiveUrls(p, commit);
 .cb-file:hover{background:rgba(127,127,255,.12)} .cb-file.active{background:rgba(0,229,255,.14)}
 .cb-file .sz{color:var(--muted);font-size:.8rem}
 .cb-head{display:flex;justify-content:space-between;gap:1rem;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:.5rem .8rem;font-family:"Fira Mono",monospace;font-size:.85rem;overflow-x:auto;white-space:nowrap}
+.cb-body{position:relative}.cb-body[hidden]{display:none}.cb-body:has(.cb-reader:not([hidden])) .codebox{display:none}.cb-body .codebox{margin:0}.cb-body .codebox pre{padding-right:13rem}
+.cb-dl-float{position:absolute;top:.45rem;right:6.4rem;z-index:3;display:inline-flex;align-items:center;gap:.35rem;background:rgba(28,28,66,.92);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:.3rem .6rem;font:inherit;font-size:.78rem;font-weight:600;line-height:1.2;cursor:pointer}
+.cb-dl-float:hover{color:var(--text);border-color:var(--cyan)}
+.cb-dl-float[hidden]{display:none}
+.cb-retry{margin-left:.6rem;background:none;border:1px solid var(--line);border-radius:4px;color:inherit;font:inherit;font-size:.85rem;padding:.15rem .6rem;cursor:pointer}
 .cb-code{margin:0!important;border-radius:0 0 6px 6px!important;max-height:75vh;overflow:auto}
 .cb-code .ln{display:inline-block;width:3.2em;text-align:right;margin-right:1em;color:var(--muted);user-select:none}
 .cb-code .hl{background:rgba(0,229,255,.12);display:block}
@@ -65,11 +73,15 @@ document.querySelectorAll('.codebrowser').forEach(function(root){
   var filesEl=root.querySelector('.cb-files'), search=root.querySelector('.cb-search'),
       nameEl=root.querySelector('.cb-name'), sizeEl=root.querySelector('.cb-size'),
       codePre=root.querySelector('.cb-code'), codeEl=root.querySelector('.cb-code code'),
-      readerEl=root.querySelector('.cb-reader'), toggleBtn=root.querySelector('.cb-toggle');
+      readerEl=root.querySelector('.cb-reader'), toggleBtn=root.querySelector('.cb-toggle'),
+      dlBtn=root.querySelector('.cb-dl-float'), bodyEl=root.querySelector('.cb-body');
   var current=null, openSeq=0, mdLib=null;
-  function fail(msg){filesEl.innerHTML='';var p=document.createElement('p');p.className='muted';
+  function fail(msg,retry){filesEl.innerHTML='';var p=document.createElement('p');p.className='muted';
     p.textContent=msg+' ';var a=document.createElement('a');a.href=repo;a.textContent='Open the repository';
-    p.appendChild(a);p.appendChild(document.createTextNode(' at commit '+commit.slice(0,10)+'.'));filesEl.appendChild(p);}
+    p.appendChild(a);p.appendChild(document.createTextNode(' at commit '+commit.slice(0,10)+'.'));
+    if(retry){var b=document.createElement('button');b.type='button';b.className='cb-retry';
+      b.textContent='Retry';b.onclick=retry;p.appendChild(b);}
+    filesEl.appendChild(p);}
   if(platform==='generic'||!host||!path){fail('In-site source browsing is not available for this git host yet.');return;}
   function fmt(n){if(n==null)return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(2)+' KiB';return (n/1048576).toFixed(2)+' MiB';}
   function treeUrl(){
@@ -80,6 +92,46 @@ document.querySelectorAll('.codebrowser').forEach(function(root){
     if(platform==='github')return 'https://raw.githubusercontent.com/'+path+'/'+commit+'/'+f.split('/').map(encodeURIComponent).join('/');
     if(platform==='gitlab')return 'https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+commit;
     return 'https://'+host+'/'+path+'/raw/commit/'+commit+'/'+f.split('/').map(encodeURIComponent).join('/');}
+  // Pinned commits are immutable, so tree/file responses are cached
+  // in the browser: repeat visits skip the host API entirely (no
+  // rate-limit failures), stale copies render instantly and refresh
+  // in the background.
+  var CACHE_TTL=7*24*3600*1000, CACHE_PREFIX='spore-code-v1:';
+  function cacheKey(kind,id){return CACHE_PREFIX+platform+'/'+host+'/'+path+'@'+commit+'/'+kind+'/'+id;}
+  function cacheGet(key){
+    try{var c=JSON.parse(localStorage.getItem(key)||'null');
+      if(c&&typeof c.t==='number'&&'v' in c)return c;}catch(e){}
+    return null;}
+  function cacheSet(key,v){
+    try{var str=JSON.stringify({t:Date.now(),v:v});
+      if(str.length>1500000)return;
+      localStorage.setItem(key,str);}
+    catch(e){ // quota: drop our oldest entries, then retry once
+      try{var keys=[];
+        for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+          if(k&&k.indexOf(CACHE_PREFIX)===0)keys.push(k);}
+        keys.sort(function(a,b){var ca=cacheGet(a),cb=cacheGet(b);
+          return (ca?ca.t:0)-(cb?cb.t:0);});
+        keys.slice(0,Math.ceil(keys.length/2)).forEach(function(k){localStorage.removeItem(k);});
+        localStorage.setItem(key,JSON.stringify({t:Date.now(),v:v}));}catch(e2){}}}
+  function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+  function fetchRetry(url,opts,asJson){
+    var attempt=0;
+    function go(){
+      return fetch(url,opts).then(function(r){
+        if(r.ok)return asJson?r.json():r.text();
+        var retryable=(r.status===403||r.status===429||r.status>=500);
+        if(!retryable||attempt>=3)throw new Error(r.status);
+        var wait=Math.min(8000,600*Math.pow(2,attempt))+Math.random()*300;
+        var ra=parseFloat(r.headers.get('Retry-After')||'');
+        if(!isNaN(ra))wait=Math.min(8000,Math.max(wait,ra*1000));
+        attempt++;return sleep(wait).then(go);})
+      .catch(function(e){
+        if(e&&/^\d+$/.test(e.message))throw e;
+        if(attempt>=3)throw e;
+        var wait=Math.min(8000,600*Math.pow(2,attempt))+Math.random()*300;
+        attempt++;return sleep(wait).then(go);});}
+    return go();}
   var entries=[];
   function render(filter){
     filesEl.innerHTML='';var lastDir=null,shown=0;
@@ -87,7 +139,7 @@ document.querySelectorAll('.codebrowser').forEach(function(root){
       if(filter&&e.path.toLowerCase().indexOf(filter)<0)return;
       var dir=e.path.indexOf('/')>=0?e.path.slice(0,e.path.lastIndexOf('/')):'';
       if(dir!==lastDir){lastDir=dir;if(dir){var d=document.createElement('div');d.className='cb-dir';d.textContent=dir+'/';filesEl.appendChild(d);}}
-      var b=document.createElement('button');b.className='cb-file';b.type='button';
+      var b=document.createElement('button');b.className='cb-file'+(typeof selected!=='undefined'&&selected&&selected.path===e.path?' active':'');b.type='button';
       var s=document.createElement('span');s.textContent=e.path.split('/').pop();
       var z=document.createElement('span');z.className='sz';z.textContent=fmt(e.size);
       b.appendChild(s);b.appendChild(z);b.title=e.path;
@@ -181,38 +233,73 @@ document.querySelectorAll('.codebrowser').forEach(function(root){
     .catch(function(){if(seq===openSeq)showRaw();});}
   toggleBtn.addEventListener('click',function(){
     if(readerEl.hidden)showReader();else showRaw();});
+  var selected=null;
+  function saveBlob(blob,name){
+    var u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u);},4000);}
+  dlBtn.addEventListener('click',function(){
+    if(!selected)return;
+    var name=selected.path.split('/').pop();
+    if(current&&current.entry===selected){
+      saveBlob(new Blob([current.text],{type:'text/plain;charset=utf-8'}),name);return;}
+    var cached=cacheGet(cacheKey('file',selected.path));
+    if(cached){saveBlob(new Blob([cached.v],{type:'text/plain;charset=utf-8'}),name);return;}
+    dlBtn.disabled=true;dlBtn.textContent='Downloading…';
+    fetchRetry(rawUrl(selected.path),null,false)
+    .then(function(text){cacheSet(cacheKey('file',selected.path),text);
+      saveBlob(new Blob([text],{type:'text/plain;charset=utf-8'}),name);})
+    .catch(function(){window.open(rawUrl(selected.path),'_blank','noopener');})
+    .then(function(){dlBtn.disabled=false;dlBtn.textContent='↓ Download file';});});
   function open(e,btn){
     root.querySelectorAll('.cb-file.active').forEach(function(x){x.classList.remove('active')});
     if(!btn)root.querySelectorAll('.cb-file').forEach(function(x){if(x.title===e.path)btn=x;});
     if(btn)btn.classList.add('active');
-    var seq=++openSeq;current=null;
+    var seq=++openSeq;current=null;selected=e;dlBtn.hidden=false;bodyEl.hidden=false;
     nameEl.textContent=e.path;sizeEl.textContent=fmt(e.size);
     readerEl.hidden=true;codePre.hidden=false;toggleBtn.hidden=true;
     codeEl.textContent='Loading…';
     history.replaceState(null,'','#file='+encodeURIComponent(e.path));
-    fetch(rawUrl(e.path)).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
-    .then(function(text){
+    function show(text){
       if(seq!==openSeq)return;
-      if(text.indexOf('\0')>=0){codeEl.textContent='Binary file — not displayed.';return;}
+      if(text.indexOf('\0')>=0){codeEl.textContent='Binary file — use Download file to save it.';return;}
       var ext=(e.path.split('.').pop()||'').toLowerCase();
       current={entry:e,text:text,ext:ext};
       if(isMd(ext)){toggleBtn.hidden=false;showReader();}
-      else showRaw();})
-    .catch(function(){if(seq===openSeq)codeEl.textContent='Could not load this file from the publisher host.';});}
+      else showRaw();}
+    var ck=cacheKey('file',e.path),cached=cacheGet(ck);
+    if(cached)show(cached.v);
+    if(!cached||Date.now()-cached.t>CACHE_TTL){
+      fetchRetry(rawUrl(e.path),null,false)
+      .then(function(text){cacheSet(ck,text);
+        if(!cached||text!==cached.v)show(text);})
+      .catch(function(){if(seq===openSeq&&!cached){
+        codeEl.textContent='Could not load this file from the publisher host. ';
+        var b=document.createElement('button');b.type='button';b.className='cb-retry';
+        b.textContent='Retry';b.onclick=function(){open(e,null);};
+        codeEl.appendChild(b);}});}}
   search.addEventListener('input',function(){render(search.value.trim().toLowerCase());});
-  fetch(treeUrl(),{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
-  .then(function(data){
+  function loadTree(){
+  var tk=cacheKey('tree',''),tcached=cacheGet(tk);
+  function apply(data,fromCache){
+    if(fromCache&&entries.length)return;
     var list=platform==='gitlab'?data:(data.tree||[]);
     entries=list.filter(function(e){return (e.type==='blob'||e.type==='file')&&e.path;})
       .map(function(e){return{path:e.path,size:e.size};})
       .sort(function(a,b){return a.path.localeCompare(b.path);});
-    if(!entries.length){fail('No files were returned for this commit.');return;}
-    render('');
+    if(!entries.length){if(!fromCache)fail('No files were returned for this commit.',loadTree);return;}
+    render(search.value.trim().toLowerCase());
+    if(selected)return;
     var want=decodeURIComponent((location.hash.match(/file=([^&]+)/)||[])[1]||'');
     var first=entries.filter(function(e){return e.path===want;})[0]||
       entries.filter(function(e){return /^(src\/)?(lib|main)\.(xh|xp|xp0)$/.test(e.path);})[0]||entries[0];
-    open(first,null);})
-  .catch(function(){fail('The file tree could not be loaded from the publisher host (it may be private or rate-limited).');});
+    open(first,null);}
+  if(tcached)apply(tcached.v,true);
+  if(!tcached||Date.now()-tcached.t>CACHE_TTL){
+    fetchRetry(treeUrl(),{headers:{Accept:'application/json'}},true)
+    .then(function(data){cacheSet(tk,data);apply(data,false);})
+    .catch(function(){if(!tcached)fail('The file tree could not be loaded from the publisher host (it may be private or rate-limited).',loadTree);});}}
+  loadTree();
 });
 })();
 </script>
