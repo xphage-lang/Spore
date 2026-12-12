@@ -70,8 +70,8 @@ h3{font-size:.98rem;font-weight:600;margin:0 0 .3rem}
 .meta{display:flex;gap:.35rem 1rem;flex-wrap:wrap;align-items:center;font-family:"Fira Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;color:var(--faint)}
 .meta .yanked,td .yanked{color:var(--danger)}
 .kw{display:flex;flex-direction:column;gap:.55rem}
-.kw a{display:flex;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.7rem .9rem;color:var(--text);font-size:.92rem}
-.kw a span{color:var(--faint);font-size:.82rem}.kw a:hover{text-decoration:none;border-color:#3D3D73}
+.kw a{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.7rem .9rem;color:var(--text);font-size:.92rem}
+.kw a span{color:var(--faint);font-size:.82rem;white-space:nowrap;text-align:right}.kw a:hover{text-decoration:none;border-color:#3D3D73}
 .empty{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem}
 .empty p{color:var(--muted);margin:.3rem 0;font-size:.92rem}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.75rem}
@@ -151,7 +151,7 @@ tr:last-child td{border-bottom:0}th{color:var(--muted);font-weight:600;font-size
 .verrow{padding:.95rem .2rem;border-bottom:1px solid var(--line)}
 .vermain{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .vernum{font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
-.verbadge{background:var(--panel2);border:1px solid var(--line);color:var(--cyan);border-radius:999px;padding:.05rem .6rem;font-size:.75rem;font-weight:600}
+.verbadge{justify-self:start;width:fit-content;max-width:100%;white-space:nowrap;background:var(--panel2);border:1px solid var(--line);color:var(--cyan);border-radius:999px;padding:.05rem .6rem;font-size:.75rem;font-weight:600}
 .verbadge.yanked{color:var(--danger)}
 .verbadge.sig-verified{color:var(--cyan)}
 .verbadge.sig-invalid{color:var(--danger);border-color:var(--danger)}
@@ -172,7 +172,6 @@ footer.bandfoot::before{content:"";display:block;height:2px;background:linear-gr
 .footbase{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-top:1px solid var(--line);padding:1.1rem 1.25rem 1.4rem;color:var(--faint);font-size:.82rem}
 .footbase .mono{font-family:"Fira Mono",ui-monospace,monospace;font-size:.78rem}
 .footbase a{color:var(--muted)}
-   keep text clear of it and colour it for the white input background. */
 @media(max-width:860px){.lists,.steps,.cols{grid-template-columns:minmax(0,1fr)}.pkggrid{grid-template-columns:minmax(0,1fr)}.foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{margin-top:0}}
 @media(max-width:640px){
  .wrap{padding:0 1rem}.brand small{display:none}.brand{font-size:1.05rem;flex:0 0 auto}.brand img{width:1.55rem;height:1.55rem}
