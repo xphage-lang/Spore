@@ -20,6 +20,9 @@ time means nothing gets published.
   the date each package first entered the registry (shown on
   the card), and "Most downloaded" is ordered by XPM installs
   and refreshes every minute without a page reload.
+- Package pages show the publishing date of the version being
+  viewed, and the versions list shows every version's
+  publishing date.
 
 ### Fixed
 
