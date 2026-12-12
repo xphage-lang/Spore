@@ -1,0 +1,17 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PackageHeader from '../../../components/PackageHeader.astro';
+import PackageSidebar from '../../../components/PackageSidebar.astro';
+import CodeBrowser from '../../../components/CodeBrowser.astro';
+import { loadPackages, latest } from '../../../lib/packages';
+export function getStaticPaths() {
+  return loadPackages().map(p => ({ params: { name: p.name }, props: { p } }));
+}
+const { p } = Astro.props;
+const l = latest(p);
+---
+<Base title={`${p.name} code — Spore`} description={`Browse the ${p.name} ${l.version} source at its pinned release commit.`}>
+<PackageHeader p={p} tab="code" />
+<div class="pkggrid"><div class="pkgmain"><CodeBrowser p={p} version={l} /></div>
+<PackageSidebar p={p} /></div>
+</Base>
