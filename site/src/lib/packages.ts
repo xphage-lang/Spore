@@ -64,6 +64,25 @@ export function blobUrl(p:Pkg,commit:string,file:string):string|null{
   if(i.platform==='gitea') return `${i.web}/src/commit/${commit}/${file}`;
   return null;
 }
+// Source archive of one version at its pinned commit, served
+// by the publisher's git host (Spore stores no copy). Null for
+// unknown hosts: callers link to the repository instead of
+// fabricating a download URL that may not exist.
+export function archiveUrls(p:Pkg,commit:string):{zip:string;tar:string}|null{
+  const i=parseRepo(p.repository); if(!i?.web||!commit) return null;
+  if(i.platform==='github') return {
+    zip:`https://codeload.github.com/${i.path}/zip/${commit}`,
+    tar:`https://codeload.github.com/${i.path}/tar.gz/${commit}`};
+  if(i.platform==='gitlab'){
+    const name=i.path.split('/').pop();
+    return {
+      zip:`${i.web}/-/archive/${commit}/${name}-${commit}.zip`,
+      tar:`${i.web}/-/archive/${commit}/${name}-${commit}.tar.gz`};}
+  if(i.platform==='gitea') return {
+    zip:`${i.web}/archive/${commit}.zip`,
+    tar:`${i.web}/archive/${commit}.tar.gz`};
+  return null;
+}
 export function downloadsKey(p:Pkg):string|null{
   // A declared stats endpoint wins: it is the publisher's own
   // count for hosts whose API the site cannot read (guide:
