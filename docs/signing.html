@@ -93,9 +93,10 @@ of publish pull requests. A first release signed with a brand
 new key, or a key change, deserves the same scrutiny as a new
 publisher.</p>
 <h2>Migration: existing unsigned packages</h2>
-<p>Entries published before signing existed — including the seven
-official packages (<code>cli</code>, <code>test</code>, <code>log</code>, <code>json</code>, <code>http</code>,
-<code>toml</code>, <code>rand</code>) at their current versions — are unsigned.
+<p>Entries published before signing existed are unsigned. The
+seven official packages (<code>cli</code>, <code>test</code>, <code>log</code>, <code>json</code>, <code>http</code>,
+<code>toml</code>, <code>rand</code>) signed their 0.1.1 releases with Ed25519; only
+their pre-signing 0.1.0 versions remain unsigned.
 Nobody can sign those versions after the fact: only the
 publisher's key can produce a valid signature, and registry
 versions are immutable, so back-dating a signature into an old
