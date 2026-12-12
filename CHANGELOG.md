@@ -16,6 +16,10 @@ time means nothing gets published.
 
 ### Fixed
 
+- Documentation tables no longer overflow the viewport on
+  mobile: the wide-table minimum width now applies only
+  inside scrollable table wrappers, and Markdown tables
+  scroll/wrap within the page width.
 - The Versions tab no longer jumps to the latest release:
   from an old version's overview/docs it opens that version's
   own versions page (header and tabs stay on the version being
