@@ -456,6 +456,60 @@ def valid_pkg_name(name):
     return all(is_name_char(c) for c in name)
 
 
+def valid_publisher_username(name):
+    # Publisher identity is a profile or organisation USERNAME
+    # only (the git-host account name, e.g. "cybernahid-dev" or
+    # "AeonCoreX-Lab"), never a personal or organisation display
+    # name. Display names contain spaces and are rejected.
+    if not name or len(name) > 64:
+        return False
+    def alnum(c):
+        return ("a" <= c <= "z") or ("A" <= c <= "Z") or ("0" <= c <= "9")
+    if not alnum(name[0]) or not alnum(name[-1]):
+        return False
+    prev_sep = False
+    for c in name:
+        if alnum(c):
+            prev_sep = False
+        elif c in "-_.":
+            if prev_sep:
+                return False
+            prev_sep = True
+        else:
+            return False
+    return True
+
+
+def repo_owner(repo):
+    # The owner (profile/organisation username) named by a
+    # declared repository URL: first path segment of a
+    # host-based URL. "" for file:// and local paths.
+    u = repo.strip()
+    if not u or u.startswith("/"):
+        return ""
+    sep = u.find("://")
+    if sep > 0:
+        if u[:sep] == "file":
+            return ""
+        rest = u[sep + 3:]
+        slash = rest.find("/")
+        if slash < 0:
+            return ""
+        path = rest[slash + 1:]
+    else:
+        at = u.find("@")
+        colon = u.find(":")
+        if at > 0 and colon > at:
+            path = u[colon + 1:]
+        else:
+            return ""
+    path = path.lstrip("/")
+    parts = path.split("/")
+    if len(parts) < 2:
+        return ""
+    return parts[0]
+
+
 def ver_ident_ok(s):
     if not s:
         return False
@@ -704,7 +758,15 @@ def check_entry(filename, text):
             _err(errors, pkg.key_line("repository"),
                  "[package] repository '%s' is not a well-formed repository URL" % repo)
         req_str(errors, pkg, "[package]", "license")
-        opt_str(errors, pkg, "[package]", "publisher")
+        publisher = req_str(errors, pkg, "[package]", "publisher")
+        owner = repo_owner(repo)
+        if publisher and owner and owner.lower() != publisher.lower():
+            _err(errors, pkg.key_line("publisher"),
+                 "[package] publisher '%s' does not match the repository owner '%s' in repository '%s' (publisher must be the profile or organisation username that owns the declared repository)"
+                 % (publisher, owner, repo))
+        if publisher and not valid_publisher_username(publisher):
+            _err(errors, pkg.key_line("publisher"),
+                 "[package] publisher '%s' must be your profile or organisation username (letters, digits, '-', '_' or '.'; no spaces), not a personal or organisation display name" % publisher)
         pub_key = opt_str(errors, pkg, "[package]", "pub_key")
         pkg_pub_key = pub_key
         if pub_key and not ed25519_hex(pub_key, 64):
