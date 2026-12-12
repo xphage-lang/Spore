@@ -6,7 +6,8 @@ merging is not: a maintainer approves every submission manually
 before it enters the registry.
 
 Before you publish, read the
-[documentation writing guide](guides/writing-package-docs.md):
+[documentation writing guide](guides/writing-package-docs.md) and the
+[publisher identity guide](guides/publisher-identity.md):
 your README and declared docs pages are fetched from your
 repository at the pinned commit and rendered on the Spore
 website, so their structure is your package page. Self-hosted
@@ -18,6 +19,13 @@ publishers should also read the
 - Your package lives in its own git repository (any host).
 - `xpm.toml` has `[package]` name, description, license and
   repository set.
+- `xpm.toml` sets `[package].publisher` to your **profile or
+  organisation username** on your git host (for example
+  `publisher = "cybernahid-dev"` or `"AeonCoreX-Lab"`). This is
+  required and strict: a personal or organisation display name
+  is rejected by `xpm publish` and by the registry validator,
+  as is a username that does not own the declared repository
+  URL.
 - Everything is committed and the working tree is clean — the
   registry pins the exact commit, so the published tree must be
   the committed tree.
