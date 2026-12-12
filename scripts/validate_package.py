@@ -30,7 +30,10 @@ Exit codes: 0 = all entries valid, 1 = validation errors,
 """
 
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 
 # ------------------------------------------------------------------
 # Strict TOML subset parser (mirrors tools/spore_toml.xh)
@@ -560,6 +563,92 @@ def check_no_unknown(errors, inst, label, allowed):
             _err(errors, ln, "%s: unknown field '%s' (not in the registry entry schema, specification section 12)" % (label, k))
 
 
+# ------------------------------------------------------------------
+# Ed25519 registry signatures (spec section 9)
+#
+# A version may carry public_key + signature ("ed25519:<hex>"),
+# signing the canonical payload below. When present the pair is
+# format-checked AND cryptographically verified -- a signature
+# that does not verify is a validation error. Unsigned versions
+# remain valid (migration for entries published before signing).
+# The legacy package-level pub_key is accepted as the
+# verification key when a version has a signature but no
+# per-version public_key. This mirrors tools/spore_index.xh
+# exactly, including error wording.
+
+def entry_payload(name, version, repository, commit, sha256):
+    """Canonical signed bytes (payload version 1), byte-identical
+    in XPM, the XPhage validator, this mirror and the site."""
+    return ("spore-entry-v1\n"
+            "name=%s\nversion=%s\nrepository=%s\n"
+            "commit=%s\nsha256=%s\n"
+            % (name, version, repository, commit, sha256)).encode("utf-8")
+
+
+def ed25519_hex(value, n):
+    """'ed25519:<n lowercase hex>' -> hex string, or '' if malformed."""
+    if not value.startswith("ed25519:"):
+        return ""
+    hexpart = value[len("ed25519:"):]
+    if len(hexpart) != n:
+        return ""
+    if any(c not in "0123456789abcdef" for c in hexpart):
+        return ""
+    return hexpart
+
+
+def ed25519_verify(payload, sig_hex, key_hex):
+    """True/False for a well-formed signature/key, or None when no
+    Ed25519 implementation is available on this machine.
+
+    Uses the `cryptography` package when installed, else the
+    openssl CLI (present on the GitHub ubuntu runners this gate
+    runs on, and on most developer machines). Never hand-rolled.
+    Returning None lets the caller fail loud instead of silently
+    accepting an unverified signed entry."""
+    sig = bytes.fromhex(sig_hex)
+    key = bytes.fromhex(key_hex)
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+            Ed25519PublicKey)
+        from cryptography.exceptions import InvalidSignature
+    except ImportError:
+        pass
+    else:
+        try:
+            Ed25519PublicKey.from_public_bytes(key).verify(sig, payload)
+            return True
+        except InvalidSignature:
+            return False
+    openssl = shutil.which("openssl")
+    if not openssl:
+        return None
+    # SubjectPublicKeyInfo DER prefix for Ed25519 (RFC 8410):
+    # SEQUENCE { SEQUENCE { OID 1.3.101.112 }, BIT STRING key }.
+    spki = bytes.fromhex("302a300506032b6570032100") + key
+    tmp = tempfile.mkdtemp(prefix="spore-verify-")
+    try:
+        key_path = os.path.join(tmp, "key.der")
+        sig_path = os.path.join(tmp, "sig.bin")
+        msg_path = os.path.join(tmp, "msg.bin")
+        with open(key_path, "wb") as fh:
+            fh.write(spki)
+        with open(sig_path, "wb") as fh:
+            fh.write(sig)
+        with open(msg_path, "wb") as fh:
+            fh.write(payload)
+        proc = subprocess.run(
+            [openssl, "pkeyutl", "-verify", "-pubin",
+             "-inkey", key_path, "-keyform", "DER",
+             "-rawin", "-in", msg_path, "-sigfile", sig_path],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return proc.returncode == 0
+    except OSError:
+        return None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def check_entry(filename, text):
     """Returns a list of error strings (empty when valid)."""
     errors = []
@@ -595,26 +684,33 @@ def check_entry(filename, text):
     if not ver_insts:
         errors.append("no [[versions]] entries (a package must publish at least one version)")
 
+    pkg_name = ""
+    pkg_repo = ""
+    pkg_pub_key = ""
     if pkg_insts:
         pkg = pkg_insts[0]
         check_no_unknown(errors, pkg, "[package]",
                          {"name", "description", "repository", "publisher", "pub_key",
                           "license", "keywords", "homepage", "trust_level", "stats_url"})
         name = req_str(errors, pkg, "[package]", "name")
+        pkg_name = name
         if name and name != stem:
             _err(errors, pkg.key_line("name"),
                  "[package] name '%s' does not match the file name '%s'" % (name, filename))
         req_str(errors, pkg, "[package]", "description")
         repo = req_str(errors, pkg, "[package]", "repository")
+        pkg_repo = repo
         if repo and not url_ok(repo):
             _err(errors, pkg.key_line("repository"),
                  "[package] repository '%s' is not a well-formed repository URL" % repo)
         req_str(errors, pkg, "[package]", "license")
         opt_str(errors, pkg, "[package]", "publisher")
         pub_key = opt_str(errors, pkg, "[package]", "pub_key")
-        if pub_key and not pub_key.startswith("ed25519:"):
+        pkg_pub_key = pub_key
+        if pub_key and not ed25519_hex(pub_key, 64):
             _err(errors, pkg.key_line("pub_key"),
-                 "[package] pub_key must be an Ed25519 key ('ed25519:...')")
+                 "[package] pub_key must be an Ed25519 public key "
+                 "('ed25519:' followed by 64 lowercase hex characters)")
         homepage = opt_str(errors, pkg, "[package]", "homepage")
         if homepage and not url_ok(homepage):
             _err(errors, pkg.key_line("homepage"),
@@ -663,7 +759,8 @@ def check_entry(filename, text):
                              "[docs] each page needs a non-empty string 'title' and 'file' (and an integer 'order' when present)")
 
     vallowed = {"version", "tag", "commit", "docs_commit", "sha256",
-                "xphage_min", "yanked", "yanked_reason", "signature"}
+                "xphage_min", "yanked", "yanked_reason",
+                "public_key", "signature"}
     seen_norm = set()
     for n, vinst in enumerate(ver_insts, 1):
         label = "[[versions]] #%d" % n
@@ -707,10 +804,36 @@ def check_entry(filename, text):
         if yanked and reason.strip() == "":
             _err(errors, vinst.key_line("yanked"),
                  "%s: version '%s' is yanked but gives no yanked_reason (specification section 9)" % (label, ver))
+        pubk = opt_str(errors, vinst, label, "public_key")
         sig = opt_str(errors, vinst, label, "signature")
-        if sig and not sig.startswith("ed25519:"):
+        key = pubk or pkg_pub_key
+        if pubk and not ed25519_hex(pubk, 64):
+            _err(errors, vinst.key_line("public_key"),
+                 "%s: public_key must be an Ed25519 public key "
+                 "('ed25519:' followed by 64 lowercase hex characters)" % label)
+        if sig and not ed25519_hex(sig, 128):
             _err(errors, vinst.key_line("signature"),
-                 "%s: signature must be an Ed25519 signature ('ed25519:...')" % label)
+                 "%s: signature must be an Ed25519 signature "
+                 "('ed25519:' followed by 128 lowercase hex characters)" % label)
+        if bool(key) != bool(sig):
+            _err(errors, vinst.line,
+                 "%s: public_key and signature must appear together "
+                 "(incomplete Ed25519 signature)" % label)
+        elif (sig and ed25519_hex(key, 64) and ed25519_hex(sig, 128)
+              and pkg_name and ver and pkg_repo and commit and sha):
+            payload = entry_payload(pkg_name, ver, pkg_repo, commit, sha)
+            verdict = ed25519_verify(payload, ed25519_hex(sig, 128),
+                                     ed25519_hex(key, 64))
+            if verdict is None:
+                _err(errors, vinst.key_line("signature"),
+                     "%s: cannot verify Ed25519 signature for '%s' %s: "
+                     "no cryptography package or openssl CLI available "
+                     "on this machine" % (label, pkg_name, ver))
+            elif not verdict:
+                _err(errors, vinst.key_line("signature"),
+                     "%s: Ed25519 signature verification failed for "
+                     "'%s' %s (the entry does not match its signature; "
+                     "possible tampering)" % (label, pkg_name, ver))
     return errors
 
 
