@@ -23,9 +23,10 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
     <ul class="metalist">
       {<li><span>Downloads</span><strong data-dl-repo={ghRepo}>&hellip;</strong>&nbsp;all time (release assets)</li>}
       {<li><span>Recent</span><strong data-dl-repo={ghRepo} data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li>}
+      <li><span>XPM installs</span><strong data-xpm-installs={p.name}>&hellip;</strong>&nbsp;verified <code>xpm add</code> installs</li>
       <li><span>Versions</span><a href={version ? `${base}packages/${p.name}/${l.version}/versions.html` : `${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
     </ul>
-    <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    <p class="sidehint">Downloads are live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. XPM installs are separate: an anonymous, opt-out ping after a verified <code>xpm add</code> download, aggregates only.
     Self-hosted publishers: <a href={`${base}self-hosting.html`}>make your count show</a>.</p>
   </section>
   <section>
