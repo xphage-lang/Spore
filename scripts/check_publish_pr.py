@@ -31,7 +31,7 @@ PKG_RE = re.compile(r"^packages/[^/]+\.toml$")
 VERSION_RE = re.compile(r"\[\[versions\]\](.*?)(?=\n\[\[|\n\[|\Z)", re.S)
 FIELD_RE = re.compile(r'^(\w+)\s*=\s*(.+?)\s*$', re.M)
 IMMUTABLE = ("version", "tag", "commit", "docs_commit", "sha256",
-             "xphage_min", "signature")
+             "xphage_min", "public_key", "signature")
 
 
 def versions_of(path):
