@@ -14,6 +14,16 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Added
+
+- "Most searched" homepage list, ordered by how often each
+  package is opened from search and refreshed live.
+
+### Changed
+
+- Package search now runs on Orama in the browser over a
+  generated index, replacing Pagefind.
+
 ### Changed
 
 - The homepage lists are live: "New packages" is ordered by
