@@ -1,0 +1,511 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for http 0.1.0, fetched from the publisher's repository at the pinned release commit."><meta name="theme-color" content="#0D0D1A"><title>http documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>http <span class="pkgver">v0.1.0</span> <span class="verbadge sig-unsigned">unsigned</span></h1> <p class="lede">Ergonomic HTTP/HTTPS client for XPhage: full-URL get/post/json, headers, status helpers and URL parsing over the stdlib net module</p> <div class="kwtags"><a href="/Spore/keywords/http.html">#http</a><a href="/Spore/keywords/https.html">#https</a><a href="/Spore/keywords/client.html">#client</a><a href="/Spore/keywords/json.html">#json</a><a href="/Spore/keywords/networking.html">#networking</a></div>  <p class="yanked-note">You are viewing v0.1.0; the latest release is <a href="/Spore/packages/http.html">v0.1.1</a>.</p> </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/http/0.1.0.html">Overview</a> <a href="/Spore/packages/http/versions.html">2 Versions</a> <a href="/Spore/packages/http/0.1.0/docs.html" class="active" aria-current="page">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/http">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain">  <nav class="docnav" aria-label="Documentation pages"> <a href="#getting-started">Getting Started</a><a href="#api-reference">API Reference</a> </nav> <section class="block md" id="getting-started"> <h1>Getting Started with http</h1>
+<p><code>http</code> is an ergonomic HTTP/HTTPS client for XPhage: full URLs in,
+<code>Result&lt;HttpResponse, IoError&gt;</code> out, JSON and headers without plumbing.
+It wraps the standard library <code>net</code> module, so TLS certificate
+verification, chunked decoding and the <code>IoError</code> kind table are the
+stdlib's, unchanged.</p>
+<h2>Install</h2>
+<pre><code class="language-sh">xpm add http
+</code></pre>
+<p>Requires XPhage 0.1.0 or later. Then link it:</p>
+<pre><code class="language-xphage">~link &quot;http&quot;
+</code></pre>
+<h2>Your first request</h2>
+<pre><code class="language-xphage">~link &quot;http&quot;
+
+pulse main() {
+    probe xhttp_get(&quot;https://example.com/&quot;) {
+        diverge Result.Ok(resp) -&gt; {
+            beam f&quot;{resp.status} {xhttp_status_text(resp.status)}&quot;
+            beam resp.body
+        }
+        diverge Result.Err(e) -&gt; {
+            beam f&quot;failed ({io_error_kind_name(e.kind)}): {e.message}&quot;
+        }
+    }
+}
+</code></pre>
+<p>Two contracts to internalise:</p>
+<ol>
+<li><strong>Any status is <code>Ok</code>.</strong> A 404 or 500 is a successful exchange; check
+<code>resp.status</code> (or use the helpers below). <code>Err</code> means the exchange
+itself failed — DNS, connection, TLS, malformed response, bad URL.</li>
+<li><strong>Requests block.</strong> There is no async in XPhage yet.</li>
+</ol>
+<h2>Just the body, just the JSON</h2>
+<p>When you only want content and anything non-2xx is an error:</p>
+<pre><code class="language-xphage">probe xhttp_get_text(&quot;https://example.com/robots.txt&quot;) {
+    diverge Result.Ok(text) -&gt; { beam text }
+    diverge Result.Err(e) -&gt; { beam f&quot;no text: {e.message}&quot; }
+}
+
+probe xhttp_get_json(&quot;https://api.example.com/v1/status&quot;) {
+    diverge Result.Ok(value) -&gt; {
+        probe json_get(value, &quot;state&quot;) {
+            diverge Option.Some(state) -&gt; { beam json_stringify(state) }
+            diverge Option.None -&gt; { beam &quot;no state field&quot; }
+        }
+    }
+    diverge Result.Err(e) -&gt; { beam f&quot;no json: {e.message}&quot; }
+}
+</code></pre>
+<p><code>xhttp_get_json</code> returns the stdlib <code>Json</code> type, so <code>json_get</code>,
+<code>json_as_string</code>, <code>json_len</code> and friends all apply.</p>
+<h2>Sending data</h2>
+<pre><code class="language-xphage">// JSON text, with Content-Type/Accept set for you:
+probe xhttp_post_json(&quot;https://api.example.com/v1/items&quot;, &quot;{\&quot;name\&quot;:\&quot;widget\&quot;}&quot;) {
+    diverge Result.Ok(resp) -&gt; { beam f&quot;created: {resp.status}&quot; }
+    diverge Result.Err(e) -&gt; { beam e.message }
+}
+
+// A Json value, serialised for you:
+atom payload = json_string(&quot;widget&quot;)
+probe xhttp_post_json_value(&quot;https://api.example.com/v1/items&quot;, payload) {
+    diverge Result.Ok(resp) -&gt; { beam f&quot;created: {resp.status}&quot; }
+    diverge Result.Err(e) -&gt; { beam e.message }
+}
+
+// Any other body type:
+probe xhttp_post(&quot;https://example.com/form&quot;, &quot;a=1&amp;b=2&quot;,
+                 &quot;application/x-www-form-urlencoded&quot;) {
+    diverge Result.Ok(resp) -&gt; { beam f&quot;{resp.status}&quot; }
+    diverge Result.Err(e) -&gt; { beam e.message }
+}
+</code></pre>
+<p><code>xhttp_put</code> and <code>xhttp_patch</code> mirror <code>xhttp_post</code>; <code>xhttp_delete</code> and
+<code>xhttp_head</code> mirror <code>xhttp_get</code>.</p>
+<h2>Headers and authentication</h2>
+<p>Headers are a <code>Vec&lt;str&gt;</code> of <code>&quot;Name: value&quot;</code> lines, built by copying so a
+shared base list is never mutated:</p>
+<pre><code class="language-xphage">atom base = xhttp_add_header(xhttp_headers(), &quot;Accept&quot;, &quot;application/json&quot;)
+atom authed = xhttp_add_header(base, &quot;Authorization&quot;, &quot;Bearer YOUR_TOKEN&quot;)
+// or: xhttp_bearer_header(&quot;YOUR_TOKEN&quot;)
+// or: xhttp_basic_auth_header(&quot;user&quot;, &quot;password&quot;)
+
+probe xhttp_get_headers(&quot;https://api.example.com/v1/me&quot;, authed) {
+    diverge Result.Ok(resp) -&gt; {
+        probe xhttp_response_header(resp, &quot;content-type&quot;) {
+            diverge Option.Some(ct) -&gt; { beam f&quot;content-type: {ct}&quot; }
+            diverge Option.None -&gt; { beam &quot;no content-type sent&quot; }
+        }
+    }
+    diverge Result.Err(e) -&gt; { beam e.message }
+}
+</code></pre>
+<p>Do not add <code>Host</code>, <code>Content-Length</code> or <code>Connection</code> lines yourself; the
+request builder adds them.</p>
+<h2>Query strings</h2>
+<p>Build them encoded instead of concatenating raw user input:</p>
+<pre><code class="language-xphage">shadow pairs: Vec&lt;str&gt; = spawn Vec&lt;str&gt; { }
+pairs.push(&quot;q=hello world&quot;)
+pairs.push(&quot;page=2&quot;)
+atom url = &quot;https://api.example.com/search?&quot; + xhttp_build_query(pairs)
+// https://api.example.com/search?q=hello%20world&amp;page=2
+</code></pre>
+<h2>Handling statuses deliberately</h2>
+<pre><code class="language-xphage">probe xhttp_get(url) {
+    diverge Result.Ok(resp) -&gt; {
+        if xhttp_status_is_success(resp.status) {
+            beam resp.body
+        } elif xhttp_status_is_redirect(resp.status) {
+            // Redirects are not followed automatically in v0.1.0.
+            probe xhttp_response_header(resp, &quot;location&quot;) {
+                diverge Option.Some(loc) -&gt; { beam f&quot;redirect to {loc}&quot; }
+                diverge Option.None -&gt; { beam &quot;redirect without Location&quot; }
+            }
+        } else {
+            beam f&quot;HTTP {resp.status} {xhttp_status_text(resp.status)}&quot;
+        }
+    }
+    diverge Result.Err(e) -&gt; { beam e.message }
+}
+</code></pre>
+<p>Or opt into <code>Err</code> for non-2xx with <code>xhttp_ensure_success(resp)</code>.</p>
+<h2>URLs</h2>
+<p><code>xhttp_parse_url</code> accepts absolute <code>http://</code> / <code>https://</code> URLs with
+hostnames, IPv4, bracketed IPv6, explicit ports, paths, queries and
+fragments (stripped). A missing scheme, userinfo, an empty host, spaces,
+or a port outside 1–65535 are <code>Err(invalid_input)</code> — never a guess.</p>
+<h2>Where next</h2>
+<ul>
+<li><a href="https://github.com/AeonCoreX-Lab/http/blob/a7626944e6daef4f9109d6e7738ed9f4014eb6bd/docs/api.md">API Reference</a> — every pulse, grouped by module.</li>
+<li><code>examples/basic.xp</code> in the repository — a complete single-file program.</li>
+<li><code>examples/modular/</code> — the same idea split into <code>.xh</code> logic and <code>.xp0</code>
+execution layers.</li>
+</ul>
+ </section><section class="block md" id="api-reference"> <h1>http API Reference</h1>
+<p>All public pulses are prefixed <code>xhttp_</code> (<code>httpx_</code> is the stdlib <code>net</code>
+module's private-helper prefix; <code>http_</code> is its public surface). Link with
+<code>~link &quot;http&quot;</code>; XPM merges every <code>src/*.xh</code>, so all modules below arrive
+together. Responses are the stdlib <code>HttpResponse</code> forge
+(<code>status: int</code>, <code>headers: str</code>, <code>body: str</code>) and failures are the stdlib
+<code>IoError</code> (<code>kind: int</code>, <code>message: str</code>).</p>
+<h2>Client (<code>src/lib.xh</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>xhttp_request</code></td>
+<td><code>(method: str, url: str, headers: Vec&lt;str&gt;, body: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td>The general form. Method is case-insensitive; supported: GET POST PUT DELETE PATCH HEAD OPTIONS. Dispatches HTTP/HTTPS by scheme.</td>
+</tr>
+<tr>
+<td><code>xhttp_get</code></td>
+<td><code>(url: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td>Any status is <code>Ok</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_get_headers</code></td>
+<td><code>(url: str, headers: Vec&lt;str&gt;) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td>GET with extra header lines.</td>
+</tr>
+<tr>
+<td><code>xhttp_head</code></td>
+<td><code>(url: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>xhttp_delete</code></td>
+<td><code>(url: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>xhttp_post</code></td>
+<td><code>(url: str, body: str, content_type: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td><code>content_type</code> of <code>&quot;&quot;</code> sends no Content-Type.</td>
+</tr>
+<tr>
+<td><code>xhttp_put</code></td>
+<td><code>(url: str, body: str, content_type: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>xhttp_patch</code></td>
+<td><code>(url: str, body: str, content_type: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>xhttp_get_text</code></td>
+<td><code>(url: str) -&gt; Result&lt;str, IoError&gt;</code></td>
+<td>Body only, <strong>2xx required</strong>; non-2xx is <code>Err</code> naming the status.</td>
+</tr>
+<tr>
+<td><code>xhttp_get_json</code></td>
+<td><code>(url: str) -&gt; Result&lt;Json, IoError&gt;</code></td>
+<td><strong>2xx required</strong>, then stdlib JSON parse.</td>
+</tr>
+<tr>
+<td><code>xhttp_post_json</code></td>
+<td><code>(url: str, json_body: str) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td>Sends JSON Content-Type/Accept. Any status is <code>Ok</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_post_json_value</code></td>
+<td><code>(url: str, value: ref Json) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td>Serialises a stdlib <code>Json</code> value.</td>
+</tr>
+<tr>
+<td><code>xhttp_response_json</code></td>
+<td><code>(resp: HttpResponse) -&gt; Result&lt;Json, IoError&gt;</code></td>
+<td>Parse a body as JSON, any status. Malformed body: <code>Err(invalid_input)</code> with parser message + position.</td>
+</tr>
+</tbody>
+</table>
+<p>Contracts: blocking I/O; HTTPS verifies against system CAs (no insecure
+switch in this package); no redirect following, cookies, reuse or
+streaming; bodies are <code>str</code> (truncated at the first NUL, inherited from
+the stdlib).</p>
+<h2>URL (<code>src/url.xh</code>)</h2>
+<pre><code class="language-xphage">forge XHttpUrl {
+    scheme: str   // &quot;http&quot; or &quot;https&quot;
+    host: str     // hostname, IPv4, or bare IPv6 (no brackets)
+    port: int     // explicit port or scheme default (80/443)
+    path: str     // always starts with &quot;/&quot;
+    query: str    // raw text after &quot;?&quot;, &quot;&quot; when absent
+    secure: bool  // true for https
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>xhttp_parse_url</code></td>
+<td><code>(url: str) -&gt; Result&lt;XHttpUrl, IoError&gt;</code></td>
+<td>Absolute http/https only. Fragment stripped. Rejects: missing/other scheme, userinfo, empty host, spaces, port outside 1–65535.</td>
+</tr>
+<tr>
+<td><code>xhttp_url_target</code></td>
+<td><code>(u: XHttpUrl) -&gt; str</code></td>
+<td>Request target: <code>path</code> plus <code>?query</code> when present.</td>
+</tr>
+<tr>
+<td><code>xhttp_url_to_string</code></td>
+<td><code>(u: XHttpUrl) -&gt; str</code></td>
+<td>Rebuilds URL text; port always explicit, IPv6 re-bracketed.</td>
+</tr>
+<tr>
+<td><code>xhttp_percent_encode</code></td>
+<td><code>(s: str) -&gt; str</code></td>
+<td>One component; unreserved <code>[A-Za-z0-9-._~]</code> pass, other bytes <code>%XX</code> uppercase. Bytewise (UTF-8 safe).</td>
+</tr>
+<tr>
+<td><code>xhttp_query_pair</code></td>
+<td><code>(name: str, value: str) -&gt; str</code></td>
+<td>One encoded <code>name=value</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_build_query</code></td>
+<td><code>(pairs: ref Vec&lt;str&gt;) -&gt; str</code></td>
+<td>From raw <code>name=value</code> pairs; both sides encoded; a pair without <code>=</code> becomes a bare encoded name.</td>
+</tr>
+</tbody>
+</table>
+<h2>Headers (<code>src/headers.xh</code>)</h2>
+<p>Request headers are <code>Vec&lt;str&gt;</code> of <code>&quot;Name: value&quot;</code> lines. Do not add
+<code>Host</code>, <code>Content-Length</code> or <code>Connection</code> — the builder adds those.</p>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>xhttp_headers</code></td>
+<td><code>() -&gt; Vec&lt;str&gt;</code></td>
+<td>Empty list to build on.</td>
+</tr>
+<tr>
+<td><code>xhttp_header_line</code></td>
+<td><code>(name: str, value: str) -&gt; str</code></td>
+<td>One trimmed <code>&quot;Name: value&quot;</code> line.</td>
+</tr>
+<tr>
+<td><code>xhttp_add_header</code></td>
+<td><code>(headers: ref Vec&lt;str&gt;, name: str, value: str) -&gt; Vec&lt;str&gt;</code></td>
+<td>Copy with one line appended; original unchanged.</td>
+</tr>
+<tr>
+<td><code>xhttp_json_content_type</code></td>
+<td><code>() -&gt; str</code></td>
+<td><code>&quot;Content-Type: application/json&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_accept_json</code></td>
+<td><code>() -&gt; str</code></td>
+<td><code>&quot;Accept: application/json&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_bearer_header</code></td>
+<td><code>(token: str) -&gt; str</code></td>
+<td><code>&quot;Authorization: Bearer &lt;token&gt;&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_base64_encode</code></td>
+<td><code>(s: str) -&gt; str</code></td>
+<td>RFC 4648 base64 with padding, over the text's bytes.</td>
+</tr>
+<tr>
+<td><code>xhttp_basic_auth_header</code></td>
+<td><code>(user: str, password: str) -&gt; str</code></td>
+<td><code>&quot;Authorization: Basic base64(user:password)&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_response_header</code></td>
+<td><code>(resp: HttpResponse, name: str) -&gt; Option&lt;str&gt;</code></td>
+<td>Case-insensitive; first occurrence wins; <code>None</code> when absent.</td>
+</tr>
+<tr>
+<td><code>xhttp_response_content_type</code></td>
+<td><code>(resp: HttpResponse) -&gt; Option&lt;str&gt;</code></td>
+<td>The Content-Type, when sent.</td>
+</tr>
+</tbody>
+</table>
+<h2>Status (<code>src/status.xh</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>xhttp_status_class</code></td>
+<td><code>(status: int) -&gt; int</code></td>
+<td>1–5 for 1xx–5xx, 0 outside 100–599.</td>
+</tr>
+<tr>
+<td><code>xhttp_status_is_informational</code></td>
+<td><code>(status: int) -&gt; bool</code></td>
+<td>1xx.</td>
+</tr>
+<tr>
+<td><code>xhttp_status_is_success</code></td>
+<td><code>(status: int) -&gt; bool</code></td>
+<td>2xx.</td>
+</tr>
+<tr>
+<td><code>xhttp_status_is_redirect</code></td>
+<td><code>(status: int) -&gt; bool</code></td>
+<td>3xx.</td>
+</tr>
+<tr>
+<td><code>xhttp_status_is_client_error</code></td>
+<td><code>(status: int) -&gt; bool</code></td>
+<td>4xx.</td>
+</tr>
+<tr>
+<td><code>xhttp_status_is_server_error</code></td>
+<td><code>(status: int) -&gt; bool</code></td>
+<td>5xx.</td>
+</tr>
+<tr>
+<td><code>xhttp_status_is_error</code></td>
+<td><code>(status: int) -&gt; bool</code></td>
+<td>4xx or 5xx.</td>
+</tr>
+<tr>
+<td><code>xhttp_status_text</code></td>
+<td><code>(status: int) -&gt; str</code></td>
+<td>Reason phrase; unknown codes return <code>&quot;Status&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>xhttp_response_is_success</code></td>
+<td><code>(resp: HttpResponse) -&gt; bool</code></td>
+<td>2xx check on a response.</td>
+</tr>
+<tr>
+<td><code>xhttp_ensure_success</code></td>
+<td><code>(resp: HttpResponse) -&gt; Result&lt;HttpResponse, IoError&gt;</code></td>
+<td><code>Ok(resp)</code> on 2xx, else <code>Err</code> naming status + reason (body not carried).</td>
+</tr>
+</tbody>
+</table>
+ </section><section class="block" id="api-index"> <h2>API index</h2> <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p> <pre>pulse xhttp_headers() -&gt; Vec&lt;str&gt;
+pulse xhttp_header_line(name: str, value: str) -&gt; str
+pulse xhttp_add_header(headers: ref Vec&lt;str&gt;, name: str, value: str) -&gt; Vec&lt;str&gt;
+pulse xhttp_json_content_type() -&gt; str
+pulse xhttp_accept_json() -&gt; str
+pulse xhttp_bearer_header(token: str) -&gt; str
+pulse xhttp_base64_encode(s: str) -&gt; str
+pulse xhttp_basic_auth_header(user: str, password: str) -&gt; str
+pulse xhttp_response_header(resp: HttpResponse, name: str) -&gt; Option&lt;str&gt;
+pulse xhttp_response_content_type(resp: HttpResponse) -&gt; Option&lt;str&gt;
+pulse xhttp_request(method: str, url: str, headers: Vec&lt;str&gt;, body: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_get(url: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_get_headers(url: str, headers: Vec&lt;str&gt;) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_head(url: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_delete(url: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_post(url: str, body: str, content_type: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_put(url: str, body: str, content_type: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_patch(url: str, body: str, content_type: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_get_text(url: str) -&gt; Result&lt;str, IoError&gt;
+pulse xhttp_response_json(resp: HttpResponse) -&gt; Result&lt;Json, IoError&gt;
+pulse xhttp_get_json(url: str) -&gt; Result&lt;Json, IoError&gt;
+pulse xhttp_post_json(url: str, json_body: str) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_post_json_value(url: str, value: ref Json) -&gt; Result&lt;HttpResponse, IoError&gt;
+pulse xhttp_status_class(status: int) -&gt; int
+pulse xhttp_status_is_informational(status: int) -&gt; bool
+pulse xhttp_status_is_success(status: int) -&gt; bool
+pulse xhttp_status_is_redirect(status: int) -&gt; bool
+pulse xhttp_status_is_client_error(status: int) -&gt; bool
+pulse xhttp_status_is_server_error(status: int) -&gt; bool
+pulse xhttp_status_is_error(status: int) -&gt; bool
+pulse xhttp_status_text(status: int) -&gt; str
+pulse xhttp_response_is_success(resp: HttpResponse) -&gt; bool
+pulse xhttp_ensure_success(resp: HttpResponse) -&gt; Result&lt;HttpResponse, IoError&gt;
+forge XHttpUrl
+pulse xhttp_parse_url(url: str) -&gt; Result&lt;XHttpUrl, IoError&gt;
+pulse xhttp_url_target(u: XHttpUrl) -&gt; str
+pulse xhttp_url_to_string(u: XHttpUrl) -&gt; str
+pulse xhttp_percent_encode(s: str) -&gt; str
+pulse xhttp_query_pair(name: str, value: str) -&gt; str
+pulse xhttp_build_query(pairs: ref Vec&lt;str&gt;) -&gt; str</pre> </section><p class="muted">Fetched from the publisher's repository at commit
+<code>a7626944e6</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>  </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/http">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/http" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/http/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Viewing</span><strong>v0.1.0 (v0.1.0)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.0</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>unsigned (legacy entry; commit + checksum still enforced)</li>  </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add http</pre><button type="button" class="copy" data-copy="xpm add http">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "http"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/http.svg" alt="Spore v0.1.0"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/http.svg)](https://xphage-lang.github.io/Spore/packages/http.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/http">github.com/AeonCoreX-Lab/http</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/http/blob/a7626944e6daef4f9109d6e7738ed9f4014eb6bd/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/http/blob/a7626944e6daef4f9109d6e7738ed9f4014eb6bd/docs/api.md">API Reference</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/http">github.com/AeonCoreX-Lab/http</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#http</span><span>#https</span><span>#client</span><span>#json</span><span>#networking</span></div></section> </aside> </div> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

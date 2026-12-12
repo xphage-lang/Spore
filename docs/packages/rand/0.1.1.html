@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Seeded randomness for XPhage: choice, shuffle, sample, weighted picks, random strings and UUID-shaped ids, deterministic from a seed"><meta name="theme-color" content="#0D0D1A"><title>rand 0.1.1 — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>rand <span class="pkgver">v0.1.1</span> <span class="verbadge sig-verified">signed (Ed25519 verified)</span></h1> <p class="lede">Seeded randomness for XPhage: choice, shuffle, sample, weighted picks, random strings and UUID-shaped ids, deterministic from a seed</p> <div class="kwtags"><a href="/Spore/keywords/random.html">#random</a><a href="/Spore/keywords/rng.html">#rng</a><a href="/Spore/keywords/shuffle.html">#shuffle</a><a href="/Spore/keywords/uuid.html">#uuid</a><a href="/Spore/keywords/games.html">#games</a></div>   </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/rand/0.1.1.html" class="active" aria-current="page">Overview</a> <a href="/Spore/packages/rand/versions.html">2 Versions</a> <a href="/Spore/packages/rand/0.1.1/docs.html">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/rand">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain"> <section class="block first"> <h2>About</h2> <p>Seeded randomness for XPhage: choice, shuffle, sample, weighted picks, random strings and UUID-shaped ids, deterministic from a seed</p> <p class="muted">Spore records this package as a registry entry only — the source lives in the
+<a href="https://github.com/AeonCoreX-Lab/rand">publisher's repository</a>, and every release is pinned by commit and
+  SHA-256 checksum, so what <code>xpm add</code> installs is exactly what was reviewed.</p> </section> <section class="block"> <h2>Getting started</h2> <div class="install"><pre>xpm add rand</pre><button type="button" class="copy" data-copy="xpm add rand">Copy</button></div> <pre>~link "rand"</pre> <p class="muted"><code>xpm add</code> resolves the newest available release; this page
+  shows v0.1.1 exactly as published, pinned by commit and checksum in the index.</p> </section> <section class="block md" id="readme"> <h1>rand</h1>
+<p>Seeded randomness for the <a href="https://github.com/xphage-lang/XPhage">XPhage</a>
+programming language, published by <a href="https://github.com/AeonCoreX-Lab">AeonCoreX-Lab</a>
+on the <a href="https://xphage-lang.github.io/Spore">Spore</a> registry.</p>
+<p>The standard library's <code>math</code> module provides the generator itself (<code>Rng</code>,
+splitmix64, explicit state) and the primitive draws. This package is the
+layer programs actually reach for on top of it — choice, shuffle, sample,
+weighted picks, random strings, UUID-shaped ids, chance rolls — all
+deterministic from a seed:</p>
+<pre><code class="language-xphage">~link &quot;rand&quot;
+
+pulse main() {
+    shadow rng = rand_new(42)
+    beam f&quot;die roll: {rand_int(rng, 1, 6)}&quot;     // same every run
+    beam f&quot;fixture id: {rand_uuid(rng)}&quot;        // reproducible
+}
+</code></pre>
+<p>Same seed, same stream, on every backend, forever. That reproducibility is
+the point: tests, fixtures, game worlds and simulations can pin a seed and
+get identical values in CI, on a laptop, and in production.</p>
+<h2>Install</h2>
+<pre><code class="language-sh">xpm add rand
+</code></pre>
+<p>Then <code>~link &quot;rand&quot;</code> in your program. Requires XPhage 0.1.0 or later.
+No dependencies beyond the standard library (<code>math</code>, <code>string</code>, <code>core</code>).</p>
+<h2>What you get</h2>
+<ul>
+<li><strong>Generators</strong> — <code>rand_new(seed)</code> from an <code>int</code>, <code>rand_new_u64(seed)</code>, and
+<code>rand_new_from_str(&quot;level-3&quot;)</code> for named, reproducible streams (FNV-1a
+seeding). The state type stays the stdlib <code>Rng</code>, so <code>rng_*</code> and <code>rand_*</code>
+pulses mix freely on one stream.</li>
+<li><strong>Numeric draws</strong> — <code>rand_int(r, lo, hi)</code> inclusive and unbiased,
+<code>rand_below(r, n)</code> returning <code>Option</code> for data-driven sizes,
+<code>rand_float</code>, <code>rand_float_range</code>, <code>rand_bool</code>, <code>rand_chance(r, p)</code>,
+<code>rand_gaussian</code>, <code>rand_next_u64</code>.</li>
+<li><strong>Choice and ordering</strong> — generic <code>rand_choice(r, items)</code>,
+<code>rand_shuffled(r, items)</code> (Fisher–Yates, input unchanged),
+<code>rand_sample(r, items, count)</code> without duplicates, and
+<code>rand_weighted_index(r, weights)</code> for loot tables and the like.</li>
+<li><strong>Text</strong> — <code>rand_string(r, length, alphabet)</code>, <code>rand_alphanumeric</code>,
+<code>rand_alpha</code>, <code>rand_digits</code>, <code>rand_hex</code>, and <code>rand_uuid(r)</code>: a
+version-4-shaped UUID (version/variant bits set) that parses anywhere a
+UUID is expected.</li>
+<li><strong>Small joys</strong> — <code>rand_dice(r, sides)</code> and <code>rand_coin(r)</code>.</li>
+</ul>
+<p>Full reference: <a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/docs/api.md">docs/api.md</a>. Guided tour:
+<a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/docs/getting-started.md">docs/getting-started.md</a>.</p>
+<h2>Not cryptographic — read this</h2>
+<p>splitmix64 is a fast, well-distributed <strong>non-cryptographic</strong> generator.
+Anyone who sees outputs can work back to the state, and every value here is
+fully determined by the seed. <strong>Never</strong> use this package for tokens,
+passwords, keys, session ids, or anything an attacker benefits from
+predicting. The stdlib <code>crypt</code> module is declared-only in XPhage v0.1.0, so
+the language has no CSPRNG yet; when it lands, security-sensitive code must
+use it instead. Deterministic-by-seed is a feature for tests and games, and
+a fatal flaw for secrets.</p>
+<p>Other honest notes:</p>
+<ul>
+<li><code>rand_int</code> panics when <code>lo &gt; hi</code>, like the stdlib <code>rng_int</code> — a
+programming error, not a runtime condition. Data-driven sizes should use
+<code>rand_below</code> / <code>rand_dice</code>, which return <code>None</code> instead.</li>
+<li><code>rand_choice</code> on an empty <code>Vec</code> is <code>None</code>; <code>rand_sample</code> never duplicates
+and never panics (over-large counts yield the whole input shuffled).</li>
+<li>There is no hidden global generator and no clock seeding: if you want a
+different stream each run, seed from something that changes (a timestamp
+via the stdlib <code>os</code> module, user input, …) and say so in your code.</li>
+</ul>
+<h2>Layer separation: how this package is built</h2>
+<p>XPhage has two architectures by design, and this package uses both.</p>
+<p><strong>Beginner on-ramp (<code>.xp</code>).</strong> A single file holds everything.
+<a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/examples/basic.xp">examples/basic.xp</a> is the whole program — link the
+package, seed a generator, draw values. Start here.</p>
+<p><strong>Tri-modular architecture (<code>.xh</code> / <code>.xui</code> / <code>.xp0</code>).</strong> As a project grows,
+code separates by layer:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Extension</th>
+<th>Holds</th>
+<th>In this package</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logic</td>
+<td><code>.xh</code></td>
+<td>declarations, forges, pure pulses — no entry point, no execution</td>
+<td><code>src/generator.xh</code>, <code>src/choice.xh</code>, <code>src/text.xh</code>, <code>src/lib.xh</code></td>
+</tr>
+<tr>
+<td>UI</td>
+<td><code>.xui</code></td>
+<td>Fusion UI components</td>
+<td>not used — this package has no UI (Fusion UI is on the XPhage roadmap)</td>
+</tr>
+<tr>
+<td>Execution</td>
+<td><code>.xp0</code></td>
+<td>the entry point and I/O</td>
+<td><a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/examples/modular/main.xp0">examples/modular/main.xp0</a></td>
+</tr>
+</tbody>
+</table>
+<p>The package itself is pure logic layer: four <code>.xh</code> modules, each with one
+job — generator/numeric draws, choice/shuffle/sample, text/ids, and the
+surface in <code>lib.xh</code> (merged last). XPM merges every <code>src/*.xh</code> of a
+dependency, so consumers get all four from the single <code>~link &quot;rand&quot;</code>.
+Because the generator is explicit state passed to every pulse, the logic
+layer is testable with pinned seeds and no program around it — the test
+suite pins exact sequences (for example <code>rand_uuid</code> at seed 42) so a seed's
+stream can never silently change.</p>
+<p><a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/examples/modular/">examples/modular/</a> shows the split in a consumer
+program: <code>dice.xh</code> holds the game rules, <code>main.xp0</code> owns the generator's
+lifetime and the printing. The same program as one <code>.xp</code> file is
+<code>examples/basic.xp</code> — same language, two architectures, chosen by project
+size rather than by capability.</p>
+<h2>Tests</h2>
+<pre><code class="language-sh">sh tests/run_tests.sh
+</code></pre>
+<p>Needs an XPhage compiler (<code>$XPHAGE_BIN</code> or <code>xphage</code> on <code>PATH</code>, with
+<code>$XPHAGE_HOME</code> pointing at a tree containing <code>library/</code>). Everything is
+deterministic and offline: pinned seed sequences, range invariants over
+thousands of draws, shuffle/sample/weighted behaviour, UUID shape, plus
+both examples compiled and run.</p>
+<h2>Versioning and releases</h2>
+<p>This package versions independently of other AeonCoreX-Lab packages.
+<code>VERSION</code> is the source of truth, <code>CHANGELOG.md</code> follows Keep a Changelog,
+and pushing a <code>v&lt;version&gt;</code> tag runs the release workflow (preflight against
+<code>VERSION</code> + changelog, source archive, <code>SHA256SUMS</code>, GitHub Release, then a
+changelog-bump commit). See <a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/RELEASING.md">RELEASING.md</a>.</p>
+<h2>License</h2>
+<p>AGPL-3.0. See <a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/LICENSE">LICENSE</a>.</p>
+<p>Version 0.1.1 adds <code>rand_between</code> (see <code>docs/</code>), requires XPhage 0.1.1, is signed on Spore (Ed25519), and its CI uses the official <code>xphage-lang/setup-xphage@v1</code> action.</p>
+ <p class="muted">README fetched from the publisher's repository at commit
+<code>7f29120213</code> when this site was regenerated; the registry stores no copy.</p> </section> <section class="block" id="docs"> <h2>Documentation</h2> <ul class="doclist"> <li><a href="/Spore/packages/rand/0.1.1/docs.html#getting-started">Getting Started</a></li><li><a href="/Spore/packages/rand/0.1.1/docs.html#api-reference">API Reference</a></li> </ul> <p class="muted">Documentation pages are fetched from the publisher's repository at the
+  pinned release commit and rendered here, so the docs you read match the code you install.</p> </section> <section class="block"> <h2>This release</h2> <ul class="metalist wide"> <li><span>Version</span><strong>0.1.1</strong> (v0.1.1)</li> <li><span>Commit</span><a href="https://github.com/AeonCoreX-Lab/rand/commit/7f291202130f0f888cc8260da10fc4dedc320fc2"><code>7f29120213</code></a></li> <li><span>SHA-256</span><code title="594c213fba3cf16e5a6ede08da0df54b0f2f0ab82b1d66cdebea60b18b99cead">594c213fba3cf16e&hellip;</code></li> <li><span>Requires</span>XPhage &ge; 0.1.1</li> </ul> <p><a href="/Spore/packages/rand/versions.html">All 2 versions &rarr;</a></p> </section> </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/rand">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/rand" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/rand/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Latest</span><strong>v0.1.1 (v0.1.1)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.1</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>signed (Ed25519 verified)</li> <li><span>Public key</span><code title="ed25519:76ebbf7d87a537f6010366732a5c2ed16a5d051baa0f48caa2bb47d19848d25a">ed25519:76ebbf7d87a537f6&hellip;</code></li> </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add rand</pre><button type="button" class="copy" data-copy="xpm add rand">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "rand"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/rand.svg" alt="Spore v0.1.1"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/rand.svg)](https://xphage-lang.github.io/Spore/packages/rand.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/rand">github.com/AeonCoreX-Lab/rand</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/docs/api.md">API Reference</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/rand">github.com/AeonCoreX-Lab/rand</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#random</span><span>#rng</span><span>#shuffle</span><span>#uuid</span><span>#games</span></div></section> </aside> </div> <script>
+  document.querySelectorAll('[data-copy]').forEach(function(btn){btn.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1600)});});});
+</script> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

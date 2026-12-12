@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for json 0.1.0, fetched from the publisher's repository at the pinned release commit."><meta name="theme-color" content="#0D0D1A"><title>json documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>json <span class="pkgver">v0.1.0</span> <span class="verbadge sig-unsigned">unsigned</span></h1> <p class="lede">Path access, deep merge, merge-patch and query helpers extending the XPhage standard library Json type</p> <div class="kwtags"><a href="/Spore/keywords/json.html">#json</a><a href="/Spore/keywords/path.html">#path</a><a href="/Spore/keywords/merge.html">#merge</a><a href="/Spore/keywords/patch.html">#patch</a><a href="/Spore/keywords/query.html">#query</a><a href="/Spore/keywords/data.html">#data</a></div>  <p class="yanked-note">You are viewing v0.1.0; the latest release is <a href="/Spore/packages/json.html">v0.1.1</a>.</p> </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/json/0.1.0.html">Overview</a> <a href="/Spore/packages/json/versions.html">2 Versions</a> <a href="/Spore/packages/json/0.1.0/docs.html" class="active" aria-current="page">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/json">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain">  <nav class="docnav" aria-label="Documentation pages"> <a href="#getting-started">Getting Started</a><a href="#api-reference">API Reference</a> </nav> <section class="block md" id="getting-started"> <h1>Getting Started with json</h1>
+<p><code>json</code> extends the XPhage standard library's JSON module. One
+<code>~link &quot;json&quot;</code> brings in both layers: stdlib pulses (<code>json_parse</code>,
+<code>json_stringify</code>, the <code>Json</code> type) and this package's pulses
+(<code>jsonext_*</code>). The prefixes never collide, and a call site always shows
+which layer it uses.</p>
+<h2>Install</h2>
+<pre><code class="language-sh">xpm add json
+</code></pre>
+<p>Requires XPhage ≥ 0.1.0. No dependencies beyond the standard library.</p>
+<h2>Parse and read with paths</h2>
+<pre><code class="language-xphage">~link &quot;json&quot;
+
+pulse main() {
+    atom text = &quot;{\&quot;server\&quot;:{\&quot;host\&quot;:\&quot;localhost\&quot;,\&quot;port\&quot;:8080},\&quot;tags\&quot;:[\&quot;a\&quot;,\&quot;b\&quot;]}&quot;
+    atom doc = jsonext_parse_or(text, json_object_empty())
+
+    atom host = jsonext_get_path_str_or(doc, &quot;server.host&quot;, &quot;127.0.0.1&quot;)
+    atom port = jsonext_get_path_int_or(doc, &quot;server.port&quot;, 80)
+    atom first_tag = jsonext_get_path_str_or(doc, &quot;tags.0&quot;, &quot;none&quot;)
+    beam f&quot;{host}:{port} tag={first_tag}&quot;
+}
+</code></pre>
+<p>Path segments are dotted names, numeric segments or <code>[n]</code> for arrays,
+and <code>[&quot;quoted key&quot;]</code> for keys containing dots or brackets. A path that
+does not resolve — missing key, out-of-range index, scalar in the way,
+malformed path — is <code>Option.None</code> from <code>jsonext_get_path</code>, or the
+fallback from the <code>_or</code> forms. Nothing panics.</p>
+<p>When bad input should be an error you handle, use the stdlib parser
+directly and probe the <code>Result</code>:</p>
+<pre><code class="language-xphage">atom r = json_parse(text)
+probe r {
+    diverge Result.Ok(doc) -&gt; { beam json_stringify(doc) }
+    diverge Result.Err(e) -&gt; { beam f&quot;bad JSON at byte {e.position}: {e.message}&quot; }
+}
+</code></pre>
+<p><code>jsonext_parse_error(text)</code> gives the same information as one string,
+and <code>jsonext_is_valid(text)</code> as a bool.</p>
+<h2>Update without mutating</h2>
+<p><code>jsonext_set_path</code> and <code>jsonext_remove_path</code> return new values; the
+original is untouched. Missing intermediate containers are created —
+an object, or an array when the next segment is an index:</p>
+<pre><code class="language-xphage">atom updated = jsonext_set_path(doc, &quot;server.tls.enabled&quot;, json_bool(true))
+probe updated {
+    diverge Option.Some(next) -&gt; { beam json_stringify_pretty(next) }
+    diverge Option.None -&gt; { beam &quot;update rejected&quot; }
+}
+// `doc` still has no &quot;tls&quot; key.
+</code></pre>
+<p>Setting an array index equal to the length appends; skipping past the
+end, or writing through a scalar, is <code>None</code>.</p>
+<h2>Layer configuration with merge</h2>
+<pre><code class="language-xphage">atom defaults = jsonext_parse_or(&quot;{\&quot;ui\&quot;:{\&quot;theme\&quot;:\&quot;light\&quot;,\&quot;page_size\&quot;:20}}&quot;, json_object_empty())
+atom user = jsonext_parse_or(&quot;{\&quot;ui\&quot;:{\&quot;theme\&quot;:\&quot;dark\&quot;}}&quot;, json_object_empty())
+atom settings = jsonext_merge(defaults, user)
+// theme = &quot;dark&quot; (user wins), page_size = 20 (default kept)
+</code></pre>
+<p><code>jsonext_merge</code> recurses into objects present on both sides; arrays and
+scalars from the right replace wholesale. When a patch needs to
+<em>delete</em> keys, use RFC 7396 merge-patch, where <code>null</code> means delete:</p>
+<pre><code class="language-xphage">atom patch = jsonext_parse_or(&quot;{\&quot;ui\&quot;:{\&quot;page_size\&quot;:null}}&quot;, json_object_empty())
+atom patched = jsonext_merge_patch(settings, patch)
+</code></pre>
+<h2>Search and inspect</h2>
+<pre><code class="language-xphage">atom zip = jsonext_find_key(doc, &quot;zip&quot;)     // first &quot;zip&quot; anywhere
+atom flat = jsonext_flatten(nested_array)   // Option&lt;Vec&lt;Json&gt;&gt;
+atom depth = jsonext_depth(doc)
+atom keys = jsonext_keys(doc)               // sorted
+</code></pre>
+<h2>Text in, text out</h2>
+<pre><code class="language-xphage">atom compact = jsonext_compact(&quot;{ \&quot;b\&quot; : 2, \&quot;a\&quot; : 1 }&quot;)  // Some(&quot;{\&quot;a\&quot;:1,\&quot;b\&quot;:2}&quot;)
+atom same = jsonext_equal_text(&quot;{\&quot;a\&quot;:1}&quot;, &quot;{ \&quot;a\&quot; : 1 }&quot;) // true
+atom pretty = jsonext_stringify_pretty_indent(doc, 4)
+</code></pre>
+<h2>Structuring your program</h2>
+<p>Start with one <code>.xp</code> file (see <code>examples/basic.xp</code> in the repository).
+As the program grows, split it: pure rules in <code>.xh</code> logic modules, the
+entry point in a <code>.xp0</code> execution layer (see <code>examples/split/</code>). The
+library itself is built the same way — <code>src/merge.xh</code>, <code>src/path.xh</code>,
+<code>src/query.xh</code>, <code>src/lib.xh</code> — and the API is identical either way.</p>
+<h2>Next</h2>
+<ul>
+<li><a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/docs/api.md">API Reference</a> — every pulse, with exact semantics.</li>
+<li>The stdlib <code>json</code> module documentation for <code>Json</code>, parsing, and
+number/string rules this package inherits.</li>
+</ul>
+ </section><section class="block md" id="api-reference"> <h1>json — API Reference</h1>
+<p>All pulses in this package use the <code>jsonext_</code> prefix and operate on the
+standard library's <code>Json</code> type (brought in by the same <code>~link &quot;json&quot;</code>).
+Stdlib pulses (<code>json_parse</code>, <code>json_stringify</code>, <code>json_get</code>, …) are
+documented with the standard library and are not repeated here.
+<code>jsonextx_*</code> names are private helpers.</p>
+<p>Shared semantics: inputs are never modified; failure is
+<code>Option</code>/<code>Result</code>, never a panic or silent default (the <code>_or</code> forms are
+the explicit exception); object keys are sorted on output; numbers are
+floats with the stdlib's formatting rules.</p>
+<h2>Paths (<code>src/path.xh</code>)</h2>
+<p>Path grammar (a small subset, not JSONPath):</p>
+<pre><code>path    := &quot;&quot;                       (the root value itself)
+         | segment ((&quot;.&quot; name) | bracket)*
+segment := name | bracket
+name    := one or more bytes other than '.' and '['
+bracket := &quot;[&quot; digits &quot;]&quot;           (array index, &gt;= 0)
+         | &quot;[\&quot;&quot; ... &quot;\&quot;]&quot;          (object key; \&quot; and \\ escapes)
+</code></pre>
+<p>Examples: <code>addr.city</code>, <code>tags.0</code>, <code>tags[0]</code>, <code>a[&quot;b.c&quot;]</code>, <code>[0].name</code>. A
+bare numeric name indexes an array and also matches an object key
+<code>&quot;0&quot;</code> — the container decides. Keys containing <code>.</code> or <code>[</code> need the
+quoted-bracket form.</p>
+<h3><code>jsonext_get_path(v: ref Json, path: str) -&gt; Option&lt;Json&gt;</code></h3>
+<p>The value at <code>path</code>; the empty path is the root. <code>None</code> for a malformed
+path, missing key, out-of-range index, bracket index on an object, or a
+scalar blocking the path.</p>
+<h3><code>jsonext_has_path(v: ref Json, path: str) -&gt; bool</code></h3>
+<p>True when the path resolves (a stored <code>null</code> counts as present).</p>
+<h3>Typed getters</h3>
+<pre><code class="language-xphage">jsonext_get_path_str(v, path)   -&gt; Option&lt;str&gt;
+jsonext_get_path_bool(v, path)  -&gt; Option&lt;bool&gt;
+jsonext_get_path_float(v, path) -&gt; Option&lt;float&gt;
+jsonext_get_path_int(v, path)   -&gt; Option&lt;int&gt;   // integral, in int range
+jsonext_get_path_str_or(v, path, fallback: str)   -&gt; str
+jsonext_get_path_int_or(v, path, fallback: int)   -&gt; int
+jsonext_get_path_bool_or(v, path, fallback: bool) -&gt; bool
+</code></pre>
+<p><code>None</code> (or the fallback) when the path does not resolve <strong>or</strong> the value
+there has a different JSON kind.</p>
+<h3><code>jsonext_set_path(v: ref Json, path: str, value: ref Json) -&gt; Option&lt;Json&gt;</code></h3>
+<p>A new value with <code>value</code> stored at <code>path</code>; the input is not modified.
+Missing intermediate containers are created (object, or array when the
+next segment is an index); an array index equal to the length appends;
+a <code>null</code> root/intermediate is treated as &quot;not there yet&quot;. The empty
+path replaces the root. <code>None</code> when the path is malformed, an existing
+scalar blocks the way, an object segment meets an array (or the
+reverse), or an index skips past the end.</p>
+<h3><code>jsonext_remove_path(v: ref Json, path: str) -&gt; Option&lt;Json&gt;</code></h3>
+<p>A new value with the entry at <code>path</code> removed (object key deleted; array
+element removed, later elements shifted down). <code>None</code> for a malformed
+or empty path (the root cannot be removed) or an unresolved path.</p>
+<h2>Merge and patch (<code>src/merge.xh</code>)</h2>
+<h3><code>jsonext_merge(a: ref Json, b: ref Json) -&gt; Json</code></h3>
+<p>Deep merge: objects merge key by key, recursing into values that are
+objects on both sides; in every other case <code>b</code> wins wholesale (arrays
+and scalars replace, never concatenate). A <code>null</code> in <code>b</code> is an ordinary
+overwriting value here.</p>
+<h3><code>jsonext_merge_shallow(a: ref Json, b: ref Json) -&gt; Json</code></h3>
+<p>Top-level object entries of <code>b</code> overwrite <code>a</code>'s without recursing.
+Non-object on either side: <code>b</code> wins wholesale.</p>
+<h3><code>jsonext_merge_patch(target: ref Json, patch: ref Json) -&gt; Json</code></h3>
+<p>RFC 7396 JSON Merge Patch. A non-object patch replaces the target; an
+object patch merges key by key and a <code>null</code> patch value <strong>deletes</strong>
+that key; a non-object target is treated as an empty object.</p>
+<h3><code>jsonext_diff_keys(a: ref Json, b: ref Json) -&gt; Vec&lt;str&gt;</code></h3>
+<p>Sorted top-level keys whose presence or (deep) value differs between
+two objects. Empty when deeply equal, and empty when either side is not
+an object (this is a key diff; compare non-objects with <code>json_equal</code>).</p>
+<h2>Query (<code>src/query.xh</code>)</h2>
+<h3><code>jsonext_to_int(v: ref Json) -&gt; Option&lt;int&gt;</code></h3>
+<p><code>Some</code> only for a number with an integral value fitting in <code>int</code>.</p>
+<h3><code>jsonext_is_empty(v: ref Json) -&gt; bool</code></h3>
+<p>True for <code>null</code>, <code>&quot;&quot;</code>, <code>[]</code>, <code>{}</code>. <code>0</code> and <code>false</code> are values, not
+absence, and are not empty.</p>
+<h3><code>jsonext_values(v: ref Json) -&gt; Vec&lt;Json&gt;</code></h3>
+<p>Child values in deterministic order: array elements in index order,
+object values in sorted-key order. Scalars yield an empty <code>Vec</code>.</p>
+<h3><code>jsonext_keys(v: ref Json) -&gt; Vec&lt;str&gt;</code></h3>
+<p>Sorted object keys; empty <code>Vec</code> for non-objects (the
+iterate-without-probing form of the stdlib's <code>json_keys</code>).</p>
+<h3><code>jsonext_find_key(v: ref Json, key: str) -&gt; Option&lt;Json&gt;</code></h3>
+<p>First value stored under <code>key</code> anywhere in the tree, depth-first with
+object keys visited in sorted order (deterministic). <code>None</code> when the
+key occurs nowhere.</p>
+<h3><code>jsonext_flatten(v: ref Json) -&gt; Option&lt;Vec&lt;Json&gt;&gt;</code></h3>
+<p>Deeply flattened array leaves in order; nested arrays opened
+recursively. <code>None</code> when <code>v</code> is not an array.</p>
+<h3><code>jsonext_depth(v: ref Json) -&gt; int</code></h3>
+<p>Scalars 0, empty container 1, each nested container level adds one.</p>
+<h3><code>jsonext_count_nodes(v: ref Json) -&gt; int</code></h3>
+<p>The value itself plus every descendant.</p>
+<h2>Text conveniences (<code>src/lib.xh</code>)</h2>
+<h3><code>jsonext_is_valid(text: str) -&gt; bool</code></h3>
+<p>True when <code>text</code> is one complete JSON document (trailing junk fails).</p>
+<h3><code>jsonext_parse_error(text: str) -&gt; Option&lt;str&gt;</code></h3>
+<p><code>&quot;byte &lt;position&gt;: &lt;message&gt;&quot;</code>, or <code>None</code> when the text parses. For
+diagnostics; programmatic handling should probe <code>json_parse</code>'s
+<code>Result&lt;Json, JsonError&gt;</code>.</p>
+<h3><code>jsonext_parse_or(text: str, fallback: ref Json) -&gt; Json</code></h3>
+<p>Parse, or yield <code>fallback</code> on any error. Never panics on bad input.</p>
+<h3><code>jsonext_compact(text: str) -&gt; Option&lt;str&gt;</code></h3>
+<p>Parse and re-emit compactly (sorted keys, no spaces). <code>None</code> on
+invalid input.</p>
+<h3><code>jsonext_pretty_text(text: str) -&gt; Option&lt;str&gt;</code></h3>
+<p>Parse and re-emit pretty-printed (the stdlib two-space layout). <code>None</code>
+on invalid input.</p>
+<h3><code>jsonext_equal_text(a: str, b: str) -&gt; bool</code></h3>
+<p>True only when both texts parse and the values are deep-equal (key
+order and whitespace ignored; array order matters).</p>
+<h3><code>jsonext_stringify_pretty_indent(v: ref Json, width: int) -&gt; str</code></h3>
+<p>Pretty-print with <code>width</code> spaces per level (clamped to 0..8; width 0
+still breaks lines). Sorted keys, one element per line, empty
+containers as <code>[]</code> / <code>{}</code>. For the standard two-space form prefer the
+stdlib <code>json_stringify_pretty</code>.</p>
+ </section><section class="block" id="api-index"> <h2>API index</h2> <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p> <pre>pulse jsonext_is_valid(text: str) -&gt; bool
+pulse jsonext_parse_error(text: str) -&gt; Option&lt;str&gt;
+pulse jsonext_parse_or(text: str, fallback: ref Json) -&gt; Json
+pulse jsonext_compact(text: str) -&gt; Option&lt;str&gt;
+pulse jsonext_pretty_text(text: str) -&gt; Option&lt;str&gt;
+pulse jsonext_equal_text(a: str, b: str) -&gt; bool
+pulse jsonext_stringify_pretty_indent(v: ref Json, width: int) -&gt; str
+pulse jsonext_merge(a: ref Json, b: ref Json) -&gt; Json
+pulse jsonext_merge_shallow(a: ref Json, b: ref Json) -&gt; Json
+pulse jsonext_merge_patch(target: ref Json, patch: ref Json) -&gt; Json
+pulse jsonext_diff_keys(a: ref Json, b: ref Json) -&gt; Vec&lt;str&gt;
+forge JsonextPath
+pulse jsonext_get_path(v: ref Json, path: str) -&gt; Option&lt;Json&gt;
+pulse jsonext_has_path(v: ref Json, path: str) -&gt; bool
+pulse jsonext_get_path_str(v: ref Json, path: str) -&gt; Option&lt;str&gt;
+pulse jsonext_get_path_bool(v: ref Json, path: str) -&gt; Option&lt;bool&gt;
+pulse jsonext_get_path_float(v: ref Json, path: str) -&gt; Option&lt;float&gt;
+pulse jsonext_get_path_int(v: ref Json, path: str) -&gt; Option&lt;int&gt;
+pulse jsonext_get_path_str_or(v: ref Json, path: str, fallback: str) -&gt; str
+pulse jsonext_get_path_int_or(v: ref Json, path: str, fallback: int) -&gt; int
+pulse jsonext_get_path_bool_or(v: ref Json, path: str, fallback: bool) -&gt; bool
+pulse jsonext_set_path(v: ref Json, path: str, value: ref Json) -&gt; Option&lt;Json&gt;
+pulse jsonext_remove_path(v: ref Json, path: str) -&gt; Option&lt;Json&gt;
+pulse jsonext_to_int(v: ref Json) -&gt; Option&lt;int&gt;
+pulse jsonext_is_empty(v: ref Json) -&gt; bool
+pulse jsonext_values(v: ref Json) -&gt; Vec&lt;Json&gt;
+pulse jsonext_keys(v: ref Json) -&gt; Vec&lt;str&gt;
+pulse jsonext_find_key(v: ref Json, key: str) -&gt; Option&lt;Json&gt;
+pulse jsonext_flatten(v: ref Json) -&gt; Option&lt;Vec&lt;Json&gt;&gt;
+pulse jsonext_depth(v: ref Json) -&gt; int
+pulse jsonext_count_nodes(v: ref Json) -&gt; int</pre> </section><p class="muted">Fetched from the publisher's repository at commit
+<code>5810310110</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>  </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/json">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/json" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/json/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Viewing</span><strong>v0.1.0 (v0.1.0)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.0</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>unsigned (legacy entry; commit + checksum still enforced)</li>  </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add json</pre><button type="button" class="copy" data-copy="xpm add json">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "json"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/json.svg" alt="Spore v0.1.0"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/json.svg)](https://xphage-lang.github.io/Spore/packages/json.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/json">github.com/AeonCoreX-Lab/json</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/docs/api.md">API Reference</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/json">github.com/AeonCoreX-Lab/json</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#json</span><span>#path</span><span>#merge</span><span>#patch</span><span>#query</span><span>#data</span></div></section> </aside> </div> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

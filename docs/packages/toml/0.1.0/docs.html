@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for toml 0.1.0, fetched from the publisher's repository at the pinned release commit."><meta name="theme-color" content="#0D0D1A"><title>toml documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>toml <span class="pkgver">v0.1.0</span> <span class="verbadge sig-unsigned">unsigned</span></h1> <p class="lede">TOML parser and serializer for XPhage: tables, arrays of tables, dotted keys, inline tables, datetimes and typed configuration reads</p> <div class="kwtags"><a href="/Spore/keywords/toml.html">#toml</a><a href="/Spore/keywords/config.html">#config</a><a href="/Spore/keywords/parser.html">#parser</a><a href="/Spore/keywords/serializer.html">#serializer</a><a href="/Spore/keywords/data.html">#data</a></div>  <p class="yanked-note">You are viewing v0.1.0; the latest release is <a href="/Spore/packages/toml.html">v0.1.1</a>.</p> </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/toml/0.1.0.html">Overview</a> <a href="/Spore/packages/toml/versions.html">2 Versions</a> <a href="/Spore/packages/toml/0.1.0/docs.html" class="active" aria-current="page">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/toml">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain">  <nav class="docnav" aria-label="Documentation pages"> <a href="#getting-started">Getting Started</a><a href="#api-reference">API Reference</a> </nav> <section class="block md" id="getting-started"> <h1>Getting Started with toml</h1>
+<p><code>toml</code> parses and serializes TOML in XPhage. There is no TOML module in
+the standard library, so this package is the whole surface: <code>toml_parse</code>,
+typed configuration reads, merging, and <code>toml_stringify</code>.</p>
+<h2>Install</h2>
+<pre><code class="language-sh">xpm add toml
+</code></pre>
+<p>Requires XPhage ≥ 0.1.0. No dependencies beyond the standard library.</p>
+<h2>Parse and read configuration</h2>
+<pre><code class="language-xphage">~link &quot;toml&quot;
+
+pulse main() {
+    atom text = &quot;title = \&quot;demo\&quot;\n\n[server]\nhost = \&quot;localhost\&quot;\nport = 8080\n&quot;
+    atom doc = toml_parse_or(text, toml_table_empty())
+
+    atom host = toml_get_path_str_or(doc, &quot;server.host&quot;, &quot;127.0.0.1&quot;)
+    atom port = toml_get_path_int_or(doc, &quot;server.port&quot;, 80)
+    beam f&quot;{host}:{port}&quot;
+}
+</code></pre>
+<p>Dotted paths walk tables by key and arrays by numeric segment
+(<code>items.1.name</code>). The <code>_or</code> getters return your fallback when the path
+is missing <strong>or</strong> the value has the wrong kind — exactly what
+configuration code wants, and the fallback is explicit at the call site.</p>
+<p>When invalid input should be an error you handle, probe the <code>Result</code>:</p>
+<pre><code class="language-xphage">atom r = toml_parse(text)
+probe r {
+    diverge Result.Ok(doc) -&gt; { beam toml_stringify(doc) }
+    diverge Result.Err(e) -&gt; { beam f&quot;bad TOML at line {e.line}: {e.message}&quot; }
+}
+</code></pre>
+<p><code>toml_parse_error(text)</code> gives the same as one string;
+<code>toml_is_valid(text)</code> as a bool.</p>
+<h2>What parses</h2>
+<p>Tables, arrays of tables, dotted and quoted keys, inline tables,
+nested arrays, all four string forms, hex/octal/binary integers,
+floats with <code>inf</code>/<code>nan</code>, booleans, comments, and datetimes:</p>
+<pre><code class="language-toml">title = &quot;demo&quot;
+created = 1979-05-27T07:32:00Z
+ports = [8000, 8001]
+point = { x = 1, y = 2 }
+
+[server.tls]
+enabled = true
+
+[[items]]
+name = &quot;first&quot;
+
+[[items]]
+name = &quot;second&quot;
+</code></pre>
+<p>Duplicate keys, redefined tables, and type conflicts are parse errors
+with line numbers, as in TOML itself. The README lists the supported
+subset in full, including the honest limits (datetimes keep their
+source text; no calendar math).</p>
+<h2>Layer defaults under overrides</h2>
+<pre><code class="language-xphage">atom defaults = toml_parse_or(&quot;[server]\nhost = \&quot;127.0.0.1\&quot;\nport = 8080\n&quot;, toml_table_empty())
+atom user = toml_parse_or(&quot;[server]\nport = 9090\n&quot;, toml_table_empty())
+atom effective = toml_merge(defaults, user)
+// host from defaults, port from user; neither input is modified
+beam toml_stringify(effective)
+</code></pre>
+<p><code>toml_merge</code> recurses into tables present on both sides; every other
+value from the right replaces. <code>toml_stringify</code> emits canonical TOML:
+sorted keys, <code>[table]</code> and <code>[[array-of-tables]]</code> sections, so its
+output re-parses to an equal value.</p>
+<h2>Build values in code</h2>
+<pre><code class="language-xphage">atom doc = toml_table_empty()
+atom step = toml_set(doc, &quot;name&quot;, toml_string(&quot;demo&quot;))
+probe step {
+    diverge Option.Some(next) -&gt; { beam toml_stringify(next) }
+    diverge Option.None -&gt; { beam &quot;not a table&quot; }
+}
+</code></pre>
+<p>Builders are pure: <code>toml_set</code>, <code>toml_remove</code>, and <code>toml_push</code> return
+new values and leave their inputs unchanged.</p>
+<h2>Structuring your program</h2>
+<p>Start with one <code>.xp</code> file (see <code>examples/basic.xp</code> in the repository).
+As the program grows, split it: configuration rules as pure pulses in
+<code>.xh</code> logic modules, the entry point in a <code>.xp0</code> execution layer (see
+<code>examples/split/</code>). The library itself is built the same way —
+<code>src/model.xh</code>, <code>src/parser.xh</code>, <code>src/render.xh</code>, <code>src/lib.xh</code> — and
+the API is identical either way.</p>
+<h2>Next</h2>
+<ul>
+<li><a href="https://github.com/AeonCoreX-Lab/toml/blob/adfa7ebf07ed414b92afbda49f78c24387d8d330/docs/api.md">API Reference</a> — every pulse, with exact semantics.</li>
+</ul>
+ </section><section class="block md" id="api-reference"> <h1>toml — API Reference</h1>
+<p>All pulses use the <code>toml_</code> prefix; <code>tomlx_*</code> names are private helpers.
+Shared semantics: inputs are never modified; failure is
+<code>Option</code>/<code>Result</code> (parse errors carry a 1-based line number), never a
+panic or silent default (the <code>_or</code> forms are the explicit exception);
+key order is not preserved — output keys are sorted.</p>
+<h2>Types (<code>src/model.xh</code>)</h2>
+<pre><code class="language-xphage">enum TomlValue {
+    Str(str)
+    Int(int)
+    Float(float)
+    Bool(bool)
+    Datetime(str)                  // source text, shape-validated
+    Arr(Vec&lt;TomlValue&gt;)
+    Table(Map&lt;str, TomlValue&gt;)
+}
+
+forge TomlError {
+    line: int                      // 1-based
+    message: str
+}
+</code></pre>
+<p>A parsed document is always a <code>TomlValue.Table</code>.</p>
+<h2>Parsing and serialization</h2>
+<h3><code>toml_parse(text: str) -&gt; Result&lt;TomlValue, TomlError&gt;</code> (<code>src/parser.xh</code>)</h3>
+<p>Parse a complete TOML document in the supported subset (see the README
+for the full list): key/value pairs, bare/quoted/dotted keys, <code>[table]</code>
+and <code>[[array-of-tables]]</code> headers (including per-element sub-tables and
+defining implicit parents later), basic/literal/multiline strings with
+escapes, decimal/hex/octal/binary integers with underscores, floats
+with exponent/<code>inf</code>/<code>nan</code>, booleans, nested arrays with comments and
+trailing commas, inline tables, and RFC 3339-shaped datetimes kept as
+text. Duplicate keys, redefined tables, header-over-dotted-key,
+<code>[[...]]</code> over a static array, leading-zero integers, and other
+conflicts are <code>Err</code> with a line number. Value nesting deeper than 128
+levels is an error.</p>
+<h3><code>toml_stringify(doc: ref TomlValue) -&gt; str</code> (<code>src/render.xh</code>)</h3>
+<p>Serialize a document deterministically: sorted keys at every level,
+plain entries first, then <code>[sub-table]</code> sections, then
+<code>[[array-of-tables]]</code> sections; tables inside an array element render
+as inline tables. A non-table value serializes as its bare value text
+(not a complete document). Parse → stringify → parse preserves the
+value; comments/formatting/key order are not preserved.</p>
+<h3><code>toml_value_str(v: ref TomlValue) -&gt; str</code></h3>
+<p>One value as TOML text (the right-hand side of <code>key = ...</code>): strings
+quoted/escaped on one line, floats always with a decimal point or
+exponent (<code>3.0</code>, <code>inf</code>, <code>nan</code>), arrays and tables inline. Float
+rendering uses the language's 6-significant-digit formatting.</p>
+<h3>Text conveniences (<code>src/lib.xh</code>)</h3>
+<pre><code class="language-xphage">toml_is_valid(text: str) -&gt; bool
+toml_parse_error(text: str) -&gt; Option&lt;str&gt;          // &quot;line &lt;n&gt;: &lt;message&gt;&quot;
+toml_parse_or(text: str, fallback: ref TomlValue) -&gt; TomlValue
+toml_canonicalize(text: str) -&gt; Option&lt;str&gt;         // parse + canonical re-emit
+</code></pre>
+<h2>Constructors and builders</h2>
+<pre><code class="language-xphage">toml_string(s: str) -&gt; TomlValue
+toml_int(n: int) -&gt; TomlValue
+toml_float(x: float) -&gt; TomlValue
+toml_bool(b: bool) -&gt; TomlValue
+toml_datetime(text: str) -&gt; TomlValue   // stored as-is; parser validates shape
+toml_array_empty() -&gt; TomlValue
+toml_table_empty() -&gt; TomlValue
+toml_array(items: Vec&lt;TomlValue&gt;) -&gt; TomlValue
+toml_table(fields: Map&lt;str, TomlValue&gt;) -&gt; TomlValue
+toml_push(arr, item) -&gt; Option&lt;TomlValue&gt;      // copy with item appended
+toml_set(table, key, value) -&gt; Option&lt;TomlValue&gt;  // copy with key set/overwritten
+toml_remove(table, key) -&gt; Option&lt;TomlValue&gt;   // copy without key
+</code></pre>
+<p><code>toml_push</code>/<code>toml_set</code>/<code>toml_remove</code> return <code>None</code> when the target has
+the wrong kind; removing an absent key returns an equal table. Inputs
+are never modified.</p>
+<h2>Predicates and accessors</h2>
+<pre><code class="language-xphage">toml_kind(v) -&gt; str   // &quot;string&quot;|&quot;int&quot;|&quot;float&quot;|&quot;bool&quot;|&quot;datetime&quot;|&quot;array&quot;|&quot;table&quot;
+toml_is_string(v)  toml_is_int(v)     toml_is_float(v)  toml_is_bool(v)
+toml_is_datetime(v) toml_is_array(v)  toml_is_table(v)   // -&gt; bool
+
+toml_as_string(v) -&gt; Option&lt;str&gt;
+toml_as_int(v) -&gt; Option&lt;int&gt;
+toml_as_float(v) -&gt; Option&lt;float&gt;   // Float, or Int widened (only coercion)
+toml_as_bool(v) -&gt; Option&lt;bool&gt;
+toml_as_datetime(v) -&gt; Option&lt;str&gt;
+
+toml_get(v, key: str) -&gt; Option&lt;TomlValue&gt;   // table lookup
+toml_at(v, i: int) -&gt; Option&lt;TomlValue&gt;      // array index
+toml_len(v) -&gt; Option&lt;int&gt;                   // array/table size; None for scalars
+toml_keys(v) -&gt; Option&lt;Vec&lt;str&gt;&gt;             // sorted; None for non-tables
+toml_has(v, key: str) -&gt; bool
+</code></pre>
+<h2>Paths</h2>
+<p>Dotted path (<code>server.tls.enabled</code>, <code>items.0.name</code>): each segment is a
+table key, or an array index when the current value is an array and the
+segment is all digits. Keys containing <code>.</code> are not addressable by path
+(use <code>toml_get</code>). The empty path is the root value.</p>
+<pre><code class="language-xphage">toml_get_path(v, path: str) -&gt; Option&lt;TomlValue&gt;
+toml_has_path(v, path: str) -&gt; bool
+toml_get_path_str_or(v, path, fallback: str) -&gt; str
+toml_get_path_int_or(v, path, fallback: int) -&gt; int
+toml_get_path_float_or(v, path, fallback: float) -&gt; float
+toml_get_path_bool_or(v, path, fallback: bool) -&gt; bool
+</code></pre>
+<p>The <code>_or</code> forms return the fallback when the path does not resolve or
+the value has the wrong kind (<code>toml_get_path_float_or</code> also accepts an
+int, per the widening rule).</p>
+<h2>Equality and merge</h2>
+<h3><code>toml_equal(a: ref TomlValue, b: ref TomlValue) -&gt; bool</code></h3>
+<p>Deep structural equality. Int and float are different kinds (<code>1</code> ≠
+<code>1.0</code>); table key order is irrelevant, array order matters; datetimes
+compare as text.</p>
+<h3><code>toml_merge(a: ref TomlValue, b: ref TomlValue) -&gt; TomlValue</code></h3>
+<p>Deep merge for configuration layering: tables merge key by key
+recursively, every other value from <code>b</code> replaces <code>a</code>'s. Pure; inputs
+are not modified.</p>
+ </section><section class="block" id="api-index"> <h2>API index</h2> <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p> <pre>pulse toml_is_valid(text: str) -&gt; bool
+pulse toml_parse_error(text: str) -&gt; Option&lt;str&gt;
+pulse toml_parse_or(text: str, fallback: ref TomlValue) -&gt; TomlValue
+pulse toml_canonicalize(text: str) -&gt; Option&lt;str&gt;
+forge TomlError
+pulse toml_string(s: str) -&gt; TomlValue
+pulse toml_int(n: int) -&gt; TomlValue
+pulse toml_float(x: float) -&gt; TomlValue
+pulse toml_bool(b: bool) -&gt; TomlValue
+pulse toml_datetime(text: str) -&gt; TomlValue
+pulse toml_array_empty() -&gt; TomlValue
+pulse toml_table_empty() -&gt; TomlValue
+pulse toml_array(items: Vec&lt;TomlValue&gt;) -&gt; TomlValue
+pulse toml_table(fields: Map&lt;str, TomlValue&gt;) -&gt; TomlValue
+pulse toml_push(arr: ref TomlValue, item: ref TomlValue) -&gt; Option&lt;TomlValue&gt;
+pulse toml_set(table: ref TomlValue, key: str, value: ref TomlValue) -&gt; Option&lt;TomlValue&gt;
+pulse toml_remove(table: ref TomlValue, key: str) -&gt; Option&lt;TomlValue&gt;
+pulse toml_kind(v: ref TomlValue) -&gt; str
+pulse toml_is_string(v: ref TomlValue) -&gt; bool
+pulse toml_is_int(v: ref TomlValue) -&gt; bool
+pulse toml_is_float(v: ref TomlValue) -&gt; bool
+pulse toml_is_bool(v: ref TomlValue) -&gt; bool
+pulse toml_is_datetime(v: ref TomlValue) -&gt; bool
+pulse toml_is_array(v: ref TomlValue) -&gt; bool
+pulse toml_is_table(v: ref TomlValue) -&gt; bool
+pulse toml_as_string(v: ref TomlValue) -&gt; Option&lt;str&gt;
+pulse toml_as_int(v: ref TomlValue) -&gt; Option&lt;int&gt;
+pulse toml_as_float(v: ref TomlValue) -&gt; Option&lt;float&gt;
+pulse toml_as_bool(v: ref TomlValue) -&gt; Option&lt;bool&gt;
+pulse toml_as_datetime(v: ref TomlValue) -&gt; Option&lt;str&gt;
+pulse toml_get(v: ref TomlValue, key: str) -&gt; Option&lt;TomlValue&gt;
+pulse toml_at(v: ref TomlValue, i: int) -&gt; Option&lt;TomlValue&gt;
+pulse toml_len(v: ref TomlValue) -&gt; Option&lt;int&gt;
+pulse toml_keys(v: ref TomlValue) -&gt; Option&lt;Vec&lt;str&gt;&gt;
+pulse toml_has(v: ref TomlValue, key: str) -&gt; bool
+pulse toml_get_path(v: ref TomlValue, path: str) -&gt; Option&lt;TomlValue&gt;
+pulse toml_has_path(v: ref TomlValue, path: str) -&gt; bool
+pulse toml_get_path_str_or(v: ref TomlValue, path: str, fallback: str) -&gt; str
+pulse toml_get_path_int_or(v: ref TomlValue, path: str, fallback: int) -&gt; int
+pulse toml_get_path_float_or(v: ref TomlValue, path: str, fallback: float) -&gt; float
+pulse toml_get_path_bool_or(v: ref TomlValue, path: str, fallback: bool) -&gt; bool
+pulse toml_equal(a: ref TomlValue, b: ref TomlValue) -&gt; bool
+pulse toml_merge(a: ref TomlValue, b: ref TomlValue) -&gt; TomlValue
+forge TomlParser
+pulse toml_parse(text: str) -&gt; Result&lt;TomlValue, TomlError&gt;
+forge TomlHeader
+pulse toml_stringify(doc: ref TomlValue) -&gt; str
+pulse toml_value_str(v: ref TomlValue) -&gt; str</pre> </section><p class="muted">Fetched from the publisher's repository at commit
+<code>adfa7ebf07</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>  </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/toml">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/toml" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/toml/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Viewing</span><strong>v0.1.0 (v0.1.0)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.0</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>unsigned (legacy entry; commit + checksum still enforced)</li>  </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add toml</pre><button type="button" class="copy" data-copy="xpm add toml">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "toml"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/toml.svg" alt="Spore v0.1.0"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/toml.svg)](https://xphage-lang.github.io/Spore/packages/toml.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/toml">github.com/AeonCoreX-Lab/toml</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/toml/blob/adfa7ebf07ed414b92afbda49f78c24387d8d330/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/toml/blob/adfa7ebf07ed414b92afbda49f78c24387d8d330/docs/api.md">API Reference</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/toml">github.com/AeonCoreX-Lab/toml</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#toml</span><span>#config</span><span>#parser</span><span>#serializer</span><span>#data</span></div></section> </aside> </div> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

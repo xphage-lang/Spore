@@ -1,0 +1,363 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for test 0.1.1, fetched from the publisher's repository at the pinned release commit."><meta name="theme-color" content="#0D0D1A"><title>test documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>test <span class="pkgver">v0.1.1</span> <span class="verbadge sig-verified">signed (Ed25519 verified)</span></h1> <p class="lede">Assertions and test suites for XPhage programs, with value-checked failures and CI-friendly exit codes</p> <div class="kwtags"><a href="/Spore/keywords/test.html">#test</a><a href="/Spore/keywords/testing.html">#testing</a><a href="/Spore/keywords/assertions.html">#assertions</a><a href="/Spore/keywords/unit-test.html">#unit-test</a></div>   </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/test/0.1.1.html">Overview</a> <a href="/Spore/packages/test/versions.html">2 Versions</a> <a href="/Spore/packages/test/0.1.1/docs.html" class="active" aria-current="page">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/test">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain">  <nav class="docnav" aria-label="Documentation pages"> <a href="#getting-started">Getting Started</a><a href="#api-reference">API Reference</a><a href="#examples">Examples</a> </nav> <section class="block md" id="getting-started"> <h1>Getting Started with test</h1>
+<p><code>test</code> gives XPhage programs assertions and suites with value-checked
+failure messages and CI-friendly exit codes. A test program is an
+ordinary program — no discovery, no runner, no attributes.</p>
+<h2>Add the dependency</h2>
+<pre><code class="language-toml"># xpm.toml
+[dependencies]
+test = &quot;0.1.0&quot;
+</code></pre>
+<pre><code class="language-xphage">~link &quot;test&quot;
+</code></pre>
+<p>Requires XPhage 0.1.0 or later.</p>
+<h2>Write a suite</h2>
+<pre><code class="language-xphage">~link &quot;test&quot;
+
+pulse main() -&gt; int {
+    shadow s = test_new(&quot;my library&quot;)
+    test_case(s, &quot;parsing&quot;)
+    test_assert_eq_int(s, parse_count(&quot;a,b,c&quot;), 3, &quot;three items&quot;)
+    test_assert_eq_str(s, greet(&quot;Nahid&quot;), &quot;Hello, Nahid!&quot;, &quot;greeting&quot;)
+    test_case(s, &quot;errors&quot;)
+    test_assert_false(s, is_valid(&quot;&quot;), &quot;empty input rejected&quot;)
+    return test_finish(s)
+}
+</code></pre>
+<ul>
+<li><code>test_new(name)</code> starts a suite and prints its header.</li>
+<li><code>test_case(suite, name)</code> groups checks; failures are reported as
+<code>case: label (expected …, got …)</code>.</li>
+<li><code>test_finish(suite)</code> prints the summary and returns the exit code:
+<code>0</code> when everything passed, <code>1</code> otherwise. Return it from <code>main</code>, or
+call <code>test_exit(suite)</code> to exit directly.</li>
+<li>An empty suite <strong>fails</strong>: zero checks usually means the tests never
+ran, and that must not look green in CI.</li>
+</ul>
+<h2>Assertions return their result</h2>
+<p>Every assertion returns <code>bool</code>, so dependent checks can be skipped
+cleanly instead of cascading:</p>
+<pre><code class="language-xphage">if test_assert(s, file_exists(path), &quot;fixture present&quot;) {
+    test_assert_contains(s, read(path), &quot;expected text&quot;, &quot;fixture content&quot;)
+}
+</code></pre>
+<h2>Several suites, one program</h2>
+<p>Suites are values, not global state. Run as many as you like and combine
+the codes:</p>
+<pre><code class="language-xphage">shadow a = test_new(&quot;parser&quot;)
+shadow b = test_new(&quot;renderer&quot;)
+// ... assertions ...
+atom code_a = test_finish(a)
+atom code_b = test_finish(b)
+if code_a != 0 || code_b != 0 { return 1 }
+return 0
+</code></pre>
+<p>This package's own test suite uses that to verify failure recording: a
+second, deliberately failing suite whose expected failures are asserted
+on by the first.</p>
+<h2>Where tests fit in the modular architecture</h2>
+<p>Logic belongs in <code>.xh</code> modules — pure pulses over values — and that is
+exactly what assertions drive. Keep the execution layer (<code>.xp0</code>) thin:
+parse, call logic, print, exit. If a decision matters, it lives in logic
+where a suite can reach it. Small programs can start single-file (<code>.xp</code>)
+with code and tests together, as in <code>examples/calculator_test.xp</code>, and
+split later without changing how anything is tested.</p>
+<h2>Running in CI</h2>
+<p>Build the test program and run it; the exit code is the gate. With XPM
+as a path or registry dependency that is just <code>xpm run</code> in the test
+project. This repository's <code>tests/run_tests.sh</code> shows the direct
+compiler invocation used when no consumer project exists yet.</p>
+ </section><section class="block md" id="api-reference"> <h1>test API Reference</h1>
+<p>All pulses are prefixed <code>test_</code>. A <code>TestSuite</code> is an explicit value
+passed to every call; assertions take it as <code>mut_ref</code>, readers by value.</p>
+<h2>Type</h2>
+<h3><code>TestSuite</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td><code>str</code></td>
+<td>suite name, printed in header and summary</td>
+</tr>
+<tr>
+<td><code>current</code></td>
+<td><code>str</code></td>
+<td>current case name (<code>&quot;&quot;</code> before the first <code>test_case</code>)</td>
+</tr>
+<tr>
+<td><code>passed</code></td>
+<td><code>int</code></td>
+<td>passing checks so far</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td><code>int</code></td>
+<td>failing checks so far</td>
+</tr>
+<tr>
+<td><code>failures</code></td>
+<td><code>Vec&lt;str&gt;</code></td>
+<td>every failure message, in order</td>
+</tr>
+</tbody>
+</table>
+<h2>Suites (<code>src/suite.xh</code>)</h2>
+<h3><code>test_new(name) -&gt; TestSuite</code></h3>
+<p>Start a suite; prints <code>== name ==</code> immediately so a hanging or crashing
+test still shows which suite was running.</p>
+<h3><code>test_case(suite, name)</code></h3>
+<p>Begin a named case; prints <code>-- name</code>. Subsequent failures are reported
+under this name.</p>
+<h3><code>test_pass(suite, label) -&gt; bool</code> / <code>test_fail(suite, label) -&gt; bool</code></h3>
+<p>Record a manual outcome.</p>
+<h3><code>test_passed_count(suite) -&gt; int</code> / <code>test_failed_count(suite) -&gt; int</code></h3>
+<p>Running counts.</p>
+<h3><code>test_all_passed(suite) -&gt; bool</code></h3>
+<p>True when at least one check ran and none failed. An empty suite is not
+a pass.</p>
+<h3><code>test_summary(suite) -&gt; str</code></h3>
+<p><code>&quot;name: P passed, F failed&quot;</code>, plus a <code>failures:</code> list when there are
+any. No trailing newline.</p>
+<h3><code>test_finish(suite) -&gt; int</code></h3>
+<p>Print the summary and <code>ALL TESTS PASSED</code> / <code>TESTS FAILED</code>; return the
+exit code a test program should use (0 pass, 1 fail — including empty).</p>
+<h3><code>test_exit(suite)</code></h3>
+<p>Print the summary and exit the process with <code>test_finish</code>'s code.</p>
+<h3><code>test_version() -&gt; str</code></h3>
+<p>The package version (<code>&quot;0.1.0&quot;</code>), matching <code>VERSION</code> and <code>xpm.toml</code>.</p>
+<h2>Assertions (<code>src/assert.xh</code>)</h2>
+<p>Each records the outcome, prints <code>ok   - label</code> or
+<code>FAIL - case: label (detail)</code>, and returns the boolean result.</p>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_assert(suite, cond, label)</code></td>
+<td><code>cond</code> is true</td>
+</tr>
+<tr>
+<td><code>test_assert_false(suite, cond, label)</code></td>
+<td><code>cond</code> is false</td>
+</tr>
+<tr>
+<td><code>test_assert_eq_int(suite, actual, expected, label)</code></td>
+<td>int equality</td>
+</tr>
+<tr>
+<td><code>test_assert_ne_int(suite, actual, unexpected, label)</code></td>
+<td>int inequality</td>
+</tr>
+<tr>
+<td><code>test_assert_eq_str(suite, actual, expected, label)</code></td>
+<td>string equality</td>
+</tr>
+<tr>
+<td><code>test_assert_ne_str(suite, actual, unexpected, label)</code></td>
+<td>string inequality</td>
+</tr>
+<tr>
+<td><code>test_assert_eq_bool(suite, actual, expected, label)</code></td>
+<td>bool equality</td>
+</tr>
+<tr>
+<td><code>test_assert_near(suite, actual, expected, epsilon, label)</code></td>
+<td>`</td>
+</tr>
+<tr>
+<td><code>test_assert_contains(suite, haystack, needle, label)</code></td>
+<td>substring present</td>
+</tr>
+<tr>
+<td><code>test_assert_not_contains(suite, haystack, needle, label)</code></td>
+<td>substring absent</td>
+</tr>
+<tr>
+<td><code>test_assert_starts_with(suite, s, prefix, label)</code></td>
+<td>prefix</td>
+</tr>
+<tr>
+<td><code>test_assert_ends_with(suite, s, suffix, label)</code></td>
+<td>suffix</td>
+</tr>
+<tr>
+<td><code>test_assert_between(suite, actual, lo, hi, label)</code></td>
+<td><code>lo ≤ actual ≤ hi</code></td>
+</tr>
+</tbody>
+</table>
+<p>Failure details always show expected and actual values. There is no
+generic <code>test_assert_eq&lt;T&gt;</code> by design: without a <code>Display</code> bound the
+message could not show the values.</p>
+<h2>New in 0.1.1</h2>
+<ul>
+<li><code>test_assert_gt_int</code> — see the source comments in <code>src/lib.xh</code> for the exact signature and semantics. Requires XPhage 0.1.1.</li>
+</ul>
+ </section><section class="block md" id="examples"> <h1>test Examples</h1>
+<h2>Single-file (<code>.xp</code>) — code and tests together</h2>
+<p><a href="https://github.com/AeonCoreX-Lab/test/blob/d3676c7eaec4bc181cfa0fe78de556af2cf7b80a/examples/calculator_test.xp"><code>examples/calculator_test.xp</code></a> is the
+beginner form: the code under test and its suite in one file.</p>
+<pre><code class="language-console">$ ./calculator_test
+== calculator ==
+-- add
+ok   - 2 + 3
+ok   - -1 + 1
+-- clamp
+ok   - inside range
+ok   - below range
+ok   - above range
+calculator: 5 passed, 0 failed
+ALL TESTS PASSED
+</code></pre>
+<h2>Testing a logic layer (<code>.xh</code>)</h2>
+<p>As a program grows into the tri-modular shape, the logic lives in <code>.xh</code>
+modules and the execution layer (<code>.xp0</code>) stays thin. Tests drive the
+logic directly — pure pulses in, asserted values out:</p>
+<pre><code class="language-xphage">// tests/test_greet.xp -- greet.xh holds greet_app()/greet_line()
+~link &quot;test&quot;
+~link &quot;cli&quot;
+
+pulse main() -&gt; int {
+    shadow s = test_new(&quot;greet logic&quot;)
+    shadow app = greet_app()
+    atom args: Vec&lt;str&gt; = spawn Vec&lt;str&gt; { }
+    args.push(&quot;--upper&quot;)
+    args.push(&quot;World&quot;)
+    atom res = cli_parse(app, args)
+    test_assert(s, res.ok, &quot;arguments parse&quot;)
+    test_assert_eq_str(s, greet_line(res), &quot;HELLO, WORLD!&quot;, &quot;shouted greeting&quot;)
+    return test_finish(s)
+}
+</code></pre>
+<p>(The <code>cli</code> package's own suite works exactly this way against its pure
+parser.)</p>
+<h2>Verifying failure behaviour</h2>
+<p>Suites are values, so a suite can assert on another suite — including a
+deliberately failing one. This package's own tests do that to prove
+failures are recorded with their detail and that <code>test_finish</code> returns</p>
+<ol>
+<li>See <code>tests/test_test.xp</code>.</li>
+</ol>
+<h2>Compiling the example inside this repository</h2>
+<p>In a consumer project XPM passes the package sources automatically.
+Inside this repository, compile explicitly (stdlib first, then the
+package, then the example) — <code>tests/run_tests.sh</code> shows the file list:</p>
+<pre><code class="language-sh">export XPHAGE_HOME=/path/to/xphage-release-or-source-tree
+BIN=$XPHAGE_HOME/bin/xphage        # or build/llvm/xphage in a source tree
+LIB=$XPHAGE_HOME/library
+$BIN build -o calculator_test \
+  $LIB/core/core.xh $LIB/string/string.xh $LIB/io/io.xh $LIB/os/os.xh \
+  src/suite.xh src/assert.xh src/lib.xh \
+  examples/calculator_test.xp
+./calculator_test
+</code></pre>
+<p>A runnable tri-modular version lives in <a href="https://github.com/AeonCoreX-Lab/test/blob/d3676c7eaec4bc181cfa0fe78de556af2cf7b80a/examples/tri-modular/calculator.xh"><code>examples/tri-modular/calculator.xh</code></a> with its same-basename <code>.xp0</code> execution layer beside it.</p>
+ </section><section class="block" id="api-index"> <h2>API index</h2> <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p> <pre>pulse test_assert(suite: mut_ref TestSuite, cond: bool, label: str) -&gt; bool
+pulse test_assert_false(suite: mut_ref TestSuite, cond: bool, label: str) -&gt; bool
+pulse test_assert_eq_int(suite: mut_ref TestSuite, actual: int, expected: int, label: str) -&gt; bool
+pulse test_assert_ne_int(suite: mut_ref TestSuite, actual: int, unexpected: int, label: str) -&gt; bool
+pulse test_assert_eq_str(suite: mut_ref TestSuite, actual: str, expected: str, label: str) -&gt; bool
+pulse test_assert_ne_str(suite: mut_ref TestSuite, actual: str, unexpected: str, label: str) -&gt; bool
+pulse test_assert_eq_bool(suite: mut_ref TestSuite, actual: bool, expected: bool, label: str) -&gt; bool
+pulse test_assert_near(suite: mut_ref TestSuite, actual: float, expected: float, epsilon: float, label: str) -&gt; bool
+pulse test_assert_contains(suite: mut_ref TestSuite, haystack: str, needle: str, label: str) -&gt; bool
+pulse test_assert_not_contains(suite: mut_ref TestSuite, haystack: str, needle: str, label: str) -&gt; bool
+pulse test_assert_starts_with(suite: mut_ref TestSuite, s: str, prefix: str, label: str) -&gt; bool
+pulse test_assert_ends_with(suite: mut_ref TestSuite, s: str, suffix: str, label: str) -&gt; bool
+pulse test_assert_between(suite: mut_ref TestSuite, actual: int, lo: int, hi: int, label: str) -&gt; bool
+pulse test_version() -&gt; str
+pulse test_total_count(s: TestSuite) -&gt; int
+pulse test_assert_gt_int(s: mut_ref TestSuite, actual: int, bound: int, label: str) -&gt; bool
+pulse test_assert_lt_int(s: mut_ref TestSuite, actual: int, bound: int, label: str) -&gt; bool
+forge TestSuite
+pulse test_new(name: str) -&gt; TestSuite
+pulse test_case(suite: mut_ref TestSuite, name: str) -&gt; void
+pulse test_pass(suite: mut_ref TestSuite, label: str) -&gt; bool
+pulse test_fail(suite: mut_ref TestSuite, label: str) -&gt; bool
+pulse test_passed_count(suite: TestSuite) -&gt; int
+pulse test_failed_count(suite: TestSuite) -&gt; int
+pulse test_all_passed(suite: TestSuite) -&gt; bool
+pulse test_summary(suite: TestSuite) -&gt; str
+pulse test_finish(suite: TestSuite) -&gt; int
+pulse test_exit(suite: TestSuite) -&gt; void</pre> </section><p class="muted">Fetched from the publisher's repository at commit
+<code>d3676c7eae</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>  </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/test">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/test" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/test/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Latest</span><strong>v0.1.1 (v0.1.1)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.1</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>signed (Ed25519 verified)</li> <li><span>Public key</span><code title="ed25519:76ebbf7d87a537f6010366732a5c2ed16a5d051baa0f48caa2bb47d19848d25a">ed25519:76ebbf7d87a537f6&hellip;</code></li> </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add test</pre><button type="button" class="copy" data-copy="xpm add test">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "test"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/test.svg" alt="Spore v0.1.1"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/test.svg)](https://xphage-lang.github.io/Spore/packages/test.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/test">github.com/AeonCoreX-Lab/test</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/test/blob/d3676c7eaec4bc181cfa0fe78de556af2cf7b80a/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/test/blob/d3676c7eaec4bc181cfa0fe78de556af2cf7b80a/docs/api-reference.md">API Reference</a></li><li><a href="https://github.com/AeonCoreX-Lab/test/blob/d3676c7eaec4bc181cfa0fe78de556af2cf7b80a/docs/examples.md">Examples</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/test">github.com/AeonCoreX-Lab/test</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#test</span><span>#testing</span><span>#assertions</span><span>#unit-test</span></div></section> </aside> </div> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

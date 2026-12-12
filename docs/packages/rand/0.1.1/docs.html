@@ -1,0 +1,372 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for rand 0.1.1, fetched from the publisher's repository at the pinned release commit."><meta name="theme-color" content="#0D0D1A"><title>rand documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>rand <span class="pkgver">v0.1.1</span> <span class="verbadge sig-verified">signed (Ed25519 verified)</span></h1> <p class="lede">Seeded randomness for XPhage: choice, shuffle, sample, weighted picks, random strings and UUID-shaped ids, deterministic from a seed</p> <div class="kwtags"><a href="/Spore/keywords/random.html">#random</a><a href="/Spore/keywords/rng.html">#rng</a><a href="/Spore/keywords/shuffle.html">#shuffle</a><a href="/Spore/keywords/uuid.html">#uuid</a><a href="/Spore/keywords/games.html">#games</a></div>   </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/rand/0.1.1.html">Overview</a> <a href="/Spore/packages/rand/versions.html">2 Versions</a> <a href="/Spore/packages/rand/0.1.1/docs.html" class="active" aria-current="page">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/rand">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain">  <nav class="docnav" aria-label="Documentation pages"> <a href="#getting-started">Getting Started</a><a href="#api-reference">API Reference</a> </nav> <section class="block md" id="getting-started"> <h1>Getting Started with rand</h1>
+<p><code>rand</code> is seeded randomness for XPhage: choice, shuffle, sample, weighted
+picks, random strings and UUID-shaped ids, all deterministic from a seed.
+The generator is the stdlib <code>math</code> module's <code>Rng</code> (splitmix64, explicit
+state) — this package adds the layer programs reach for on top of it.</p>
+<blockquote>
+<p><strong>Not cryptographic.</strong> Everything here is determined by the seed. Never
+use it for tokens, passwords, keys or anything an attacker benefits from
+predicting. See the README for the full warning.</p>
+</blockquote>
+<h2>Install</h2>
+<pre><code class="language-sh">xpm add rand
+</code></pre>
+<p>Requires XPhage 0.1.0 or later. Then link it:</p>
+<pre><code class="language-xphage">~link &quot;rand&quot;
+</code></pre>
+<h2>Seed, then draw</h2>
+<pre><code class="language-xphage">~link &quot;rand&quot;
+
+pulse main() {
+    shadow rng = rand_new(42)
+    beam f&quot;die roll: {rand_int(rng, 1, 6)}&quot;
+    beam f&quot;coin: {rand_coin(rng)}&quot;
+    beam f&quot;float: {rand_float(rng)}&quot;
+}
+</code></pre>
+<p>Run it twice: identical output. Change the seed and the whole stream
+moves. That reproducibility is the feature — pin a seed in a test, a
+fixture or a game level and every machine agrees on the values.</p>
+<p>Three ways to seed:</p>
+<pre><code class="language-xphage">shadow a = rand_new(42)                    // int seed (negatives wrap)
+shadow b = rand_new_u64(18446744073709551615u64)  // full u64 range
+shadow c = rand_new_from_str(&quot;level-3&quot;)    // named stream, FNV-1a seeded
+</code></pre>
+<p>There is no hidden global generator and no clock seeding. If you want a
+different stream each run, seed from something that changes — a timestamp
+from the stdlib <code>os</code> module, say — and make that choice visible in code.</p>
+<h2>Numbers</h2>
+<pre><code class="language-xphage">shadow rng = rand_new(7)
+atom damage = rand_int(rng, 5, 15)          // inclusive both ends, unbiased
+atom speed = rand_float_range(rng, 0.5, 1.5)
+atom crit = rand_chance(rng, 0.25)          // true 25% of the time
+atom spread = rand_gaussian(rng, 0.0, 1.0)  // normal, mean 0, stddev 1
+</code></pre>
+<p><code>rand_int</code> panics if <code>lo &gt; hi</code> (a programming error, like the stdlib).
+When the size comes from data, use the <code>Option</code>-returning forms:</p>
+<pre><code class="language-xphage">probe rand_below(rng, items.len()) {
+    diverge Option.Some(index) -&gt; { beam f&quot;picked index {index}&quot; }
+    diverge Option.None -&gt; { beam &quot;nothing to pick from&quot; }
+}
+</code></pre>
+<h2>Choosing and shuffling</h2>
+<pre><code class="language-xphage">shadow colours: Vec&lt;str&gt; = spawn Vec&lt;str&gt; { }
+colours.push(&quot;red&quot;); colours.push(&quot;green&quot;); colours.push(&quot;blue&quot;); colours.push(&quot;gold&quot;)
+
+probe rand_choice(rng, colours) {
+    diverge Option.Some(colour) -&gt; { beam f&quot;chosen: {colour}&quot; }
+    diverge Option.None -&gt; { beam &quot;empty&quot; }
+}
+
+atom shuffled = rand_shuffled(rng, colours)  // copy; `colours` unchanged
+atom hand = rand_sample(rng, colours, 2)     // 2 distinct, random order
+</code></pre>
+<p><code>rand_choice</code>, <code>rand_shuffled</code> and <code>rand_sample</code> are generic: they work
+for <code>Vec&lt;int&gt;</code>, <code>Vec&lt;str&gt;</code>, <code>Vec&lt;YourForge&gt;</code>, …</p>
+<p>Weighted picks (loot tables, rarity tiers):</p>
+<pre><code class="language-xphage">shadow weights: Vec&lt;int&gt; = spawn Vec&lt;int&gt; { }
+weights.push(70); weights.push(25); weights.push(5)   // common, rare, epic
+probe rand_weighted_index(rng, weights) {
+    diverge Option.Some(tier) -&gt; { beam f&quot;tier {tier}&quot; }
+    diverge Option.None -&gt; { beam &quot;no positive weights&quot; }
+}
+</code></pre>
+<h2>Text and ids</h2>
+<pre><code class="language-xphage">beam rand_alphanumeric(rng, 8)    // e.g. a short fixture code
+beam rand_hex(rng, 16)
+beam rand_uuid(rng)               // version-4-shaped, seed-determined
+beam rand_string(rng, 6, &quot;ABCDEF0123456789&quot;)
+</code></pre>
+<p><code>rand_uuid</code> sets the version-4 and variant bits, so it parses anywhere a
+UUID is expected — but it is reproducible from the seed, which is exactly
+why it must not be used where unguessability matters.</p>
+<h2>Mixing with the stdlib</h2>
+<p>The generator type is the stdlib <code>Rng</code>, so stdlib pulses work on the same
+stream:</p>
+<pre><code class="language-xphage">shadow rng = rand_new(42)
+atom a = rand_int(rng, 1, 100)
+atom b = rng_int(rng, 1, 100)     // stdlib pulse, same stream
+</code></pre>
+<h2>Where next</h2>
+<ul>
+<li><a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/docs/api.md">API Reference</a> — every pulse, grouped by module.</li>
+<li><code>examples/basic.xp</code> in the repository — a complete single-file program.</li>
+<li><code>examples/modular/</code> — game logic in <code>.xh</code>, execution in <code>.xp0</code>.</li>
+</ul>
+ </section><section class="block md" id="api-reference"> <h1>rand API Reference</h1>
+<p>Link with <code>~link &quot;rand&quot;</code>; XPM merges every <code>src/*.xh</code>, so all modules
+below arrive together. The generator type is the stdlib <code>Rng</code>
+(splitmix64, explicit state): pass it as <code>mut_ref</code> — in practice, keep it
+in a <code>shadow</code> binding and pass it to each draw. Same seed → same stream
+on every backend, forever.</p>
+<p><strong>Not cryptographic.</strong> See the README warning before using any of this
+near a secret.</p>
+<h2>Generator and numeric draws (<code>src/generator.xh</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rand_new</code></td>
+<td><code>(seed: int) -&gt; Rng</code></td>
+<td>Negative seeds wrap into the u64 state space.</td>
+</tr>
+<tr>
+<td><code>rand_new_u64</code></td>
+<td><code>(seed: u64) -&gt; Rng</code></td>
+<td>Full-range seed.</td>
+</tr>
+<tr>
+<td><code>rand_new_from_str</code></td>
+<td><code>(seed_text: str) -&gt; Rng</code></td>
+<td>FNV-1a 64 over the bytes; same text → same stream. A seeding hash, not a password hash.</td>
+</tr>
+<tr>
+<td><code>rand_next_u64</code></td>
+<td><code>(r: mut_ref Rng) -&gt; u64</code></td>
+<td>Raw 64-bit draw.</td>
+</tr>
+<tr>
+<td><code>rand_int</code></td>
+<td><code>(r: mut_ref Rng, lo: int, hi: int) -&gt; int</code></td>
+<td>Uniform in <code>[lo, hi]</code>, inclusive, unbiased. <strong>Panics when <code>lo &gt; hi</code>.</strong></td>
+</tr>
+<tr>
+<td><code>rand_below</code></td>
+<td><code>(r: mut_ref Rng, n: int) -&gt; Option&lt;int&gt;</code></td>
+<td>Uniform in <code>[0, n)</code>; <code>None</code> when <code>n &lt;= 0</code>.</td>
+</tr>
+<tr>
+<td><code>rand_float</code></td>
+<td><code>(r: mut_ref Rng) -&gt; float</code></td>
+<td>Uniform in <code>[0.0, 1.0)</code>.</td>
+</tr>
+<tr>
+<td><code>rand_float_range</code></td>
+<td><code>(r: mut_ref Rng, lo: float, hi: float) -&gt; float</code></td>
+<td>Uniform in <code>[lo, hi)</code>.</td>
+</tr>
+<tr>
+<td><code>rand_bool</code></td>
+<td><code>(r: mut_ref Rng) -&gt; bool</code></td>
+<td>Fair coin as a bool.</td>
+</tr>
+<tr>
+<td><code>rand_chance</code></td>
+<td><code>(r: mut_ref Rng, p: float) -&gt; bool</code></td>
+<td>True with probability <code>p</code>. <code>p &lt;= 0</code> always false, <code>p &gt;= 1</code> always true (neither consumes a draw).</td>
+</tr>
+<tr>
+<td><code>rand_gaussian</code></td>
+<td><code>(r: mut_ref Rng, mean: float, std: float) -&gt; float</code></td>
+<td>Normal draw (Box–Muller via the stdlib).</td>
+</tr>
+</tbody>
+</table>
+<h2>Choice, shuffle, sample (<code>src/choice.xh</code>)</h2>
+<p>Generic over the element type. Inputs are never mutated; shuffling and
+sampling return new <code>Vec</code>s.</p>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rand_choice&lt;T&gt;</code></td>
+<td><code>(r: mut_ref Rng, items: ref Vec&lt;T&gt;) -&gt; Option&lt;T&gt;</code></td>
+<td>Uniform element; <code>None</code> for an empty Vec.</td>
+</tr>
+<tr>
+<td><code>rand_shuffled&lt;T&gt;</code></td>
+<td><code>(r: mut_ref Rng, items: ref Vec&lt;T&gt;) -&gt; Vec&lt;T&gt;</code></td>
+<td>Fisher–Yates shuffled copy; input unchanged.</td>
+</tr>
+<tr>
+<td><code>rand_sample&lt;T&gt;</code></td>
+<td><code>(r: mut_ref Rng, items: ref Vec&lt;T&gt;, count: int) -&gt; Vec&lt;T&gt;</code></td>
+<td><code>count</code> distinct elements in random order. <code>count &lt;= 0</code> → empty; over-large → whole input shuffled.</td>
+</tr>
+<tr>
+<td><code>rand_weighted_index</code></td>
+<td><code>(r: mut_ref Rng, weights: ref Vec&lt;int&gt;) -&gt; Option&lt;int&gt;</code></td>
+<td>Index picked with probability proportional to its (non-negative) weight; zero weights never win; <code>None</code> when empty or all weights <code>&lt;= 0</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2>Text and ids (<code>src/text.xh</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rand_string</code></td>
+<td><code>(r: mut_ref Rng, length: int, alphabet: str) -&gt; str</code></td>
+<td>Each character uniform from <code>alphabet</code> (bytewise; pass ASCII). <code>length &lt;= 0</code> or empty alphabet → <code>&quot;&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>rand_alphanumeric</code></td>
+<td><code>(r: mut_ref Rng, length: int) -&gt; str</code></td>
+<td><code>[a-zA-Z0-9]</code>.</td>
+</tr>
+<tr>
+<td><code>rand_alpha</code></td>
+<td><code>(r: mut_ref Rng, length: int) -&gt; str</code></td>
+<td><code>[a-zA-Z]</code>.</td>
+</tr>
+<tr>
+<td><code>rand_digits</code></td>
+<td><code>(r: mut_ref Rng, length: int) -&gt; str</code></td>
+<td><code>[0-9]</code>.</td>
+</tr>
+<tr>
+<td><code>rand_hex</code></td>
+<td><code>(r: mut_ref Rng, digits: int) -&gt; str</code></td>
+<td>Lowercase hex digits.</td>
+</tr>
+<tr>
+<td><code>rand_uuid</code></td>
+<td><code>(r: mut_ref Rng) -&gt; str</code></td>
+<td>8-4-4-4-12 lowercase hex, version-4 and variant bits set. Seed-determined: <strong>not</strong> unguessable.</td>
+</tr>
+</tbody>
+</table>
+<h2>Surface extras (<code>src/lib.xh</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Pulse</th>
+<th>Signature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rand_dice</code></td>
+<td><code>(r: mut_ref Rng, sides: int) -&gt; Option&lt;int&gt;</code></td>
+<td>Uniform in <code>[1, sides]</code>; <code>None</code> when <code>sides &lt;= 0</code>.</td>
+</tr>
+<tr>
+<td><code>rand_coin</code></td>
+<td><code>(r: mut_ref Rng) -&gt; str</code></td>
+<td><code>&quot;heads&quot;</code> or <code>&quot;tails&quot;</code>, fairly.</td>
+</tr>
+</tbody>
+</table>
+<h2>New in 0.1.1</h2>
+<ul>
+<li><code>rand_between</code> — see the source comments in <code>src/lib.xh</code> for the exact signature and semantics. Requires XPhage 0.1.1.</li>
+</ul>
+ </section><section class="block" id="api-index"> <h2>API index</h2> <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p> <pre>pulse rand_weighted_index(r: mut_ref Rng, weights: ref Vec&lt;int&gt;) -&gt; Option&lt;int&gt;
+forge Rng
+pulse rng_new(seed: u64) -&gt; Rng
+pulse rng_next_u64(r: mut_ref Rng) -&gt; u64
+pulse rng_float(r: mut_ref Rng) -&gt; float
+pulse rng_int(r: mut_ref Rng, lo: int, hi: int) -&gt; int
+pulse rng_bool(r: mut_ref Rng) -&gt; bool
+pulse rng_float_range(r: mut_ref Rng, lo: float, hi: float) -&gt; float
+pulse rng_gaussian(r: mut_ref Rng, mean: float, std: float) -&gt; float
+pulse rand_new(seed: int) -&gt; Rng
+pulse rand_new_u64(seed: u64) -&gt; Rng
+pulse rand_new_from_str(seed_text: str) -&gt; Rng
+pulse rand_next_u64(r: mut_ref Rng) -&gt; u64
+pulse rand_int(r: mut_ref Rng, lo: int, hi: int) -&gt; int
+pulse rand_below(r: mut_ref Rng, n: int) -&gt; Option&lt;int&gt;
+pulse rand_float(r: mut_ref Rng) -&gt; float
+pulse rand_float_range(r: mut_ref Rng, lo: float, hi: float) -&gt; float
+pulse rand_bool(r: mut_ref Rng) -&gt; bool
+pulse rand_chance(r: mut_ref Rng, p: float) -&gt; bool
+pulse rand_gaussian(r: mut_ref Rng, mean: float, std: float) -&gt; float
+pulse rand_dice(r: mut_ref Rng, sides: int) -&gt; Option&lt;int&gt;
+pulse rand_coin(r: mut_ref Rng) -&gt; str
+pulse rand_between(r: mut_ref Rng, lo: int, hi: int) -&gt; int
+pulse rand_string(r: mut_ref Rng, length: int, alphabet: str) -&gt; str
+pulse rand_alphanumeric(r: mut_ref Rng, length: int) -&gt; str
+pulse rand_alpha(r: mut_ref Rng, length: int) -&gt; str
+pulse rand_digits(r: mut_ref Rng, length: int) -&gt; str
+pulse rand_hex(r: mut_ref Rng, digits: int) -&gt; str
+pulse rand_uuid(r: mut_ref Rng) -&gt; str</pre> </section><p class="muted">Fetched from the publisher's repository at commit
+<code>7f29120213</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>  </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/rand">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/rand" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/rand/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Latest</span><strong>v0.1.1 (v0.1.1)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.1</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>signed (Ed25519 verified)</li> <li><span>Public key</span><code title="ed25519:76ebbf7d87a537f6010366732a5c2ed16a5d051baa0f48caa2bb47d19848d25a">ed25519:76ebbf7d87a537f6&hellip;</code></li> </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add rand</pre><button type="button" class="copy" data-copy="xpm add rand">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "rand"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/rand.svg" alt="Spore v0.1.1"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/rand.svg)](https://xphage-lang.github.io/Spore/packages/rand.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/rand">github.com/AeonCoreX-Lab/rand</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/rand/blob/7f291202130f0f888cc8260da10fc4dedc320fc2/docs/api.md">API Reference</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/rand">github.com/AeonCoreX-Lab/rand</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#random</span><span>#rng</span><span>#shuffle</span><span>#uuid</span><span>#games</span></div></section> </aside> </div> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

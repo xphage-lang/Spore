@@ -1,0 +1,332 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Documentation for log 0.1.0, fetched from the publisher's repository at the pinned release commit."><meta name="theme-color" content="#0D0D1A"><title>log documentation — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>log <span class="pkgver">v0.1.0</span> <span class="verbadge sig-unsigned">unsigned</span></h1> <p class="lede">Leveled, formatted logging for XPhage: TRACE..ERROR filtering, timestamps, stderr or stdout, env-configured levels</p> <div class="kwtags"><a href="/Spore/keywords/log.html">#log</a><a href="/Spore/keywords/logging.html">#logging</a><a href="/Spore/keywords/logger.html">#logger</a><a href="/Spore/keywords/levels.html">#levels</a></div>  <p class="yanked-note">You are viewing v0.1.0; the latest release is <a href="/Spore/packages/log.html">v0.1.1</a>.</p> </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/log/0.1.0.html">Overview</a> <a href="/Spore/packages/log/versions.html">2 Versions</a> <a href="/Spore/packages/log/0.1.0/docs.html" class="active" aria-current="page">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/log">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain">  <nav class="docnav" aria-label="Documentation pages"> <a href="#getting-started">Getting Started</a><a href="#api-reference">API Reference</a><a href="#examples">Examples</a> </nav> <section class="block md" id="getting-started"> <h1>Getting Started with log</h1>
+<p><code>log</code> is leveled logging for XPhage with explicit <code>Logger</code> values: no
+global logger, formatting you can unit-test, and filtering by severity.</p>
+<h2>Add the dependency</h2>
+<pre><code class="language-toml"># xpm.toml
+[dependencies]
+log = &quot;0.1.0&quot;
+</code></pre>
+<pre><code class="language-xphage">~link &quot;log&quot;
+</code></pre>
+<p>Requires XPhage 0.1.0 or later.</p>
+<h2>Create a logger and emit</h2>
+<pre><code class="language-xphage">~link &quot;log&quot;
+
+pulse main() -&gt; int {
+    shadow logger = log_new(&quot;app&quot;)
+    log_info(logger, &quot;ready&quot;)
+    log_warn(logger, &quot;disk space is getting low&quot;)
+    return 0
+}
+</code></pre>
+<pre><code class="language-console">[2026-12-11 12:00:00] [INFO] app: ready
+[2026-12-11 12:00:00] [WARN] app: disk space is getting low
+</code></pre>
+<p>Defaults: minimum level <code>LOG_INFO</code>, timestamps on, output to <strong>stderr</strong>
+so stdout stays clean for program data. Each emitting pulse returns
+whether the line was written:</p>
+<pre><code class="language-xphage">if log_debug(logger, &quot;cache warm&quot;) {
+    // only reached when debug logging is on
+}
+</code></pre>
+<h2>Choosing the level</h2>
+<pre><code class="language-xphage">shadow quiet = log_with_level(&quot;app&quot;, LOG_ERROR)   // errors only
+shadow loud  = log_with_level(&quot;app&quot;, LOG_TRACE)   // everything
+shadow off   = log_with_level(&quot;app&quot;, LOG_OFF)     // silence
+</code></pre>
+<p>From the environment — the usual operations knob:</p>
+<pre><code class="language-xphage">shadow logger = log_from_env(&quot;app&quot;, &quot;LOG_LEVEL&quot;)
+</code></pre>
+<p><code>LOG_LEVEL=debug</code> shows debug and above; unset or unrecognised values
+fall back to INFO (documented behaviour). When a bad value must be an
+error instead, parse it yourself with <code>log_parse_level</code>, which returns
+<code>Option&lt;int&gt;</code> and never guesses.</p>
+<p>A <code>--verbose</code> flag from the <code>cli</code> package composes naturally: parse
+arguments in the execution layer, then <code>log_set_level(logger, LOG_DEBUG)</code> when the flag is present.</p>
+<h2>Adjusting a logger</h2>
+<pre><code class="language-xphage">log_set_level(logger, LOG_WARN)
+log_set_timestamps(logger, false)   // [WARN] app: careful
+log_set_stderr(logger, false)       // write to stdout instead
+</code></pre>
+<h2>Guarding expensive messages</h2>
+<p>Messages are built at the call site, even when filtered. For expensive
+formatting, check first:</p>
+<pre><code class="language-xphage">if log_enabled(logger, LOG_DEBUG) {
+    log_debug(logger, f&quot;state dump: {expensive_summary()}&quot;)
+}
+</code></pre>
+<h2>Testing log output</h2>
+<p>Formatting is pure. Assert on exact strings instead of capturing a
+terminal:</p>
+<pre><code class="language-xphage">test_assert_eq_str(s,
+    log_format_at(&quot;app&quot;, LOG_INFO, &quot;started&quot;, &quot;2026-12-11 12:00:00&quot;),
+    &quot;[2026-12-11 12:00:00] [INFO] app: started&quot;,
+    &quot;log line shape&quot;)
+</code></pre>
+<h2>Where logging fits in the modular architecture</h2>
+<p>The execution layer (<code>.xp0</code>) creates the logger and chooses its level;
+logic modules (<code>.xh</code>) receive the <code>Logger</code> value as a parameter and log
+through it — no module reaches for a global. The package itself splits
+the same way: <code>src/level.xh</code> is pure logic (levels, parsing,
+formatting), <code>src/logger.xh</code> holds the value and the emitting pulses.
+Small programs can start single-file (<code>.xp</code>), as in
+<code>examples/app_log.xp</code>, and split later without changing any <code>log_*</code>
+call.</p>
+ </section><section class="block md" id="api-reference"> <h1>log API Reference</h1>
+<p>All pulses are prefixed <code>log_</code>; level constants are <code>LOG_*</code>. A <code>Logger</code>
+is an explicit value passed to every call; setters take <code>mut_ref Logger</code>, emitters take it by value.</p>
+<h2>Levels (<code>src/level.xh</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LOG_TRACE</code></td>
+<td>0</td>
+<td>finest-grained diagnostics</td>
+</tr>
+<tr>
+<td><code>LOG_DEBUG</code></td>
+<td>1</td>
+<td>developer diagnostics</td>
+</tr>
+<tr>
+<td><code>LOG_INFO</code></td>
+<td>2</td>
+<td>normal operational messages (default minimum)</td>
+</tr>
+<tr>
+<td><code>LOG_WARN</code></td>
+<td>3</td>
+<td>something is off, program continues</td>
+</tr>
+<tr>
+<td><code>LOG_ERROR</code></td>
+<td>4</td>
+<td>an operation failed</td>
+</tr>
+<tr>
+<td><code>LOG_OFF</code></td>
+<td>5</td>
+<td>as a minimum level, silences the logger</td>
+</tr>
+</tbody>
+</table>
+<p>A message is emitted when its level is at or above the logger's minimum
+(and is not <code>LOG_OFF</code> itself).</p>
+<h3><code>log_level_name(level) -&gt; str</code></h3>
+<p><code>&quot;TRACE&quot;</code> … <code>&quot;ERROR&quot;</code>, <code>&quot;OFF&quot;</code>, or <code>&quot;UNKNOWN&quot;</code> for out-of-range values.</p>
+<h3><code>log_parse_level(s) -&gt; Option&lt;int&gt;</code></h3>
+<p>Parse a level name case-insensitively, ignoring surrounding whitespace;
+<code>&quot;warning&quot;</code> is accepted for <code>LOG_WARN</code>. <code>None</code> for anything
+unrecognised — never a silent default.</p>
+<h3><code>log_format_at(name, level, message, timestamp) -&gt; str</code></h3>
+<p>Pure line formatting, no trailing newline:</p>
+<ul>
+<li>with timestamp: <code>[2026-12-11 12:00:00] [INFO] app: started</code></li>
+<li><code>timestamp = &quot;&quot;</code>: <code>[INFO] app: started</code></li>
+<li><code>name = &quot;&quot;</code>: <code>[INFO] started</code></li>
+</ul>
+<h2>Loggers (<code>src/logger.xh</code>)</h2>
+<h3><code>Logger</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td><code>str</code></td>
+<td>printed after the level; <code>&quot;&quot;</code> omits it</td>
+</tr>
+<tr>
+<td><code>min_level</code></td>
+<td><code>int</code></td>
+<td>minimum emitted level</td>
+</tr>
+<tr>
+<td><code>timestamps</code></td>
+<td><code>bool</code></td>
+<td>prefix each line with local date-time</td>
+</tr>
+<tr>
+<td><code>to_stderr</code></td>
+<td><code>bool</code></td>
+<td>true: stderr (default); false: stdout</td>
+</tr>
+</tbody>
+</table>
+<h3><code>log_new(name) -&gt; Logger</code></h3>
+<p>INFO minimum, timestamps on, stderr.</p>
+<h3><code>log_with_level(name, min_level) -&gt; Logger</code></h3>
+<p>Explicit minimum level, otherwise the defaults.</p>
+<h3><code>log_from_env(name, env_var) -&gt; Logger</code></h3>
+<p>Level from an environment variable (e.g. <code>LOG_LEVEL=debug</code>), falling
+back to INFO when unset or unrecognised. Use <code>log_parse_level</code> directly
+when bad values must be rejected.</p>
+<h3><code>log_set_level(logger, min_level)</code> · <code>log_set_timestamps(logger, enabled)</code> · <code>log_set_stderr(logger, enabled)</code></h3>
+<p>Adjust a logger in place.</p>
+<h3><code>log_enabled(logger, level) -&gt; bool</code></h3>
+<p>Would a message at this level be emitted? Guard expensive message
+formatting with it.</p>
+<h3><code>log_format(logger, level, message) -&gt; str</code></h3>
+<p>Format exactly as this logger would emit right now (current timestamp
+when enabled).</p>
+<h3><code>log_message(logger, level, message) -&gt; bool</code></h3>
+<p>Emit if the level passes the filter; returns true when written.</p>
+<h3><code>log_trace</code> / <code>log_debug</code> / <code>log_info</code> / <code>log_warn</code> / <code>log_error</code> <code>(logger, message) -&gt; bool</code></h3>
+<p>Level-specific emitters, same return contract.</p>
+<h3><code>log_version() -&gt; str</code></h3>
+<p>The package version (<code>&quot;0.1.0&quot;</code>), matching <code>VERSION</code> and <code>xpm.toml</code>.</p>
+ </section><section class="block md" id="examples"> <h1>log Examples</h1>
+<h2>Single-file (<code>.xp</code>) with environment-controlled level</h2>
+<p><a href="https://github.com/AeonCoreX-Lab/log/blob/f926c1a2ae8b27acb0ffa27d94dcecf549efa431/examples/app_log.xp"><code>examples/app_log.xp</code></a> is the beginner form:
+one file, level from <code>LOG_LEVEL</code>.</p>
+<pre><code class="language-console">$ ./app_log
+[2026-12-11 12:00:00] [INFO] app: ready
+[2026-12-11 12:00:00] [WARN] app: disk space is getting low
+[2026-12-11 12:00:00] [ERROR] app: could not reach the update server
+$ LOG_LEVEL=debug ./app_log
+[2026-12-11 12:00:00] [DEBUG] app: starting up
+...
+$ LOG_LEVEL=off ./app_log
+$ 
+</code></pre>
+<h2>Logger as a value, passed into logic (<code>.xh</code>)</h2>
+<p>In the tri-modular shape the execution layer creates the logger and
+logic modules receive it as a parameter — no globals, and tests can
+pass a <code>LOG_OFF</code> logger or assert on <code>log_format</code> output:</p>
+<pre><code class="language-xphage">// worker.xh -- logic layer
+~link &quot;log&quot;
+
+pulse process_batch(logger: Logger, items: int) -&gt; int {
+    log_info(logger, f&quot;processing {items} items&quot;)
+    if items == 0 {
+        log_warn(logger, &quot;empty batch&quot;)
+    }
+    return items
+}
+</code></pre>
+<pre><code class="language-xphage">// main.xp0 -- execution layer
+~link &quot;log&quot;
+
+pulse main() -&gt; int {
+    shadow logger = log_from_env(&quot;worker&quot;, &quot;LOG_LEVEL&quot;)
+    atom done = process_batch(logger, 42)
+    log_info(logger, f&quot;done: {done}&quot;)
+    return 0
+}
+</code></pre>
+<h2>Compiling the example inside this repository</h2>
+<p>In a consumer project XPM passes the package sources automatically.
+Inside this repository, compile explicitly (stdlib first, then the
+package, then the example) — <code>tests/run_tests.sh</code> shows the file list:</p>
+<pre><code class="language-sh">export XPHAGE_HOME=/path/to/xphage-release-or-source-tree
+BIN=$XPHAGE_HOME/bin/xphage        # or build/llvm/xphage in a source tree
+LIB=$XPHAGE_HOME/library
+$BIN build -o app_log \
+  $LIB/core/core.xh $LIB/string/string.xh $LIB/io/io.xh $LIB/os/os.xh \
+  src/level.xh src/logger.xh src/lib.xh \
+  examples/app_log.xp
+LOG_LEVEL=debug ./app_log
+</code></pre>
+<p>A runnable tri-modular version lives in <a href="https://github.com/AeonCoreX-Lab/log/blob/f926c1a2ae8b27acb0ffa27d94dcecf549efa431/examples/tri-modular/app.xh"><code>examples/tri-modular/app.xh</code></a> with its same-basename <code>.xp0</code> execution layer beside it.</p>
+ </section><section class="block" id="api-index"> <h2>API index</h2> <p class="muted">Public pulse and forge signatures extracted from the pinned
+    source tree at regeneration. The written API reference above remains the
+    authoritative description.</p> <pre>pulse log_level_name(level: int) -&gt; str
+pulse log_parse_level(s: str) -&gt; Option&lt;int&gt;
+pulse log_format_at(name: str, level: int, message: str, timestamp: str) -&gt; str
+pulse log_version() -&gt; str
+forge Logger
+pulse log_new(name: str) -&gt; Logger
+pulse log_with_level(name: str, min_level: int) -&gt; Logger
+pulse log_set_level(logger: mut_ref Logger, min_level: int) -&gt; void
+pulse log_set_timestamps(logger: mut_ref Logger, enabled: bool) -&gt; void
+pulse log_set_stderr(logger: mut_ref Logger, enabled: bool) -&gt; void
+pulse log_enabled(logger: Logger, level: int) -&gt; bool
+pulse log_format(logger: Logger, level: int, message: str) -&gt; str
+pulse log_message(logger: Logger, level: int, message: str) -&gt; bool
+pulse log_trace(logger: Logger, message: str) -&gt; bool
+pulse log_debug(logger: Logger, message: str) -&gt; bool
+pulse log_info(logger: Logger, message: str) -&gt; bool
+pulse log_warn(logger: Logger, message: str) -&gt; bool
+pulse log_error(logger: Logger, message: str) -&gt; bool
+pulse log_from_env(name: str, env_var: str) -&gt; Logger</pre> </section><p class="muted">Fetched from the publisher's repository at commit
+<code>f926c1a2ae</code> when this site was regenerated — the registry
+  stores no copy, so these pages always match the pinned release.</p>  </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/log">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/log" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/log/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Viewing</span><strong>v0.1.0 (v0.1.0)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.0</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>unsigned (legacy entry; commit + checksum still enforced)</li>  </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add log</pre><button type="button" class="copy" data-copy="xpm add log">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "log"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/log.svg" alt="Spore v0.1.0"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/log.svg)](https://xphage-lang.github.io/Spore/packages/log.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/log">github.com/AeonCoreX-Lab/log</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/log/blob/f926c1a2ae8b27acb0ffa27d94dcecf549efa431/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/log/blob/f926c1a2ae8b27acb0ffa27d94dcecf549efa431/docs/api-reference.md">API Reference</a></li><li><a href="https://github.com/AeonCoreX-Lab/log/blob/f926c1a2ae8b27acb0ffa27d94dcecf549efa431/docs/examples.md">Examples</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/log">github.com/AeonCoreX-Lab/log</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#log</span><span>#logging</span><span>#logger</span><span>#levels</span></div></section> </aside> </div> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>

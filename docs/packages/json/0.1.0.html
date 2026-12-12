@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Path access, deep merge, merge-patch and query helpers extending the XPhage standard library Json type"><meta name="theme-color" content="#0D0D1A"><title>json 0.1.0 — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <p class="crumb"><a href="/Spore/#packages">&larr; all packages</a></p> <section class="pkgtitle"> <h1>json <span class="pkgver">v0.1.0</span> <span class="verbadge sig-unsigned">unsigned</span></h1> <p class="lede">Path access, deep merge, merge-patch and query helpers extending the XPhage standard library Json type</p> <div class="kwtags"><a href="/Spore/keywords/json.html">#json</a><a href="/Spore/keywords/path.html">#path</a><a href="/Spore/keywords/merge.html">#merge</a><a href="/Spore/keywords/patch.html">#patch</a><a href="/Spore/keywords/query.html">#query</a><a href="/Spore/keywords/data.html">#data</a></div>  <p class="yanked-note">You are viewing v0.1.0; the latest release is <a href="/Spore/packages/json.html">v0.1.1</a>.</p> </section> <nav class="tabs" aria-label="Package"> <a href="/Spore/packages/json/0.1.0.html" class="active" aria-current="page">Overview</a> <a href="/Spore/packages/json/versions.html">2 Versions</a> <a href="/Spore/packages/json/0.1.0/docs.html">Documentation</a> <a href="https://github.com/AeonCoreX-Lab/json">Repository</a> </nav> <div class="pkggrid"> <div class="pkgmain"> <section class="block first"> <h2>About</h2> <p>Path access, deep merge, merge-patch and query helpers extending the XPhage standard library Json type</p> <p class="muted">Spore records this package as a registry entry only — the source lives in the
+<a href="https://github.com/AeonCoreX-Lab/json">publisher's repository</a>, and every release is pinned by commit and
+  SHA-256 checksum, so what <code>xpm add</code> installs is exactly what was reviewed.</p> </section> <section class="block"> <h2>Getting started</h2> <div class="install"><pre>xpm add json</pre><button type="button" class="copy" data-copy="xpm add json">Copy</button></div> <pre>~link "json"</pre> <p class="muted"><code>xpm add</code> resolves the newest available release; this page
+  shows v0.1.0 exactly as published, pinned by commit and checksum in the index.</p> </section> <section class="block md" id="readme"> <h1>json</h1>
+<p>Path access, deep merge, RFC 7396 merge-patch, and query helpers for JSON
+in <a href="https://github.com/xphage-lang/XPhage">XPhage</a> — an official
+<strong>AeonCoreX-Lab</strong> package.</p>
+<pre><code class="language-xphage">~link &quot;json&quot;
+
+pulse main() {
+    atom doc = jsonext_parse_or(
+        &quot;{\&quot;user\&quot;:{\&quot;name\&quot;:\&quot;Ada\&quot;,\&quot;roles\&quot;:[\&quot;admin\&quot;,\&quot;dev\&quot;]}}&quot;,
+        json_object_empty())
+    atom name = jsonext_get_path_str_or(doc, &quot;user.name&quot;, &quot;unknown&quot;)
+    beam f&quot;name: {name}&quot;
+}
+</code></pre>
+<h2>Why this package exists (and the naming)</h2>
+<p>XPhage's standard library already ships a complete JSON module, reached
+with the same <code>~link &quot;json&quot;</code>: the <code>Json</code> type, <code>json_parse</code>,
+<code>json_stringify</code>, <code>json_stringify_pretty</code>, constructors, accessors, and
+<code>json_equal</code>. This package does <strong>not</strong> reimplement any of that. It
+extends the stdlib type with the operations programs reach for next —
+paths, merge/patch, recursive search, flattening, and text-level
+conveniences.</p>
+<p>Because one <code>~link &quot;json&quot;</code> brings in both layers, the prefixes keep them
+apart and collision-free:</p>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Layer</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>json_</code></td>
+<td>XPhage standard library</td>
+<td><code>json_parse</code>, <code>json_stringify</code>, <code>json_get</code></td>
+</tr>
+<tr>
+<td><code>jsonext_</code></td>
+<td>this package</td>
+<td><code>jsonext_get_path</code>, <code>jsonext_merge</code></td>
+</tr>
+<tr>
+<td><code>jsonextx_</code></td>
+<td>this package, private helpers</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>A call site always shows which layer it is using.</p>
+<h2>Install</h2>
+<p>In an XPhage project managed by <a href="https://github.com/xphage-lang/XPM">XPM</a>:</p>
+<pre><code class="language-sh">xpm add json
+</code></pre>
+<p>then <code>~link &quot;json&quot;</code> in your source and <code>xpm run</code>. Requires XPhage
+≥ 0.1.0. There are no dependencies beyond the standard library.</p>
+<h2>What you get</h2>
+<p><strong>Paths</strong> — one grammar for reading and writing nested values:</p>
+<pre><code class="language-xphage">jsonext_get_path(doc, &quot;addr.city&quot;)        // Option&lt;Json&gt;
+jsonext_get_path(doc, &quot;tags[0]&quot;)          // bracket index
+jsonext_get_path(doc, &quot;[\&quot;a.b\&quot;].c&quot;)      // quoted key containing a dot
+jsonext_get_path_str_or(doc, &quot;addr.city&quot;, &quot;unknown&quot;)
+jsonext_get_path_int_or(doc, &quot;server.port&quot;, 8080)
+jsonext_set_path(doc, &quot;server.tls.enabled&quot;, json_bool(true))  // pure; creates containers
+jsonext_remove_path(doc, &quot;tags.0&quot;)        // pure; shifts the array
+</code></pre>
+<p><strong>Merge and patch</strong>:</p>
+<pre><code class="language-xphage">jsonext_merge(defaults, user)        // deep merge; b wins, arrays replace
+jsonext_merge_shallow(a, b)          // top level only
+jsonext_merge_patch(target, patch)   // RFC 7396: null in patch deletes
+jsonext_diff_keys(a, b)              // sorted top-level keys that differ
+</code></pre>
+<p><strong>Query</strong>:</p>
+<pre><code class="language-xphage">jsonext_find_key(doc, &quot;zip&quot;)   // first value under that key, anywhere
+jsonext_flatten(nested)        // Option&lt;Vec&lt;Json&gt;&gt;, leaves in order
+jsonext_depth(doc)             // scalars 0, empty container 1, ...
+jsonext_count_nodes(doc)
+jsonext_values(doc)            // children, deterministic order
+jsonext_keys(doc)              // sorted keys (empty Vec for non-objects)
+jsonext_is_empty(v)            // null / &quot;&quot; / [] / {}
+jsonext_to_int(v)              // Some only for integral numbers in int range
+</code></pre>
+<p><strong>Text conveniences</strong>:</p>
+<pre><code class="language-xphage">jsonext_is_valid(text)
+jsonext_parse_error(text)      // Option&lt;str&gt;: &quot;byte &lt;n&gt;: &lt;message&gt;&quot;
+jsonext_parse_or(text, fallback)
+jsonext_compact(text)          // parse + compact re-emit, sorted keys
+jsonext_pretty_text(text)
+jsonext_equal_text(a, b)       // deep equality ignoring key order/space
+jsonext_stringify_pretty_indent(v, 4)
+</code></pre>
+<p>Full signatures and semantics: <a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/docs/api.md">docs/api.md</a>. A guided
+tour: <a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/docs/getting-started.md">docs/getting-started.md</a>.</p>
+<h2>Semantics</h2>
+<ul>
+<li><strong>Pure / value semantics.</strong> Inputs are never modified; set, remove,
+and merge return new values.</li>
+<li><strong>Failure is <code>Option</code>/<code>Result</code></strong>, never a panic and never a silent
+default. The only defaulting pulses are the explicit <code>_or</code> forms.</li>
+<li><strong>Stdlib rules apply</strong> to the underlying value: object keys sort on
+output, duplicate parsed keys are last-wins, numbers are floats with
+the stdlib's formatting (integers in <code>int</code> range round-trip exactly;
+other numbers render with 6 significant digits).</li>
+<li><strong>No closures</strong> are used or needed; recursion walks the tree.</li>
+</ul>
+<h2>Modular architecture</h2>
+<p>This package is also a worked example of XPhage's modular architecture.
+The library is logic layer only — <code>.xh</code> modules with no entry point, no
+I/O, and no globals:</p>
+<pre><code>src/
+  merge.xh   deep/shallow merge, merge-patch, key diff
+  path.xh    path get/set/remove + typed getters
+  query.xh   find / flatten / depth / count / conversion
+  lib.xh     package entry ([lib] in xpm.toml): text conveniences,
+             pretty printing, and the package documentation
+</code></pre>
+<p>XPM merges a package's <code>src/*.xh</code> in sorted order with the <code>[lib]</code> entry
+last, so each module may use the ones before it (<code>lib.xh</code> builds on all
+three). Consumers just write <code>~link &quot;json&quot;</code>; XPM passes the files to the
+compiler for them.</p>
+<p>The examples show the two ways a <em>consumer</em> can be structured:</p>
+<ul>
+<li><a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/examples/basic.xp"><code>examples/basic.xp</code></a> — the beginner on-ramp: one
+<code>.xp</code> file with everything in one place. In a real project this is
+<code>src/main.xp</code>.</li>
+<li><a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/examples/split/"><code>examples/split/</code></a> — the split form as a project
+grows: <a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/examples/split/logic.xh"><code>logic.xh</code></a> holds the application's
+JSON rules as pure pulses (testable, reusable), and
+<a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/examples/split/main.xp0"><code>main.xp0</code></a> is the execution layer — entry
+point and output only. There is no <code>.xui</code> UI layer in this example;
+Fusion UI is on the XPhage roadmap and will fill that seat.</li>
+</ul>
+<p>Same library, same pulses either way — the layers are about where
+<em>your</em> code lives, not about different APIs.</p>
+<h2>Honest limits</h2>
+<ul>
+<li>Paths are a small, predictable grammar, not JSONPath: no wildcards,
+filters, or recursive descent. Keys containing <code>.</code> or <code>[</code> need the
+quoted-bracket form (<code>[&quot;a.b&quot;]</code>).</li>
+<li>Number precision/formatting is the stdlib's (see above); this package
+adds no arbitrary-precision numbers.</li>
+<li>Whole documents only — no streaming or incremental parsing.</li>
+<li><code>jsonext_diff_keys</code> is a top-level key diff, not a general structural
+diff.</li>
+</ul>
+<h2>Tests</h2>
+<p>Value-checked suite (68 checks) plus both examples:</p>
+<pre><code class="language-sh">bash tests/run_tests.sh              # transpiler backend
+BACKEND=xil bash tests/run_tests.sh
+BACKEND=llvm bash tests/run_tests.sh # needs an LLVM-enabled compiler
+</code></pre>
+<p>The script discovers the compiler via <code>$XPHAGE</code>, <code>$XPHAGE_HOME</code>, or
+<code>PATH</code>, and compiles in XPM's merge order (stdlib modules, then this
+package's <code>src/*.xh</code> with <code>lib.xh</code> last, then the entry point) — exactly
+what a consumer build through XPM compiles. All three backends pass.
+CI runs the same script on Linux x86_64/ARM64 and macOS arm64 with the
+latest official XPhage release.</p>
+<h2>Versioning and releases</h2>
+<p>This package versions independently of other AeonCoreX-Lab packages.
+See <a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/CHANGELOG.md">CHANGELOG.md</a> and <a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/RELEASING.md">RELEASING.md</a>.</p>
+<h2>License</h2>
+<p>AGPL-3.0 — see <a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/LICENSE">LICENSE</a>.</p>
+ <p class="muted">README fetched from the publisher's repository at commit
+<code>5810310110</code> when this site was regenerated; the registry stores no copy.</p> </section> <section class="block" id="docs"> <h2>Documentation</h2> <ul class="doclist"> <li><a href="/Spore/packages/json/0.1.0/docs.html#getting-started">Getting Started</a></li><li><a href="/Spore/packages/json/0.1.0/docs.html#api-reference">API Reference</a></li> </ul> <p class="muted">Documentation pages are fetched from the publisher's repository at the
+  pinned release commit and rendered here, so the docs you read match the code you install.</p> </section> <section class="block"> <h2>This release</h2> <ul class="metalist wide"> <li><span>Version</span><strong>0.1.0</strong> (v0.1.0)</li> <li><span>Commit</span><a href="https://github.com/AeonCoreX-Lab/json/commit/581031011031bee6402642f451f51dcd696f9c30"><code>5810310110</code></a></li> <li><span>SHA-256</span><code title="c804d154cc50156eb3b4c7a27d70b17de9cb6bac0074ff8ac04337251b82d27d">c804d154cc50156e&hellip;</code></li> <li><span>Requires</span>XPhage &ge; 0.1.0</li> </ul> <p><a href="/Spore/packages/json/versions.html">All 2 versions &rarr;</a></p> </section> </div> <aside class="side" aria-label="Package metadata"> <section> <h2>Stats overview</h2> <ul class="metalist"> <li><span>Downloads</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/json">&hellip;</strong>&nbsp;all time (release assets)</li> <li><span>Recent</span><strong data-dl-repo="github:github.com/AeonCoreX-Lab/json" data-dl-mode="recent90">&hellip;</strong>&nbsp;from releases in last 90 days</li> <li><span>Versions</span><a href="/Spore/packages/json/versions.html">2 published</a></li> </ul> <p class="sidehint">Live from the publisher&rsquo;s git host (GitHub, GitLab, Codeberg/Gitea or self-hosted) where it exposes release download counts; &mdash; where it does not. Spore has no central download server, so <code>xpm add</code> git installs are not counted.
+    Self-hosted publishers: <a href="/Spore/self-hosting.html">make your count show</a>.</p> </section> <section> <h2>Metadata</h2> <ul class="metalist"> <li><span>Viewing</span><strong>v0.1.0 (v0.1.0)</strong></li> <li><span>Requires</span>XPhage &ge; 0.1.0</li> <li><span>License</span>AGPL-3.0</li> <li><span>Trust level</span>official</li> <li><span>Signature</span>unsigned (legacy entry; commit + checksum still enforced)</li>  </ul> </section> <section> <h2>Install</h2> <p class="sidehint">Run the following XPM command in your project directory:</p> <div class="install"><pre>xpm add json</pre><button type="button" class="copy" data-copy="xpm add json">Copy</button></div> <p class="sidehint">Then link it in your XPhage source:</p> <pre>~link "json"</pre> </section> <section> <h2>Dependencies</h2> <p class="sidehint">None declared in the pinned manifest.</p> <h2>Used by</h2> <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p> </section> <section> <h2>Badge</h2> <p><img src="/Spore/badges/json.svg" alt="Spore v0.1.0"></p> <pre>[![Spore](https://xphage-lang.github.io/Spore/badges/json.svg)](https://xphage-lang.github.io/Spore/packages/json.html)</pre> </section> <section><h2>Homepage</h2><p><a href="https://github.com/AeonCoreX-Lab/json">github.com/AeonCoreX-Lab/json</a></p></section> <section> <h2>Documentation</h2> <ul class="sidelinks"> <li><a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/docs/getting-started.md">Getting Started</a></li><li><a href="https://github.com/AeonCoreX-Lab/json/blob/581031011031bee6402642f451f51dcd696f9c30/docs/api.md">API Reference</a></li> </ul> </section> <section><h2>Repository</h2><p><a href="https://github.com/AeonCoreX-Lab/json">github.com/AeonCoreX-Lab/json</a></p></section> <section><h2>Publisher</h2><p>AeonCoreX-Lab</p></section> <section><h2>Keywords</h2><div class="kwtags"><span>#json</span><span>#path</span><span>#merge</span><span>#patch</span><span>#query</span><span>#data</span></div></section> </aside> </div> <script>
+  document.querySelectorAll('[data-copy]').forEach(function(btn){btn.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1600)});});});
+</script> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>
