@@ -151,7 +151,12 @@ for (const file of entries) {
   const ok = versions.filter(v => !v.yanked);
   const latest = [...(ok.length ? ok : versions)].sort((x, y) => cmpVer(y.version, x.version))[0];
   if (!latest) continue;
-  const commit = latest.docs_commit || latest.commit;
+  // Every published version gets its own overview/docs pages, so
+  // fetch README + docs at EACH version's pinned commit, not
+  // only the latest -- old-version docs must stay readable.
+  const byVersion = {};
+  for (const ver of [...versions].sort((x, y) => cmpVer(y.version, x.version))) {
+  const commit = ver.docs_commit || ver.commit;
   const docsPath = (raw.docs?.path ?? 'docs/').replace(/\/?$/, '/');
   const pages = [...(raw.docs?.pages ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
   const wanted = ['README.md', 'xpm.toml', ...pages.map(pg => docsPath + pg.file)];
@@ -163,7 +168,7 @@ for (const file of entries) {
     console.warn(`[fetch-docs] ${p.name}: git fetch failed (${e.message.split('\n')[0]}), trying raw URLs`);
   }
   if (!Object.keys(files).length) files = await rawFetchFiles(info, commit, wanted);
-  const entry = { commit, readme: null, pages: [], dependencies: [], api: [] };
+  const entry = { version: ver.version, commit, readme: null, pages: [], dependencies: [], api: [] };
   if (files['__api']) { try { entry.api = JSON.parse(files['__api']); } catch {} }
   if (files['xpm.toml']) {
     try {
@@ -181,8 +186,12 @@ for (const file of entries) {
       markdown: rewriteLinks(text, info, commit, dirname(docsPath + pg.file)),
     });
   }
-  result[p.name] = entry;
-  console.log(`[fetch-docs] ${p.name}@${commit.slice(0, 10)}: README ${entry.readme ? 'yes' : 'no'}, ${entry.pages.length}/${pages.length} docs pages`);
+  byVersion[ver.version] = entry;
+  console.log(`[fetch-docs] ${p.name} ${ver.version}@${commit.slice(0, 10)}: README ${entry.readme ? 'yes' : 'no'}, ${entry.pages.length}/${pages.length} docs pages`);
+  }
+  // Top level stays the latest entry (existing consumers);
+  // `versions` carries every release for per-version pages.
+  result[p.name] = { ...byVersion[latest.version], versions: byVersion };
 }
 mkdirSync(outDir, { recursive: true });
 writeFileSync(join(outDir, 'docs.json'), JSON.stringify(result));
