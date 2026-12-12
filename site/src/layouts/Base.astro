@@ -89,6 +89,14 @@ p code,li code{font-size:.88em;background:var(--code);border:1px solid var(--lin
 pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;overflow-x:auto;max-width:100%;min-width:0;color:#CDEFF7;font-size:.88rem;line-height:1.55;margin:.5rem 0 0}
 .install{display:flex;gap:.6rem;align-items:stretch;min-width:0;max-width:100%}.install pre{flex:1 1 auto;min-width:0;margin:0}
 .copy{flex:0 0 auto;background:var(--violet);color:#fff;border:0;border-radius:6px;padding:.55rem 1rem;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}.copy:hover{background:#7B73FF}
+.codebox{position:relative;margin:.5rem 0 0;min-width:0;max-width:100%}
+.codebox pre{margin:0;padding-right:6rem}
+.install .codebox{flex:1 1 auto;margin:0}
+.js-copy .install>.copy{display:none}
+.copy-float{position:absolute;top:.45rem;right:.45rem;z-index:2;display:inline-flex;align-items:center;gap:.35rem;background:rgba(28,28,66,.92);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:.3rem .6rem;font:inherit;font-size:.78rem;font-weight:600;line-height:1.2;cursor:pointer}
+.copy-float:hover{color:var(--text);border-color:var(--cyan)}
+.copy-float.copied{color:var(--cyan);border-color:var(--cyan)}
+.copy-float svg{width:.85rem;height:.85rem;flex:0 0 auto}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
 table{border-collapse:collapse;width:100%;min-width:42rem;font-size:.9rem}th,td{padding:.55rem .8rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:0}th{color:var(--muted);font-weight:600;font-size:.8rem}
@@ -215,6 +223,40 @@ footer.bandfoot::before{content:"";display:block;height:2px;background:linear-gr
   <span class="mono">From Silicon to the Stars</span>
 </div></footer>
 
+<script is:inline>
+(function(){
+  // Floating corner copy button on every code/link box, site-wide.
+  document.documentElement.classList.add('js-copy');
+  var icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  function copyText(text){
+    if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text);
+    return new Promise(function(resolve,reject){
+      var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy')?resolve():reject(new Error('copy failed'))}catch(e){reject(e)}
+      ta.remove();
+    });
+  }
+  document.querySelectorAll('pre').forEach(function(pre){
+    if(pre.closest('.codebox'))return;
+    var box=document.createElement('div');box.className='codebox';
+    pre.parentNode.insertBefore(box,pre);box.appendChild(pre);
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='copy-float';btn.setAttribute('aria-label','Copy code');
+    btn.innerHTML=icon+'<span>Copy</span>';
+    btn.addEventListener('click',function(){
+      copyText(pre.innerText.replace(/\n+$/,'')).then(function(){
+        btn.classList.add('copied');btn.querySelector('span').textContent='Copied';
+        setTimeout(function(){btn.classList.remove('copied');btn.querySelector('span').textContent='Copy'},1600);
+      }).catch(function(){
+        btn.querySelector('span').textContent='Failed';
+        setTimeout(function(){btn.querySelector('span').textContent='Copy'},1600);
+      });
+    });
+    box.appendChild(btn);
+  });
+})();
+</script>
 <script is:inline>
 (function(){
   var fmt=function(n){return n.toLocaleString('en-US')};
