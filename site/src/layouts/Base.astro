@@ -141,8 +141,10 @@ tr:last-child td{border-bottom:0}th{color:var(--muted);font-weight:600;font-size
 .md h3{font-size:1.08rem;margin:1.4rem 0 .5rem}
 .md p,.md ul,.md ol{margin:.7rem 0}
 .md pre{overflow-x:auto}
-.md table{border-collapse:collapse;margin:1rem 0;display:block;overflow-x:auto;min-width:0;width:100%;max-width:100%;-webkit-overflow-scrolling:touch}
-.md th,.md td{border:1px solid var(--line);padding:.45rem .7rem;text-align:left;overflow-wrap:anywhere;vertical-align:top}
+.md .tablewrap{margin:1rem 0}
+.md table{border-collapse:collapse;margin:0;width:100%;min-width:0}
+.md th,.md td{border:1px solid var(--line);padding:.45rem .7rem;text-align:left;min-width:6.5rem;overflow-wrap:break-word;word-break:normal;vertical-align:top}
+.md td code,.md th code{overflow-wrap:anywhere}
 .md blockquote{border-left:3px solid var(--violet);margin:1rem 0;padding:.2rem 1rem;color:var(--muted)}
 .md img{max-width:100%;height:auto}.md pre{max-width:100%}
 .doclist{margin:.4rem 0;padding-left:1.1rem;color:var(--muted)}
@@ -231,6 +233,11 @@ footer.bandfoot::before{content:"";display:block;height:2px;background:linear-gr
       ta.remove();
     });
   }
+  document.querySelectorAll('.md table').forEach(function(table){
+    if(table.closest('.tablewrap'))return;
+    var wrap=document.createElement('div');wrap.className='tablewrap';
+    table.parentNode.insertBefore(wrap,table);wrap.appendChild(table);
+  });
   document.querySelectorAll('pre').forEach(function(pre){
     if(pre.closest('.codebox'))return;
     var box=document.createElement('div');box.className='codebox';
