@@ -1,5 +1,5 @@
 ---
-import { latest, versionsDesc, commitUrl, downloadsKey, signatureState, signatureLabel, publishedDates, formatDate } from '../lib/packages';
+import { latest, versionsDesc, commitUrl, downloadsKey, signatureState, signatureLabel, publishedDates, formatDate, archiveUrls } from '../lib/packages';
 const { p, current } = Astro.props;
 const l = latest(p);
 const vers = versionsDesc(p);
@@ -35,6 +35,11 @@ const published = publishedDates().get(p.name);
       <div class="vermeta">
         <a href={`${base}packages/${p.name}/${v.version}.html`}>Overview</a>
         <a href={`${base}packages/${p.name}/${v.version}/docs.html`}>Documentation</a>
+        <a href={`${base}packages/${p.name}/${v.version}/code.html`}>Code</a>
+        {archiveUrls(p, v.commit)
+          ? <><a href={archiveUrls(p, v.commit).zip} download>Source .zip</a>
+              <a href={archiveUrls(p, v.commit).tar} download>Source .tar.gz</a></>
+          : null}
       </div>
       {v.yanked && v.yanked_reason ? <p class="verreason">{v.yanked_reason}</p> : null}
     </li>))}
