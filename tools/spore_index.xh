@@ -115,6 +115,64 @@ pulse valid_pkg_name(name: str) -> bool {
     return true
 }
 
+// Publisher identity is a profile or organisation USERNAME
+// only (the git-host account name, e.g. "cybernahid-dev" or
+// "AeonCoreX-Lab"), never a personal or organisation display
+// name. Display names contain spaces and are rejected.
+pulse valid_publisher_username(name: str) -> bool {
+    if name == "" || name.len() > 64 { return false }
+    shadow i = 0
+    shadow prev_sep = false
+    while i < name.len() {
+        atom ch = name.slice(i, i + 1)
+        shadow alnum = false
+        if ch >= "a" && ch <= "z" { alnum = true }
+        if ch >= "A" && ch <= "Z" { alnum = true }
+        if ch >= "0" && ch <= "9" { alnum = true }
+        if alnum {
+            prev_sep = false
+        } elif ch == "-" || ch == "_" || ch == "." {
+            if i == 0 || i == name.len() - 1 || prev_sep { return false }
+            prev_sep = true
+        } else {
+            return false
+        }
+        i += 1
+    }
+    return true
+}
+
+// The owner (profile/organisation username) named by a
+// declared repository URL: the first path segment of a
+// host-based URL (https://host/<owner>/<repo>, ssh/scp-style
+// git@host:<owner>/<repo>). "" for file:// URLs and local
+// paths, which name no host account to verify against.
+pulse repo_owner(repo: str) -> str {
+    atom u = str_trim(repo)
+    if u == "" || str_starts_with(u, "/") { return "" }
+    shadow path = ""
+    atom sep = str_find(u, "://")
+    if sep > 0 {
+        if str_slice_to(u, sep) == "file" { return "" }
+        atom rest = str_slice_from(u, sep + 3)
+        atom slash = str_find(rest, "/")
+        if slash < 0 { return "" }
+        path = str_slice_from(rest, slash + 1)
+    } else {
+        atom at = str_find(u, "@")
+        atom colon = str_find(u, ":")
+        if at > 0 && colon > at {
+            path = str_slice_from(u, colon + 1)
+        } else {
+            return ""
+        }
+    }
+    while str_starts_with(path, "/") { path = str_slice_from(path, 1) }
+    atom parts = str_split(path, "/")
+    if parts.len() < 2 { return "" }
+    return parts.get(0)
+}
+
 // ---- versions -----------------------------------------------
 //
 // A published version: optional leading "v" (XPM's resolver
@@ -448,7 +506,14 @@ pulse check_entry(filename: str, text: str) -> EntryCheck {
             err_at(errors, tinst_key_line(pkg, "repository"), f"[package] repository '{e_repository}' is not a well-formed repository URL")
         }
         e_license = req_str(errors, pkg, "[package]", "license")
-        e_publisher = opt_str(errors, pkg, "[package]", "publisher")
+        e_publisher = req_str(errors, pkg, "[package]", "publisher")
+        atom owner = repo_owner(e_repository)
+        if e_publisher != "" && owner != "" && str_lower(owner) != str_lower(e_publisher) {
+            err_at(errors, tinst_key_line(pkg, "publisher"), "[package] publisher '" + e_publisher + "' does not match the repository owner '" + owner + "' in repository '" + e_repository + "' (publisher must be the profile or organisation username that owns the declared repository)")
+        }
+        if e_publisher != "" && !valid_publisher_username(e_publisher) {
+            err_at(errors, tinst_key_line(pkg, "publisher"), "[package] publisher '" + e_publisher + "' must be your profile or organisation username (letters, digits, '-', '_' or '.'; no spaces), not a personal or organisation display name")
+        }
         e_pub_key = opt_str(errors, pkg, "[package]", "pub_key")
         if e_pub_key != "" && ed25519_hex(e_pub_key, 64) == "" {
             err_at(errors, tinst_key_line(pkg, "pub_key"), "[package] pub_key must be an Ed25519 public key ('ed25519:' followed by 64 lowercase hex characters)")
