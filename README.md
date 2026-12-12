@@ -227,9 +227,16 @@ Every `packages/*.toml` is checked for:
   `community`, `experimental` (§9).
 - **Yanked versions** — `yanked` must be a boolean, and a yanked
   version must carry a non-empty `yanked_reason` (§9).
+- **Signatures** — a version's `public_key` + `signature`
+  (§9, `ed25519:<hex>`) must appear together, be well-formed,
+  and *cryptographically verify* over the canonical payload
+  (name, version, repository, commit, sha256); the legacy
+  package-level `pub_key` is format-checked and accepted as
+  the verification key. Unsigned versions remain valid
+  (migration — see `guides/signing-releases.md`).
 - **Closed schema** — unknown fields in `[package]` and
   `[[versions]]` are errors: the entry schema is exactly
-  specification §12 (plus the `signature` field §9 provides for).
+  specification §12 (plus the §9 signing fields above).
   One deliberate exception: `[docs]` is copied verbatim from the
   publisher's manifest by XPM, so the gate type-checks its known
   fields (`path`, and `pages` entries with non-empty `title` /
@@ -317,13 +324,17 @@ export XPHAGE_HOME=/path/to/XPhage     # the compiler tree
 
 ## Limitations (v0.1.0, honestly)
 
-- **No signatures.** Consistent with XPM v0.1.0: the spec's Ed25519
-  signing (§9) is not implemented anywhere yet — the stdlib has no
-  working cryptography (`crypt` is a declared-only stub), and
-  inventing crypto was explicitly out of bounds. Checksums and
-  commit pins are mandatory and enforced; `pub_key` and `signature`
-  fields are *format-checked when present*, so signed entries will
-  validate unchanged once XPM emits them.
+- **Signatures are opt-in per publisher, enforced when
+  present.** Ed25519 signing (spec §9) is live: `xpm keygen`
+  creates a local key, `xpm publish` signs the canonical entry
+  payload (`public_key` + `signature` per version), XPM
+  verifies before downloading, and both validators verify
+  cryptographically — an invalid signature cannot merge.
+  Unsigned legacy entries (including the 7 official packages
+  at their pre-signing versions) remain valid and honestly
+  labelled; they sign from their next release. Consumers can
+  refuse unsigned entries with XPM's `require_signatures`.
+  See `guides/signing-releases.md`.
 - **Known XPM round-trip caveat (XPM-side follow-up, not fixable
   here):** when `xpm publish` adds a version to an existing entry,
   it rewrites the file from the fields it models. It does not
