@@ -68,9 +68,8 @@ documentation pages are fetched at site-regeneration time from
 the publisher's repository at the pinned commit (plain
 `git fetch`, any host) and rendered on the package pages;
 fetched copies are never stored in this repository. Commit and
-documentation links use each host's own URL scheme, and download counts are read live from the
-publisher's host where it exposes them (GitHub, GitLab,
-Codeberg/Gitea); hosts without a count API show an em dash —
+documentation links use each host's own URL scheme. Download
+counts are shown where available and as an em dash where not —
 never a fabricated number. Only this repository's own CI and
 website hosting currently run on GitHub; that is hosting, not
 a protocol requirement.
