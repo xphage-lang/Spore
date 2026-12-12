@@ -1,0 +1,193 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="How publishers sign Spore releases with Ed25519 (xpm keygen + xpm publish) and how consumers verify them."><meta name="theme-color" content="#0D0D1A"><title>Signing releases — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link href="/Spore/pagefind/pagefind-ui.css" rel="stylesheet"><link rel="stylesheet" href="/Spore/_astro/index.CvwjtLv_.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar" data-pagefind-ignore> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap" data-pagefind-body> <section class="block md"> <h1>Signing releases with Ed25519</h1>
+<p>Spore entries can carry an Ed25519 signature per version, so
+consumers can authenticate <em>who published</em> a release — not just
+that the downloaded tree matches a checksum recorded in the
+index. Signing is done by XPM; verification happens in three
+places: <code>xpm add</code>/install (before anything is downloaded), the
+registry validator gate (both the XPhage validator and its
+Python mirror, cryptographically — a signature that does not
+verify cannot merge), and this website (the &quot;signed (Ed25519
+verified)&quot; badge is checked when the site is built).</p>
+<p>All cryptography is OpenSSL's, via the XPhage <code>crypt</code> module.
+Nothing is hand-rolled.</p>
+<h2>For publishers: sign your releases</h2>
+<p>One-time setup — create a signing key:</p>
+<pre><code class="language-sh">xpm keygen
+</code></pre>
+<p>This writes <code>~/.config/xpm/signing.key</code> (mode <code>0600</code>, owner
+read/write only) plus a <code>signing.key.pub</code> file with the public
+half. <strong>The private key file is a secret</strong>: never commit it,
+never share it, never paste it anywhere. Back it up somewhere
+safe — if you lose it, future releases sign with a new key
+(that works; see <em>Key rotation</em> below), but nobody can sign as
+the old key again.</p>
+<p>Then publish as usual:</p>
+<pre><code class="language-sh">xpm publish
+</code></pre>
+<p>When a signing key exists, the new version in the registry
+entry gains two fields:</p>
+<pre><code class="language-toml">[[versions]]
+version = &quot;0.2.0&quot;
+# ... tag / commit / docs_commit / sha256 / xphage_min / yanked ...
+public_key = &quot;ed25519:&lt;64 lowercase hex characters&gt;&quot;
+signature  = &quot;ed25519:&lt;128 lowercase hex characters&gt;&quot;
+</code></pre>
+<p>The signature covers a canonical payload (version 1) — exactly
+these bytes, newline-terminated lines:</p>
+<pre><code class="language-text">spore-entry-v1
+name=&lt;package name&gt;
+version=&lt;version&gt;
+repository=&lt;repository URL&gt;
+commit=&lt;pinned commit&gt;
+sha256=&lt;tree checksum&gt;
+</code></pre>
+<p>So a signature binds the publisher's key to that exact name,
+version, repository, commit pin and checksum. Changing any of
+them afterwards breaks verification everywhere.</p>
+<p>Options and configuration:</p>
+<ul>
+<li><code>xpm keygen [path] [--force]</code> — write the key somewhere else,
+or deliberately replace an existing key. Without <code>--force</code>,
+keygen refuses to overwrite.</li>
+<li><code>xpm publish --signing-key=&lt;path&gt;</code> or <code>$XPM_SIGNING_KEY</code>, or
+<code>signing_key = &quot;...&quot;</code> in <code>~/.config/xpm/config.toml</code> — use a
+key outside the default location. If you configure a key
+explicitly and it is missing or malformed, publish <em>fails</em>
+rather than silently publishing unsigned.</li>
+<li><code>xpm publish --unsigned</code> — publish without signing,
+deliberately. With no key at the default location and no
+<code>--unsigned</code>, publish still works but warns clearly that the
+entry is unsigned (the migration path, below).</li>
+</ul>
+<h2>For consumers: what verification means</h2>
+<p><code>xpm add &lt;name&gt;</code> (and any resolution or lock re-fetch) verifies
+the chosen version's signature <strong>before downloading</strong>:</p>
+<ul>
+<li>
+<p><strong>Signed and valid</strong> — <code>Verified Ed25519 signature for &lt;name&gt; v&lt;version&gt;</code> on stderr, then the usual commit-pin and SHA-256
+checksum verification of the fetched tree.</p>
+</li>
+<li>
+<p><strong>Signed but invalid, malformed, or incomplete</strong> (only one of
+<code>public_key</code>/<code>signature</code> present) — a hard error. XPM refuses
+to install. There is no flag to override this.</p>
+</li>
+<li>
+<p><strong>Unsigned</strong> — a clear warning that the entry predates
+signing (or was published without a key); the commit pin and
+checksum are still verified, but the publisher is not
+authenticated. To refuse unsigned entries entirely:</p>
+<pre><code class="language-toml"># ~/.config/xpm/config.toml
+require_signatures = true
+</code></pre>
+<p>or <code>XPM_REQUIRE_SIGNATURES=1</code>, or <code>--require-signatures</code> on
+the command line.</p>
+</li>
+</ul>
+<p>A signature proves the entry was produced by whoever holds the
+private key matching <code>public_key</code>. It does not, by itself,
+prove that key belongs to a particular person — that trust
+comes from continuity (the same key signing release after
+release), the registry's <code>trust_level</code>, and maintainer review
+of publish pull requests. A first release signed with a brand
+new key, or a key change, deserves the same scrutiny as a new
+publisher.</p>
+<h2>Migration: existing unsigned packages</h2>
+<p>Entries published before signing existed — including the seven
+official packages (<code>cli</code>, <code>test</code>, <code>log</code>, <code>json</code>, <code>http</code>,
+<code>toml</code>, <code>rand</code>) at their current versions — are unsigned.
+Nobody can sign those versions after the fact: only the
+publisher's key can produce a valid signature, and registry
+versions are immutable, so back-dating a signature into an old
+version is neither possible nor allowed.</p>
+<p>The migration path is simply: <strong>the publisher runs
+<code>xpm keygen</code> once, and their next published version is
+signed.</strong> Old versions stay honestly labelled &quot;unsigned&quot; on
+this site and warn (or are refused, with
+<code>require_signatures</code>) in XPM. No flag day, no forged history.</p>
+<h2>Key rotation and loss</h2>
+<p><code>public_key</code> is recorded <strong>per version</strong>, so rotating keys
+never invalidates older releases: publish the next version
+with the new key (<code>xpm keygen --force</code>, or point
+<code>--signing-key</code> at the new key) and XPM warns that the signing
+key changed, so the rotation is visible rather than silent.
+Consumers verify each version against its own recorded key.</p>
+<p>If a private key is compromised, rotate immediately and tell
+the registry maintainers: versions already signed with the old
+key remain verifiable (that is what immutability means), so a
+compromised key is handled by yanking affected versions and
+publishing a new signed release, not by rewriting history.</p>
+<h2>Legacy <code>pub_key</code></h2>
+<p>Early schema drafts reserved a package-level <code>pub_key</code> field.
+It is still accepted — strictly format-checked — and used as
+the verification key when a version carries a <code>signature</code> but
+no per-version <code>public_key</code>. New signatures always carry their
+own per-version <code>public_key</code>; <code>xpm publish</code> preserves a legacy
+<code>pub_key</code> on rewrite but never creates one.</p>
+ </section> </main> <footer class="bandfoot" data-pagefind-ignore><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
+(function(){
+  var fmt=function(n){return n.toLocaleString('en-US')};
+  var cache={};
+  function repoDownloads(key){
+    // key = platform:host/path -- any git host, not only GitHub.
+    // Hosts without a public download-count API resolve to null
+    // and the UI shows an em dash rather than a fabricated number.
+    if(cache[key])return cache[key];
+    var ck='spore-dl:'+key;
+    try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
+    if(key.indexOf('stats:')===0){
+      cache[key]=fetch(key.slice(6),{headers:{'Accept':'application/json'}})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        .then(function(d){if(typeof d.total!=='number')return null;
+          var out={total:d.total,recent90:(typeof d.recent90==='number'?d.recent90:0),byTag:(d.by_tag||{}),counted:true};
+          try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+      return cache[key];
+    }
+    var m=key.match(/^(github|gitlab|gitea|generic):([^\/]+)\/(.+)$/);
+    if(!m||m[1]==='generic'){cache[key]=Promise.resolve(null);return cache[key]}
+    var platform=m[1],host=m[2],path=m[3],url;
+    if(platform==='github')url='https://api.github.com/repos/'+path+'/releases?per_page=100';
+    else if(platform==='gitlab')url='https://'+host+'/api/v4/projects/'+encodeURIComponent(path)+'/releases?per_page=100';
+    else url='https://'+host+'/api/v1/repos/'+path+'/releases?limit=100';
+    cache[key]=fetch(url,{headers:{'Accept':'application/json'}})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+      .then(function(rels){var d={total:0,recent90:0,byTag:{},counted:false};var cutoff=Date.now()-90*864e5;
+        (rels||[]).forEach(function(rel){var n=0,has=false;
+          var assets=rel.assets?(Array.isArray(rel.assets)?rel.assets:(rel.assets.links||[])):[];
+          assets.forEach(function(a){if(typeof a.download_count==='number'){n+=a.download_count;has=true}});
+          if(!has)return; d.counted=true;
+          var tag=rel.tag_name||rel.name; d.total+=n; if(tag)d.byTag[tag]=n;
+          var when=rel.published_at||rel.released_at||rel.created_at;
+          if(when&&new Date(when).getTime()>=cutoff)d.recent90+=n;});
+        var out=d.counted?d:null;
+        try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
+    return cache[key];
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var els=document.querySelectorAll('[data-dl-repo]'),repos={};
+    els.forEach(function(el){repos[el.getAttribute('data-dl-repo')]=true});
+    var totals=document.querySelectorAll('[data-dl-total]');
+    totals.forEach(function(el){(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean).forEach(function(r){repos[r]=true})});
+    var counts={};
+    Promise.all(Object.keys(repos).map(function(repo){
+      return repoDownloads(repo).then(function(d){counts[repo]=d}).catch(function(){counts[repo]=null});
+    })).then(function(){
+      els.forEach(function(el){var d=counts[el.getAttribute('data-dl-repo')];var mode=el.getAttribute('data-dl-mode')||'total';
+        var n=!d?null:(mode==='recent90'?d.recent90:(mode.indexOf('tag:')===0?(d.byTag[mode.slice(4)]??null):d.total));
+        el.textContent=(n==null?'—':fmt(n));
+        var card=el.closest('.pkg');if(card&&mode==='total'&&n!=null)card.setAttribute('data-dl-count',n);});
+      totals.forEach(function(el){
+        var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
+        var ok=list.filter(function(r){return counts[r]!=null});
+        el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
+        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
+      });
+      document.querySelectorAll('[data-dl-sort]').forEach(function(list){
+        Array.prototype.slice.call(list.children)
+          .sort(function(a,b){return (Number(b.getAttribute('data-dl-count'))||0)-(Number(a.getAttribute('data-dl-count'))||0)})
+          .forEach(function(c){list.appendChild(c)});
+      });
+    });
+  });
+})();
+</script> </body> </html>
