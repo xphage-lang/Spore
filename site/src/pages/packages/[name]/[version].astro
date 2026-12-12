@@ -1,0 +1,67 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PackageHeader from '../../../components/PackageHeader.astro';
+import PackageSidebar from '../../../components/PackageSidebar.astro';
+import { loadPackages, latest, repoWeb, commitUrl, blobUrl } from '../../../lib/packages';
+import { docsFor, renderMarkdown, slugify } from '../../../lib/docs';
+export function getStaticPaths() {
+  return loadPackages().flatMap(p => p.versions.map(v => ({ params: { name: p.name, version: v.version }, props: { p, v } })));
+}
+const { p, v } = Astro.props;
+const l = v;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const docsCommit = l.docs_commit || l.commit;
+const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
+const fetched = docsFor(p.name, l.version);
+const readmeHtml = fetched?.readme ? renderMarkdown(fetched.readme) : null;
+---
+<Base title={`${p.name} ${l.version} \u2014 Spore`} description={p.description}>
+<PackageHeader p={p} tab="overview" version={l} />
+<div class="pkggrid">
+<div class="pkgmain">
+<section class="block first">
+  <h2>About</h2>
+  <p>{p.description}</p>
+  <p class="muted">Spore records this package as a registry entry only — the source lives in the
+  {repoWeb(p) ? <a href={repoWeb(p)}>publisher's repository</a> : "publisher's repository"}, and every release is pinned by commit and
+  SHA-256 checksum, so what <code>xpm add</code> installs is exactly what was reviewed.</p>
+</section>
+<section class="block">
+  <h2>Getting started</h2>
+  <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
+  <pre>~link "{p.name}"</pre>
+  <p class="muted"><code>xpm add</code> resolves the newest available release; this page
+  shows v{l.version} exactly as published, pinned by commit and checksum in the index.</p>
+</section>
+{readmeHtml && (
+<section class="block md" id="readme">
+  <Fragment set:html={readmeHtml} />
+  <p class="muted">README fetched from the publisher's repository at commit
+  <code>{docsCommit.slice(0,10)}</code> when this site was regenerated; the registry stores no copy.</p>
+</section>)}
+{pages.length > 0 && (
+<section class="block" id="docs">
+  <h2>Documentation</h2>
+  <ul class="doclist">
+    {pages.map(pg => <li><a href={`${base}packages/${p.name}/${l.version}/docs.html#${slugify(pg.title)}`}>{pg.title}</a></li>)}
+  </ul>
+  <p class="muted">Documentation pages are fetched from the publisher's repository at the
+  pinned release commit and rendered here, so the docs you read match the code you install.</p>
+</section>)}
+<section class="block">
+  <h2>This release</h2>
+  <ul class="metalist wide">
+    <li><span>Version</span><strong>{l.version}</strong>{l.tag ? ` (${l.tag})` : ''}{l.yanked ? <> — <span class="yanked">yanked</span></> : null}</li>
+    <li><span>Commit</span>{commitUrl(p,l.commit) ? <a href={commitUrl(p,l.commit)}><code>{l.commit.slice(0,10)}</code></a> : <code>{l.commit.slice(0,10)}</code>}</li>
+    <li><span>SHA-256</span><code title={l.sha256}>{l.sha256.slice(0,16)}&hellip;</code></li>
+    {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
+  </ul>
+  <p><a href={`${base}packages/${p.name}/versions.html`}>All {p.versions.length} {p.versions.length === 1 ? 'version' : 'versions'} &rarr;</a></p>
+</section>
+</div>
+<PackageSidebar p={p} version={l} />
+</div>
+<script is:inline>
+  document.querySelectorAll('[data-copy]').forEach(function(btn){btn.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy'},1600)});});});
+</script>
+</Base>
