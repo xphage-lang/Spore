@@ -16,6 +16,14 @@ time means nothing gets published.
 
 ### Added
 
+- Code tab: browser caching of the pinned-commit file tree and
+  file contents (repeat visits skip the publisher host API),
+  retry with backoff on rate-limit/server errors, a Retry
+  button on load failure, and a floating Download file button
+  beside Copy that saves exactly the selected file.
+
+### Added
+
 - Publisher identity guide (`guides/publisher-identity.md`,
   also on the site): username-only rule, repository-owner
   verification, common rejections and fixes.
