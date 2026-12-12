@@ -1,9 +1,10 @@
 ---
-import { parseRepo, commitUrl } from '../lib/packages';
+import { parseRepo, commitUrl, archiveUrls } from '../lib/packages';
 const { p, version } = Astro.props;
 const info = parseRepo(p.repository);
 const commit = version.commit;
 const curl = commitUrl(p, commit);
+const archive = archiveUrls(p, commit);
 ---
 <section class="block first codebrowser" data-platform={info?.platform ?? 'generic'}
   data-host={info?.host ?? ''} data-path={info?.path ?? ''} data-commit={commit}
@@ -12,6 +13,12 @@ const curl = commitUrl(p, commit);
   <p class="muted">Source at the pinned release commit
     {curl ? <a href={curl}><code>{commit.slice(0,10)}</code></a> : <code>{commit.slice(0,10)}</code>}
     — exactly what <code>xpm add</code> verifies and installs.</p>
+  <p class="cb-download">{archive
+    ? <><a class="cb-dl" href={archive.zip} download>Download source v{version.version} (.zip)</a>
+        <a class="cb-dl" href={archive.tar} download>.tar.gz</a></>
+    : <>Source archive download is not available for this git host —
+        <a href={info?.web ?? p.repository}>open the repository</a> at commit <code>{commit.slice(0,10)}</code>,
+        or install with <code>xpm add {p.name}</code>.</>}</p>
   <div class="cb-grid">
     <div class="cb-tree">
       <input class="cb-search" type="search" placeholder="Search files…" aria-label="Search files" />
@@ -40,6 +47,9 @@ const curl = commitUrl(p, commit);
 .cb-code .ln{display:inline-block;width:3.2em;text-align:right;margin-right:1em;color:var(--muted);user-select:none}
 .cb-code .hl{background:rgba(0,229,255,.12);display:block}
 .tok-k{color:#E040FB}.tok-s{color:#9EE7A8}.tok-c{color:#8b8bb5;font-style:italic}.tok-n{color:#FFC46B}.tok-t{color:#00E5FF}
+.cb-download{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.cb-dl{border:1px solid var(--line);border-radius:6px;padding:.45rem .9rem;text-decoration:none;font-weight:600}
+.cb-dl:hover{background:rgba(127,127,255,.12)}
 .cb-toggle{margin-left:auto;background:none;border:1px solid var(--line);border-radius:4px;color:inherit;font:inherit;font-size:.8rem;padding:.15rem .6rem;cursor:pointer}
 .cb-toggle:hover{background:rgba(127,127,255,.12)}
 .cb-reader{border:1px solid var(--line);border-radius:0 0 6px 6px;padding:1.2rem 1.4rem;max-height:75vh;overflow:auto;background:rgba(127,127,255,.03)}
