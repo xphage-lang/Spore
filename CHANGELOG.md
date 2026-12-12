@@ -16,6 +16,11 @@ time means nothing gets published.
 
 ### Fixed
 
+- The Versions tab no longer jumps to the latest release:
+  from an old version's overview/docs it opens that version's
+  own versions page (header and tabs stay on the version being
+  viewed, marked "viewing" in the list); the latest release is
+  reached only by explicitly clicking it in the list.
 - Old-version overview and documentation are readable again:
   every published version now gets its own overview and docs
   pages (README and declared docs fetched at that release's
