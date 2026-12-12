@@ -51,7 +51,7 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
   </div>
   <ul class="news-list" id="news-list"></ul>
 </section>
-<style>
+<style is:global>
   .news{margin-top:2.2rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem 1.1rem}
   .news-head{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;justify-content:space-between}
   .news-head h2{margin:0}
@@ -76,7 +76,7 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
         document.getElementById('news-list').innerHTML = posts.map(function (p) {
           var d = new Date(p.date + 'T00:00:00Z');
           var when = isNaN(d) ? esc(p.date) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-          return '<li><a class="t" href="' + esc(p.url) + '">' + esc(p.title) + '</a><time datetime="' + esc(p.date) + '">' + when + '</time>'
+          return '<li><a class="t" href="' + esc(p.url) + '">' + esc(p.title) + '</a> &middot; <time datetime="' + esc(p.date) + '">' + when + '</time>'
             + (p.excerpt ? '<p>' + esc(p.excerpt) + '</p>' : '') + '</li>';
         }).join('');
         document.getElementById('news').hidden = false;
