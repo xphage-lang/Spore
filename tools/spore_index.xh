@@ -18,10 +18,24 @@
 //     and per version: version/tag/commit/sha256/xphage_min/
 //     yanked. The validator requires the fields resolution
 //     actually depends on, and format-checks the rest.
+//   * Ed25519 signing (spec section 9): a version may carry
+//     public_key + signature ("ed25519:<hex>"), signing the
+//     canonical payload in entry_payload below. When present
+//     the pair is format-checked AND cryptographically
+//     verified here (crypt module / OpenSSL) -- a signature
+//     that does not verify is a validation error, so a
+//     tampered entry cannot merge. Unsigned versions remain
+//     valid (migration: the 7 official packages predate
+//     signing and sign from their next release); consumers
+//     who want to refuse them use XPM's require_signatures.
+//     The legacy package-level pub_key the spec reserved is
+//     still accepted as the verification key when a version
+//     has a signature but no per-version public_key.
 // ============================================================
 
 ~link "string"
 ~link "collections"
+~link "crypt"
 
 // ---- model --------------------------------------------------
 
@@ -34,6 +48,8 @@ forge SVer {
     xphage_min: str
     yanked: bool
     yanked_reason: str
+    public_key: str
+    signature: str
 }
 
 forge SPage {
@@ -252,6 +268,31 @@ pulse url_ok(u0: str) -> bool {
     return false
 }
 
+// ---- Ed25519 registry signatures ----------------------------
+
+// The canonical payload a registry signature covers (spec
+// section 9, payload version 1). Byte-identical in XPM
+// (entry_payload in its main.xp), the Python mirror and the
+// site: "spore-entry-v1\n" then name=/version=/repository=/
+// commit=/sha256= lines, each newline-terminated.
+pulse entry_payload(name: str, version: str, repository: str,
+                    commit: str, sha256: str) -> str {
+    return "spore-entry-v1\n"
+        + "name=" + name + "\n"
+        + "version=" + version + "\n"
+        + "repository=" + repository + "\n"
+        + "commit=" + commit + "\n"
+        + "sha256=" + sha256 + "\n"
+}
+
+// "ed25519:<n lowercase hex>" -> the hex, or "" if malformed.
+pulse ed25519_hex(v: str, n: int) -> str {
+    if !str_starts_with(v, "ed25519:") { return "" }
+    atom hex = str_slice_from(v, 8)
+    if !is_hex_n(hex, n) { return "" }
+    return hex
+}
+
 // ---- schema validation --------------------------------------
 
 pulse err_at(errors: mut_ref Vec<str>, line: int, msg: str) -> void {
@@ -409,8 +450,8 @@ pulse check_entry(filename: str, text: str) -> EntryCheck {
         e_license = req_str(errors, pkg, "[package]", "license")
         e_publisher = opt_str(errors, pkg, "[package]", "publisher")
         e_pub_key = opt_str(errors, pkg, "[package]", "pub_key")
-        if e_pub_key != "" && !str_starts_with(e_pub_key, "ed25519:") {
-            err_at(errors, tinst_key_line(pkg, "pub_key"), "[package] pub_key must be an Ed25519 key ('ed25519:...')")
+        if e_pub_key != "" && ed25519_hex(e_pub_key, 64) == "" {
+            err_at(errors, tinst_key_line(pkg, "pub_key"), "[package] pub_key must be an Ed25519 public key ('ed25519:' followed by 64 lowercase hex characters)")
         }
         e_homepage = opt_str(errors, pkg, "[package]", "homepage")
         if e_homepage != "" && !url_ok(e_homepage) {
@@ -504,6 +545,7 @@ pulse check_entry(filename: str, text: str) -> EntryCheck {
     vallowed.push("xphage_min")
     vallowed.push("yanked")
     vallowed.push("yanked_reason")
+    vallowed.push("public_key")
     vallowed.push("signature")
     atom seen_norm: Vec<str> = spawn Vec<str> { }
     shadow vi = 0
@@ -556,13 +598,36 @@ pulse check_entry(filename: str, text: str) -> EntryCheck {
             // always accompanied by the reason for the yank.
             err_at(errors, tinst_key_line(vinst, "yanked"), f"{label}: version '{ver}' is yanked but gives no yanked_reason (specification section 9)")
         }
+        atom pubk = opt_str(errors, vinst, label, "public_key")
         atom sig = opt_str(errors, vinst, label, "signature")
-        if sig != "" && !str_starts_with(sig, "ed25519:") {
-            err_at(errors, tinst_key_line(vinst, "signature"), f"{label}: signature must be an Ed25519 signature ('ed25519:...')")
+        shadow key = pubk
+        if key == "" { key = e_pub_key }
+        if pubk != "" && ed25519_hex(pubk, 64) == "" {
+            err_at(errors, tinst_key_line(vinst, "public_key"), f"{label}: public_key must be an Ed25519 public key ('ed25519:' followed by 64 lowercase hex characters)")
+        }
+        if sig != "" && ed25519_hex(sig, 128) == "" {
+            err_at(errors, tinst_key_line(vinst, "signature"), f"{label}: signature must be an Ed25519 signature ('ed25519:' followed by 128 lowercase hex characters)")
+        }
+        if (key == "") != (sig == "") {
+            // One half of the pair without the other can never
+            // verify; reject it rather than letting it look
+            // signed. (Both absent = unsigned legacy, valid.)
+            err_at(errors, vinst.line, f"{label}: public_key and signature must appear together (incomplete Ed25519 signature)")
+        } elif sig != "" && ed25519_hex(key, 64) != "" && ed25519_hex(sig, 128) != ""
+            && e_name != "" && ver != "" && e_repository != ""
+            && commit != "" && sha != "" {
+            // Cryptographic verification, not just format: the
+            // signature must cover this exact name, version,
+            // repository, commit pin and checksum.
+            atom payload = entry_payload(e_name, ver, e_repository, commit, sha)
+            if !ed25519_verify(payload, ed25519_hex(sig, 128), ed25519_hex(key, 64)) {
+                err_at(errors, tinst_key_line(vinst, "signature"), f"{label}: Ed25519 signature verification failed for '{e_name}' {ver} (the entry does not match its signature; possible tampering)")
+            }
         }
         e_versions.push(spawn SVer {
             version: ver, tag: tag, commit: commit, docs_commit: dcommit,
-            sha256: sha, xphage_min: xmin, yanked: yanked, yanked_reason: reason
+            sha256: sha, xphage_min: xmin, yanked: yanked, yanked_reason: reason,
+            public_key: pubk, signature: sig
         })
     }
 
