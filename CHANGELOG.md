@@ -16,6 +16,12 @@ time means nothing gets published.
 
 ### Added
 
+- Package Code tab: browse each version's source tree at its pinned
+  release commit (file search, sizes, syntax highlighting, line links),
+  fetched live from the publisher's git host.
+
+### Added
+
 - A "News" box on the homepage showing the latest posts from
   the XPhage blog, with a link to all posts.
 
