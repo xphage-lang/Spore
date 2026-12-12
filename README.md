@@ -330,9 +330,9 @@ export XPHAGE_HOME=/path/to/XPhage     # the compiler tree
   payload (`public_key` + `signature` per version), XPM
   verifies before downloading, and both validators verify
   cryptographically — an invalid signature cannot merge.
-  Unsigned legacy entries (including the 7 official packages
-  at their pre-signing versions) remain valid and honestly
-  labelled; they sign from their next release. Consumers can
+  Unsigned legacy entries remain valid and honestly labelled.
+  The 7 official packages are signed from their 0.1.1 releases;
+  only their pre-signing 0.1.0 versions are unsigned. Consumers can
   refuse unsigned entries with XPM's `require_signatures`.
   See `guides/signing-releases.md`.
 - **Known XPM round-trip caveat (XPM-side follow-up, not fixable

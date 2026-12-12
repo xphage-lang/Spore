@@ -112,9 +112,10 @@ publisher.
 
 ## Migration: existing unsigned packages
 
-Entries published before signing existed — including the seven
-official packages (`cli`, `test`, `log`, `json`, `http`,
-`toml`, `rand`) at their current versions — are unsigned.
+Entries published before signing existed are unsigned. The
+seven official packages (`cli`, `test`, `log`, `json`, `http`,
+`toml`, `rand`) signed their 0.1.1 releases with Ed25519; only
+their pre-signing 0.1.0 versions remain unsigned.
 Nobody can sign those versions after the fact: only the
 publisher's key can produce a valid signature, and registry
 versions are immutable, so back-dating a signature into an old
