@@ -16,6 +16,11 @@ time means nothing gets published.
 
 ### Added
 
+- Self-hosted publisher guide: source browsing (Code tab) and
+  download behaviour per git host.
+
+### Added
+
 - Package Code tab: browse each version's source tree at its pinned
   release commit (file search, sizes, syntax highlighting, line links),
   fetched live from the publisher's git host.
