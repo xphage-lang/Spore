@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { loadPackages, latest, downloadsKey, signatureState } from '../lib/packages';
+import { loadPackages, latest, downloadsKey, signatureState, addedDates } from '../lib/packages';
 import PackageCard from '../components/PackageCard.astro';
 const pkgs = loadPackages().map(p => ({ p, l: latest(p) }));
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -9,7 +9,10 @@ const kwCount = new Map<string, number>();
 for (const { p } of pkgs) for (const k of p.keywords ?? []) kwCount.set(k, (kwCount.get(k) ?? 0) + 1);
 const keywords = [...kwCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
 const dlRepos = [...new Set(pkgs.map(({p})=>downloadsKey(p)).filter(Boolean))];
-const recent = [...pkgs].reverse().slice(0, 10);
+const added = addedDates();
+const recent = [...pkgs].sort((a,b)=>
+  (added.get(b.p.name) ?? '').localeCompare(added.get(a.p.name) ?? '')
+  || a.p.name.localeCompare(b.p.name)).slice(0, 10);
 const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').length;
 ---
 <Base title="Spore — XPhage Package Registry">
@@ -46,7 +49,7 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
   document.getElementById('signed-only')?.addEventListener('change', (e) => {
     const on = e.target.checked;
     document.querySelectorAll('article.pkg').forEach((el) => {
-      el.style.display = (!on || el.dataset.signature === 'verified') ? '' : 'none';
+      el.style.display = ((!on || el.dataset.signature === 'verified') && el.dataset.overflow !== '1') ? '' : 'none';
     });
   });
 </script>
@@ -56,7 +59,7 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
     {pkgs.length === 0 ? (
       <div class="empty"><h3>No packages have been published yet</h3><p>The registry is open and starts empty on purpose &mdash; nothing is seeded, faked, or pre-filled. <a href="#publish">Publish the first package &rarr;</a></p></div>
     ) : (
-      <div class="pkglist">{recent.map(({p,l}) => <PackageCard p={p} l={l} base={base} />)}</div>
+      <div class="pkglist">{recent.map(({p,l}) => <PackageCard p={p} l={l} base={base} added={added.get(p.name)} />)}</div>
     )}
   </div>
   <div>
@@ -64,7 +67,7 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
     {pkgs.length === 0 ? (
       <div class="empty"><p>When a publisher runs <code>xpm publish</code>, automated checks verify the entry and a maintainer approves the pull request &mdash; then the package appears here.</p></div>
     ) : (
-      <div class="pkglist" data-dl-sort>{pkgs.slice(0,10).map(({p,l}) => <PackageCard p={p} l={l} base={base} />)}</div>
+      <div class="pkglist" data-xpm-sort>{pkgs.map(({p,l}) => <PackageCard p={p} l={l} base={base} />)}</div>
     )}
   </div>
   <div>
