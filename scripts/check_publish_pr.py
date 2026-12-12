@@ -87,6 +87,22 @@ def classify(base_dir, head_dir, files):
             reasons.append(rel + ": new package; first-time "
                            "security review by maintainer")
             continue
+        # Sensitive changes: extra maintainer approval required.
+        def field(d,rel,k):
+            path=os.path.join(d,rel)
+            if not os.path.isfile(path): return ""
+            m=re.search(r'^%s\s*=\s*"([^"]*)"'%k,open(path,encoding="utf-8").read(),re.M)
+            return m.group(1) if m else ""
+        for k in ("publisher","repository","trust_level"):
+            if field(base_dir,rel,k)!=field(head_dir,rel,k):
+                reasons.append(rel+": SENSITIVE %s change; additional maintainer approval required"%k)
+        base_keys={f.get("public_key") for f in base_v.values() if f.get("public_key")}
+        for ver in sorted(set(head_v)-set(base_v)):
+            k=head_v[ver].get("public_key")
+            if base_keys and k and k not in base_keys:
+                reasons.append(rel+": SENSITIVE signing-key change in "+ver+"; verify authorised rotation/revocation")
+            if base_keys and not k:
+                reasons.append(rel+": SENSITIVE unsigned new version "+ver+" after signed releases")
         for ver, fields in base_v.items():
             if ver not in head_v:
                 return "blocked", ["%s: published version %s was "
