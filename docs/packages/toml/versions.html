@@ -40,9 +40,6 @@
   var fmt=function(n){return n.toLocaleString('en-US')};
   var cache={};
   function repoDownloads(key){
-    // key = platform:host/path -- any git host, not only GitHub.
-    // Hosts without a public download-count API resolve to null
-    // and the UI shows an em dash rather than a fabricated number.
     if(cache[key])return cache[key];
     var ck='spore-dl:'+key;
     try{var c=JSON.parse(sessionStorage.getItem(ck)||'null');if(c&&Date.now()-c.t<600000){cache[key]=Promise.resolve(c.d);return cache[key]}}catch(e){}
@@ -74,10 +71,6 @@
         try{sessionStorage.setItem(ck,JSON.stringify({t:Date.now(),d:out}))}catch(e){} return out});
     return cache[key];
   }
-  // Real-time XPM installs (anonymous opt-out ping after a verified
-  // `xpm add` download), shown separately from git-host release-asset
-  // downloads above. One aggregate fetch serves the homepage total,
-  // package sidebars and cards; any failure leaves an em dash.
   var XPM_STATS_URL='https://xphage.pages.dev/v1/stats';
   function xpmInstalls(){
     var ck='spore-xpm-installs';
@@ -111,7 +104,6 @@
         var list=(el.getAttribute('data-dl-total')||'').split(',').filter(Boolean);
         var ok=list.filter(function(r){return counts[r]!=null});
         el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
-        el.title='Release asset downloads across '+ok.length+' of '+list.length+' package repositories whose git host exposes counts';
       });
       document.querySelectorAll('[data-dl-sort]').forEach(function(list){
         Array.prototype.slice.call(list.children)
