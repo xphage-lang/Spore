@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { loadPackages, latest, downloadsKey } from '../lib/packages';
+import { loadPackages, latest, downloadsKey, signatureState } from '../lib/packages';
 import PackageCard from '../components/PackageCard.astro';
 const pkgs = loadPackages().map(p => ({ p, l: latest(p) }));
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -10,6 +10,7 @@ for (const { p } of pkgs) for (const k of p.keywords ?? []) kwCount.set(k, (kwCo
 const keywords = [...kwCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
 const dlRepos = [...new Set(pkgs.map(({p})=>downloadsKey(p)).filter(Boolean))];
 const recent = [...pkgs].reverse().slice(0, 10);
+const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').length;
 ---
 <Base title="Spore — XPhage Package Registry">
 <section class="hero" slot="hero">
@@ -33,11 +34,21 @@ const recent = [...pkgs].reverse().slice(0, 10);
   <div class="stats">
     <div><div class="num">{pkgs.length}</div><div class="lbl">Packages in the registry</div></div>
     <div><div class="num">{totalVersions}</div><div class="lbl">Published versions</div></div>
+    <div><div class="num">{signedCount}</div><div class="lbl">Signed (Ed25519 verified) latest releases</div></div>
     <div><div class="num" data-dl-total={dlRepos.join(',')}>&hellip;</div><div class="lbl">Total downloads</div></div>
   </div>
 </div>
 
 <section id="packages" aria-labelledby="packages-h">
+<p class="sigfilter"><label><input type="checkbox" id="signed-only" /> Signed only &mdash; show packages whose latest release carries a verified Ed25519 signature (<a href="signing.html">how signing works</a>)</label></p>
+<script is:inline>
+  document.getElementById('signed-only')?.addEventListener('change', (e) => {
+    const on = e.target.checked;
+    document.querySelectorAll('article.pkg').forEach((el) => {
+      el.style.display = (!on || el.dataset.signature === 'verified') ? '' : 'none';
+    });
+  });
+</script>
 <div class="lists">
   <div>
     <h2 id="packages-h">New packages</h2>
