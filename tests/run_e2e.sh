@@ -119,6 +119,7 @@ name = "greeter"
 version = "0.1.0"
 description = "Demo greeting library"
 authors = ["Spore E2E"]
+publisher = "spore-e2e"
 license = "MIT"
 edition = "2025"
 repository = "file://$TMP/greeter"
@@ -160,6 +161,30 @@ cp "$TMP/greeter.toml.good" "$ENTRY"
 sed -i '/^license = /d' "$ENTRY"
 expect_reject "missing license rejected (XPhage validator)" "license" "$SPORE" validate "$IDX"
 expect_reject "missing license rejected (Python mirror)" "license" $PYVAL "$IDX"
+cp "$TMP/greeter.toml.good" "$ENTRY"
+
+# ---------- 8b. corruption: publisher identity ----------
+# Display name instead of a username.
+sed -i 's/^publisher = .*/publisher = "Spore E2E"/' "$ENTRY"
+expect_reject "display-name publisher rejected (XPhage validator)" "display name" "$SPORE" validate "$IDX"
+expect_reject "display-name publisher rejected (Python mirror)" "display name" $PYVAL "$IDX"
+cp "$TMP/greeter.toml.good" "$ENTRY"
+# Missing publisher entirely.
+sed -i '/^publisher = /d' "$ENTRY"
+expect_reject "missing publisher rejected (XPhage validator)" "publisher" "$SPORE" validate "$IDX"
+expect_reject "missing publisher rejected (Python mirror)" "publisher" $PYVAL "$IDX"
+cp "$TMP/greeter.toml.good" "$ENTRY"
+# Username that does not own the declared repository.
+sed -i 's|^repository = .*|repository = "https://github.com/someone-else/greeter"|' "$ENTRY"
+expect_reject "publisher/repository owner mismatch rejected (XPhage validator)" "does not match the repository owner" "$SPORE" validate "$IDX"
+expect_reject "publisher/repository owner mismatch rejected (Python mirror)" "does not match the repository owner" $PYVAL "$IDX"
+cp "$TMP/greeter.toml.good" "$ENTRY"
+# Matching owner (case-insensitive) passes.
+sed -i 's|^repository = .*|repository = "https://github.com/SPORE-E2E/greeter"|' "$ENTRY"
+expect_out "publisher matching repository owner validates (XPhage validator)" \
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
+expect_out "publisher matching repository owner validates (Python mirror)" \
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" $PYVAL "$IDX"
 cp "$TMP/greeter.toml.good" "$ENTRY"
 
 # ---------- 9. corruption: duplicate version ----------
