@@ -5,7 +5,7 @@ const l = version ?? latest(p);
 const isLatest = l.version === latest(p).version;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const overview = version ? `${base}packages/${p.name}/${l.version}.html` : `${base}packages/${p.name}.html`;
-const versions = `${base}packages/${p.name}/versions.html`;
+const versions = version ? `${base}packages/${p.name}/${l.version}/versions.html` : `${base}packages/${p.name}/versions.html`;
 const docs = version ? `${base}packages/${p.name}/${l.version}/docs.html` : `${base}packages/${p.name}/docs.html`;
 const n = p.versions.length;
 const sig = signatureState(p, l);
