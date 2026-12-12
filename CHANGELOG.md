@@ -14,6 +14,13 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Changed
+
+- The homepage lists are live: "New packages" is ordered by
+  the date each package first entered the registry (shown on
+  the card), and "Most downloaded" is ordered by XPM installs
+  and refreshes every minute without a page reload.
+
 ### Fixed
 
 - Documentation tables no longer overflow the viewport on
