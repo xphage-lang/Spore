@@ -33,6 +33,12 @@ fi
 
 TMP=$(mktemp -d /tmp/spore-e2e.XXXXXX)
 export XPM_CACHE_DIR="$TMP/cache"
+# Isolate HOME: no developer signing key / XPM config leaks in.
+mkdir -p "$TMP/home"
+export HOME="$TMP/home"
+# The live index is not empty (official packages); count it.
+NPKG=$(ls "$REPO"/packages/*.toml 2>/dev/null | wc -l)
+NPKG=$(printf '%s' "$NPKG" | tr -d ' ')
 echo "spore e2e scratch: $TMP"
 FAILN=0
 PASSN=0
@@ -78,11 +84,11 @@ gitc() { git -c user.email=e2e@spore.test -c user.name="spore e2e" "$@"; }
 
 # ---------- 1. the pristine index validates ----------
 expect_out "pristine index validates (XPhage validator)" \
-    "0 package(s) checked, 0 error(s)" "$SPORE" validate "$REPO"
+    "$NPKG package(s) checked, 0 error(s)" "$SPORE" validate "$REPO"
 expect_out "pristine index validates (Python mirror)" \
-    "0 package(s) checked, 0 error(s)" $PYVAL "$REPO"
-expect_out "committed site says the registry is empty" \
-    "No packages have been published yet" grep -F "No packages have been published yet" "$REPO/docs/index.html"
+    "$NPKG package(s) checked, 0 error(s)" $PYVAL "$REPO"
+expect_out "committed site lists registry packages" \
+    "packages/cli.html" grep -F "packages/cli.html" "$REPO/docs/index.html"
 
 # ---------- 2. a local clone of the index ----------
 git clone -q "$REPO" "$TMP/index"
@@ -92,9 +98,9 @@ check_file "clone has packages/" "$IDX/packages/.gitkeep"
 # ---------- 3. the example entry validates and renders ----------
 cp "$REPO/examples/example-package.toml" "$IDX/packages/example-lib.toml"
 expect_out "example entry validates (XPhage validator)" \
-    "1 package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
 expect_out "example entry validates (Python mirror)" \
-    "1 package(s) checked, 0 error(s)" $PYVAL "$IDX"
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" $PYVAL "$IDX"
 expect_ok "gensite renders the example entry" "$SPORE" gensite "$IDX" "$TMP/site0"
 expect_out "example package appears on the site index" \
     "example-lib" grep -F "example-lib" "$TMP/site0/index.html"
@@ -133,11 +139,11 @@ check_file "index entry written" "$IDX/packages/greeter.toml"
 
 # ---------- 6. the published index re-validates ----------
 expect_out "published index validates (XPhage validator)" \
-    "1 package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
 expect_out "published index validates (Python mirror)" \
-    "1 package(s) checked, 0 error(s)" $PYVAL "$IDX"
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" $PYVAL "$IDX"
 expect_out "validator defaults to the cwd index" \
-    "1 package(s) checked, 0 error(s)" sh -c "cd \"$IDX\" && \"$SPORE\" validate"
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" sh -c "cd \"$IDX\" && \"$SPORE\" validate"
 
 ENTRY="$IDX/packages/greeter.toml"
 cp "$ENTRY" "$TMP/greeter.toml.good"
@@ -176,7 +182,7 @@ expect_reject "name/file mismatch rejected (XPhage validator)" "does not match" 
 expect_reject "name/file mismatch rejected (Python mirror)" "does not match" $PYVAL "$IDX"
 rm "$IDX/packages/wrongname.toml"
 expect_out "index valid again after corruptions are reverted" \
-    "1 package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
 
 # ---------- 11. the site shows the published package ----------
 expect_ok "gensite on the published index" "$SPORE" gensite "$IDX" "$TMP/site"
@@ -203,6 +209,83 @@ pulse main() {
 EOF
 expect_out "consumer runs the package from the index" \
     "Hello, app, from greeter!" "$XPM_BIN" run
+
+# ---------- 13. Ed25519 signing ----------
+# keygen with real XPM, signed publish, both validators verify
+# cryptographically; tamper / incomplete / malformed rejected
+# by both; gensite shows the verified badge; consumer add
+# verifies before downloading.
+expect_out "xpm keygen" "created Ed25519 signing key" "$XPM_BIN" keygen
+KEY="$TMP/home/.config/xpm/signing.key"
+MODE=$(stat -c %a "$KEY" 2>/dev/null || stat -f %Lp "$KEY" 2>/dev/null)
+if [ "$MODE" = "600" ]; then
+    say_pass "private key file is mode 0600"
+else
+    say_fail "private key file is mode 0600 (got $MODE)"
+fi
+cd "$TMP/greeter"
+sed -i 's/^version = "0.1.0"/version = "0.2.0"/' xpm.toml
+gitc add -A
+gitc commit -qm "greeter 0.2.0"
+gitc tag v0.2.0
+expect_out "signed publish into the cloned index" \
+    "signed: Ed25519 ed25519:" "$XPM_BIN" publish --index="$IDX"
+if grep -qE '^public_key = "ed25519:[0-9a-f]{64}"' "$ENTRY" \
+    && grep -qE '^signature = "ed25519:[0-9a-f]{128}"' "$ENTRY"; then
+    say_pass "signed entry carries public_key + signature"
+else
+    say_fail "signed entry carries public_key + signature (entry: $(cat "$ENTRY"))"
+fi
+expect_out "signed index validates (XPhage validator)" \
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" "$SPORE" validate "$IDX"
+expect_out "signed index validates (Python mirror)" \
+    "$((NPKG + 1)) package(s) checked, 0 error(s)" $PYVAL "$IDX"
+cp "$ENTRY" "$TMP/greeter.toml.signed"
+
+# Tamper with the signed version's checksum (flip first hex digit
+# of the FIRST sha256 line: versions are written newest-first,
+# so it belongs to the signed 0.2.0).
+python3 - "$ENTRY" <<'PYEOF'
+import re, sys
+path = sys.argv[1]
+text = open(path).read()
+matches = list(re.finditer(r'^sha256 = "([0-9a-f])', text, re.M))
+m = matches[0]
+rep = '1' if m.group(1) == '0' else '0'
+open(path, 'w').write(text[:m.start(1)] + rep + text[m.end(1):])
+PYEOF
+expect_reject "tampered signed entry rejected (XPhage validator)" \
+    "signature verification failed" "$SPORE" validate "$IDX"
+expect_reject "tampered signed entry rejected (Python mirror)" \
+    "signature verification failed" $PYVAL "$IDX"
+cp "$TMP/greeter.toml.signed" "$ENTRY"
+
+sed -i '/^public_key/d' "$ENTRY"
+expect_reject "incomplete signature rejected (XPhage validator)" \
+    "must appear together" "$SPORE" validate "$IDX"
+expect_reject "incomplete signature rejected (Python mirror)" \
+    "must appear together" $PYVAL "$IDX"
+cp "$TMP/greeter.toml.signed" "$ENTRY"
+
+sed -i -E 's/^public_key = "ed25519:[0-9a-f]{60}/public_key = "ed25519:zzzz/' "$ENTRY"
+expect_reject "malformed public_key rejected (XPhage validator)" \
+    "public_key must be an Ed25519 public key" "$SPORE" validate "$IDX"
+expect_reject "malformed public_key rejected (Python mirror)" \
+    "public_key must be an Ed25519 public key" $PYVAL "$IDX"
+cp "$TMP/greeter.toml.signed" "$ENTRY"
+
+expect_ok "gensite on the signed index" "$SPORE" gensite "$IDX" "$TMP/site-signed"
+expect_out "site shows the verified signed badge" \
+    "signed (Ed25519 verified)" grep -F "signed (Ed25519 verified)" "$TMP/site-signed/packages/greeter.html"
+
+cd "$TMP"
+"$XPM_BIN" new signapp >/dev/null
+cd "$TMP/signapp"
+export XPM_INDEX="$IDX"
+expect_out "consumer add verifies the signature" \
+    "Verified Ed25519 signature for greeter v0.2.0" "$XPM_BIN" add greeter
+# Private keys live only in this scratch tree, deleted below.
+rm -f "$KEY" "$KEY.pub"
 
 # ---------- summary ----------
 echo "----------------------------------------"
