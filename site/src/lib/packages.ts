@@ -135,3 +135,33 @@ export function addedDates(): Map<string,string> {
   } catch { /* no history: empty map */ }
   return out;
 }
+
+
+// Publishing date of every version: the date that version first
+// appeared in the registry index history. Returns
+// name -> version -> ISO date; empty when history is unavailable.
+export function publishedDates(): Map<string, Map<string,string>> {
+  const out = new Map<string, Map<string,string>>();
+  try {
+    const log = execFileSync('git', ['-C', join(process.cwd(),'..'), 'log',
+      '--reverse', '--format=%cI', '-p', '-U0', '--', 'packages/'],
+      { encoding:'utf8', maxBuffer: 64*1024*1024, stdio:['ignore','pipe','ignore'] });
+    let date = '', pkg = '';
+    for (const line of log.split('\n')) {
+      if (/^\d{4}-\d{2}-\d{2}T/.test(line)) { date = line.trim(); continue; }
+      const f = line.match(/^\+\+\+ b\/packages\/(.+)\.toml$/);
+      if (f) { pkg = f[1]; continue; }
+      const v = line.match(/^\+version\s*=\s*"([^"]+)"/);
+      if (v && pkg && date) {
+        if (!out.has(pkg)) out.set(pkg, new Map());
+        if (!out.get(pkg)!.has(v[1])) out.get(pkg)!.set(v[1], date);
+      }
+    }
+  } catch { /* no history: empty map */ }
+  return out;
+}
+export function formatDate(iso:string|undefined): string|null {
+  if (!iso) return null;
+  return new Date(iso).toLocaleDateString('en-GB',
+    { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
+}
