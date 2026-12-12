@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="How publishers sign Spore releases with Ed25519 (xpm keygen + xpm publish) and how consumers verify them."><meta name="theme-color" content="#0D0D1A"><title>Signing releases — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/index.BuwO51kk.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap"> <section class="block md"> <h1>Signing releases with Ed25519</h1>
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="How publishers sign Spore releases with Ed25519 (xpm keygen + xpm publish) and how consumers verify them."><meta name="theme-color" content="#0D0D1A"><title>Signing releases — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/index.JmY9YAnV.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header>  </div></div> <main id="main" class="wrap"> <section class="block md"> <h1>Signing releases with Ed25519</h1>
 <p>Spore entries can carry an Ed25519 signature per version, so
 consumers can authenticate <em>who published</em> a release — not just
 that the downloaded tree matches a checksum recorded in the
@@ -139,6 +139,11 @@ own per-version <code>public_key</code>; <code>xpm publish</code> preserves a le
       ta.remove();
     });
   }
+  document.querySelectorAll('.md table').forEach(function(table){
+    if(table.closest('.tablewrap'))return;
+    var wrap=document.createElement('div');wrap.className='tablewrap';
+    table.parentNode.insertBefore(wrap,table);wrap.appendChild(table);
+  });
   document.querySelectorAll('pre').forEach(function(pre){
     if(pre.closest('.codebox'))return;
     var box=document.createElement('div');box.className='codebox';
