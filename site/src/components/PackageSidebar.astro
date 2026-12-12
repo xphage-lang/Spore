@@ -1,5 +1,5 @@
 ---
-import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages } from '../lib/packages';
+import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages, signatureState, signatureLabel } from '../lib/packages';
 import { docsFor, reverseDependencies } from '../lib/docs';
 const { p } = Astro.props;
 const l = latest(p);
@@ -12,6 +12,7 @@ const platform = parseRepo(p.repository)?.platform;
 const deps = docsFor(p.name)?.dependencies ?? [];
 const known = new Set(loadPackages().map(x => x.name));
 const revDeps = reverseDependencies(p.name);
+const sig = signatureState(p, l);
 const badgeMd = `[![Spore](https://xphage-lang.github.io/Spore/badges/${p.name}.svg)](https://xphage-lang.github.io/Spore/packages/${p.name}.html)`;
 const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
 ---
@@ -33,6 +34,8 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
       {l.xphage_min && <li><span>Requires</span>XPhage &ge; {l.xphage_min}</li>}
       {p.license && <li><span>License</span>{p.license}</li>}
       {p.trust_level && <li><span>Trust level</span>{p.trust_level}</li>}
+      <li><span>Signature</span>{signatureLabel(sig)}{sig==='unsigned' ? ' (legacy entry; commit + checksum still enforced)' : ''}</li>
+      {(l.public_key || p.pub_key) && <li><span>Public key</span><code title={l.public_key || p.pub_key}>{(l.public_key || p.pub_key).slice(0,24)}&hellip;</code></li>}
     </ul>
   </section>
   <section>
