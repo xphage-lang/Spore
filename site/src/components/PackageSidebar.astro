@@ -1,5 +1,5 @@
 ---
-import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages, signatureState, signatureLabel, publishedDates, formatDate } from '../lib/packages';
+import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages, signatureState, signatureLabel, publishedDates, formatDate, archiveUrls } from '../lib/packages';
 import { docsFor, reverseDependencies } from '../lib/docs';
 const { p, version } = Astro.props;
 const l = version ?? latest(p);
@@ -17,6 +17,7 @@ const sig = signatureState(p, l);
 const badgeMd = `[![Spore](https://xphage-lang.github.io/Spore/badges/${p.name}.svg)](https://xphage-lang.github.io/Spore/packages/${p.name}.html)`;
 const published = formatDate(publishedDates().get(p.name)?.get(l.version));
 const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
+const archive = archiveUrls(p, l.commit);
 ---
 <aside class="side" aria-label="Package metadata">
   <section>
@@ -46,6 +47,14 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
     <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
     <p class="sidehint">Then link it in your XPhage source:</p>
     <pre>~link "{p.name}"</pre>
+  </section>
+  <section>
+    <h2>Source</h2>
+    {archive
+      ? <p class="sidelinks"><a href={archive.zip} download>Download v{l.version} source (.zip)</a><br />
+          <a href={archive.tar} download>Download v{l.version} source (.tar.gz)</a></p>
+      : <p class="sidehint">Archive download is not available for this git host;
+          {web ? <> <a href={web}>open the repository</a> at commit <code>{l.commit.slice(0,10)}</code>.</> : <> clone <code>{p.repository}</code> at commit <code>{l.commit.slice(0,10)}</code>.</>}</p>}
   </section>
   <section>
     <h2>Dependencies</h2>
