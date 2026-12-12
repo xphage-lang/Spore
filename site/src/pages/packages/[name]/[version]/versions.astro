@@ -1,0 +1,14 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import PackageHeader from '../../../../components/PackageHeader.astro';
+import VersionsList from '../../../../components/VersionsList.astro';
+import { loadPackages } from '../../../../lib/packages';
+export function getStaticPaths() {
+  return loadPackages().flatMap(p => p.versions.map(v => ({ params: { name: p.name, version: v.version }, props: { p, v } })));
+}
+const { p, v } = Astro.props;
+---
+<Base title={`${p.name} ${v.version} versions — Spore`} description={`All published versions of ${p.name} on Spore, viewing v${v.version}.`}>
+<PackageHeader p={p} tab="versions" version={v} />
+<VersionsList p={p} current={v} />
+</Base>
