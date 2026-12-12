@@ -14,6 +14,11 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Added
+
+- A "News" box on the homepage showing the latest posts from
+  the XPhage blog, with a link to all posts.
+
 ### Fixed
 
 - Homepage lists stack in a single column on mobile again
