@@ -30,12 +30,13 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
 
 <div class="intro">
   <p>Publish a library with <code>xpm publish</code> and install it anywhere with <code>xpm add</code>. Automated checks verify every registry entry, and a maintainer approves it before it joins the registry &mdash; so what you install is exactly what was reviewed, pinned to the commit.</p>
-  <p class="dlnote">Download counts are live release-asset downloads from each publisher&rsquo;s own git host &mdash; GitHub, GitLab, Codeberg/Gitea, self-hosted or any other git platform; hosts that expose no counts show &mdash;. Spore is decentralised and has no central download server, so <code>xpm add</code> installs (git clones) are not counted here. <a href="self-hosting.html">Self-hosting guide</a> &middot; <a href="signing.html">Signing releases</a> &middot; <a href="keywords.html">Browse by keyword</a> &middot; <a href="index.json">index.json</a>.</p>
+  <p class="dlnote">Download counts are live release-asset downloads from each publisher&rsquo;s own git host &mdash; GitHub, GitLab, Codeberg/Gitea, self-hosted or any other git platform; hosts that expose no counts show &mdash;. Spore is decentralised and has no central download server. <strong>XPM installs</strong> are counted separately: an anonymous, opt-out ping XPM sends after a verified <code>xpm add</code> download &mdash; no package contents, no user identity, aggregates only. <a href="self-hosting.html">Self-hosting guide</a> &middot; <a href="signing.html">Signing releases</a> &middot; <a href="keywords.html">Browse by keyword</a> &middot; <a href="index.json">index.json</a>.</p>
   <div class="stats">
     <div><div class="num">{pkgs.length}</div><div class="lbl">Packages in the registry</div></div>
     <div><div class="num">{totalVersions}</div><div class="lbl">Published versions</div></div>
     <div><div class="num">{signedCount}</div><div class="lbl">Signed (Ed25519 verified) latest releases</div></div>
-    <div><div class="num" data-dl-total={dlRepos.join(',')}>&hellip;</div><div class="lbl">Total downloads</div></div>
+    <div><div class="num" data-dl-total={dlRepos.join(',')}>&hellip;</div><div class="lbl">Total downloads (release assets)</div></div>
+    <div><div class="num" data-xpm-total title="Verified xpm add installs reported by the anonymous, opt-out XPM stats ping">&hellip;</div><div class="lbl">XPM installs</div></div>
   </div>
 </div>
 
