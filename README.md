@@ -114,7 +114,7 @@ is the contract; this repository validates and renders it):
 name        = "greeter"
 description = "Demo greeting library"
 repository  = "file:///path/to/greeter"
-publisher   = "XPM E2E"
+publisher   = "xpm-e2e"
 license     = "MIT"
 keywords    = []
 trust_level = "community"
