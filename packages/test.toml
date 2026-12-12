@@ -19,6 +19,17 @@ pages = [
 ]
 
 [[versions]]
+version = "0.1.1"
+tag = "v0.1.1"
+commit = "d3676c7eaec4bc181cfa0fe78de556af2cf7b80a"
+docs_commit = "d3676c7eaec4bc181cfa0fe78de556af2cf7b80a"
+sha256 = "6b7914122621dd1b42c4e24d9bb83831c8f9f32add1c6b77e0dc9ff35b0a29d6"
+xphage_min = "0.1.1"
+yanked = false
+public_key = "ed25519:76ebbf7d87a537f6010366732a5c2ed16a5d051baa0f48caa2bb47d19848d25a"
+signature = "ed25519:1a791e689ea4455cc7d53370dda720c175d380cc609b09f22fe680c278d28b6dd9d652431454b3ac53c81c9712d5974dddb597bfa82e2596186184f1c9f7b207"
+
+[[versions]]
 version = "0.1.0"
 tag = "v0.1.0"
 commit = "b27ca5b7eee0ebed51c774bc2f62b9e7225adbb8"
