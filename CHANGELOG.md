@@ -14,6 +14,14 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Old-version overview and documentation are readable again:
+  every published version now gets its own overview and docs
+  pages (README and declared docs fetched at that release's
+  pinned commit), linked from the versions list. Previously
+  only the latest release's overview/docs existed.
+
 ### Added
 
 - Signed-package discovery on the site: a "Signed only"
