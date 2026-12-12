@@ -16,6 +16,13 @@ time means nothing gets published.
 
 ### Added
 
+- Markdown files in the Code tab open in a rendered reader
+  (tables, task lists, highlighted code blocks, relative
+  links and images resolved at the pinned commit), with a
+  Raw toggle for the source text.
+
+### Added
+
 - Self-hosted publisher guide: source browsing (Code tab) and
   download behaviour per git host.
 
