@@ -14,6 +14,12 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Homepage lists stack in a single column on mobile again
+  (a stray CSS fragment had disabled the narrow-screen rule),
+  and the signed badge stays on one line.
+
 ### Added
 
 - "Most searched" homepage list, ordered by how often each
