@@ -36,6 +36,8 @@ export XPM_CACHE_DIR="$TMP/cache"
 # Isolate HOME: no developer signing key / XPM config leaks in.
 mkdir -p "$TMP/home"
 export HOME="$TMP/home"
+export XDG_CONFIG_HOME="$TMP/home/.config"
+export XDG_CACHE_HOME="$TMP/home/.cache"
 # The live index is not empty (official packages); count it.
 NPKG=$(ls "$REPO"/packages/*.toml 2>/dev/null | wc -l)
 NPKG=$(printf '%s' "$NPKG" | tr -d ' ')
