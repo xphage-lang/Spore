@@ -14,8 +14,10 @@ const sig = signatureState(p, l);
 <p class="crumb"><a href={`${base}#packages`}>&larr; all packages</a></p>
 <section class="pkgtitle">
   <h1>{p.name} <span class="pkgver">v{l.version}</span> <span class={`verbadge sig-${sig}`}>{signatureLabel(sig)}</span></h1>
-  <p class="lede">{p.description}</p>
-  {p.keywords?.length ? <div class="kwtags">{p.keywords.map(k => <a href={`${base}keywords/${k}.html`}>#{k}</a>)}</div> : null}
+  <div class="pkghead-row">
+    <p class="lede">{p.description}</p>
+    {p.keywords?.length ? <div class="kwtags">{p.keywords.map(k => <a href={`${base}keywords/${k}.html`}>#{k}</a>)}</div> : null}
+  </div>
   {l.yanked ? <p class="yanked-note">This version is yanked; <code>xpm add</code> never resolves to it.</p> : null}
   {!isLatest ? <p class="yanked-note">You are viewing v{l.version}; the latest release is <a href={`${base}packages/${p.name}.html`}>v{latest(p).version}</a>.</p> : null}
 </section>
