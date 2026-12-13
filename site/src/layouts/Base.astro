@@ -291,18 +291,20 @@ th,td{border-bottom-color:var(--line-soft);padding:.7rem .95rem}
 .verrow:hover{background:rgba(108,99,255,.05)}
 footer.bandfoot{background:#08080F;border-top:1px solid var(--line-soft);margin-top:4.5rem}
 footer.bandfoot::before{height:2px;opacity:1}
-.foot{gap:2.75rem;padding:4rem 1.5rem 3rem;font-size:.96rem}
-.foot h3{font-size:.8rem;letter-spacing:.14em;margin-bottom:1.1rem}
+.foot{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:2.5rem;align-items:start;padding:2.75rem 1.5rem 2.25rem;font-size:.96rem}
+.foot h3{display:flex;align-items:center;min-height:2.25rem;font-size:.8rem;line-height:1.2;letter-spacing:.14em;margin:0 0 1.1rem}
 .foot li{margin:.65rem 0}.foot a:hover{color:var(--cyan)}
-.footbrand{font-size:1.3rem}.footbrand img{width:2.25rem;height:2.25rem}
+.footbrand{align-items:center;min-height:2.25rem;font-size:1.3rem;line-height:1.2}.footbrand img{width:2.25rem;height:2.25rem}
 .foottag{font-style:italic;color:var(--text)}
-.footbase{border-top-color:var(--line-soft);padding:1.4rem 1.5rem;font-size:.9rem}
+.footbase{position:relative;align-items:baseline;border-top:0;padding:1.25rem 1.5rem 1.4rem;font-size:.86rem;line-height:1.55}
+.footbase::before{content:"";position:absolute;top:0;left:1.5rem;right:1.5rem;border-top:1px solid var(--line-soft)}
+.footbase .mono{font-size:.8rem;line-height:1.55}
 @media(max-width:860px){.stats{grid-template-columns:repeat(3,minmax(0,auto))}.side section{padding:1.1rem 1.2rem}}
 @media(max-width:640px){
  .wrap{padding:0 1.25rem}.hero{padding:3.2rem 0 2.8rem}.hero h1{font-size:2.35rem}
  nav{gap:1rem}nav a{font-size:.9rem;padding:.8rem 0}
  .intro{gap:1.8rem}.stats{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
- .pkgtitle{padding:1.5rem 1.3rem}.foot{padding:3rem 1.25rem 2.2rem}.footbase{padding:1.2rem 1.25rem}
+ .pkgtitle{padding:1.5rem 1.3rem}.foot{padding:2.4rem 1rem 2rem}.footbase{padding:1.15rem 1rem 1.3rem}.footbase::before{left:1rem;right:1rem}
  section.block{margin-top:2.6rem}.lists{margin-top:2rem}
 }
 @media(max-width:640px){.news{margin-top:2rem}.hero{padding-bottom:2.4rem}}
@@ -335,9 +337,9 @@ footer.bandfoot::before{height:2px;opacity:1}
  .tabs a{padding:.65rem .8rem;font-size:.94rem}
  .docnav{width:calc(100% + 2rem);max-width:none;margin-inline:-1rem;padding-inline:1rem}
  .side section{padding:1.05rem 1rem}
- .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.6rem 1.2rem;padding:2.6rem 1rem 2rem}
+ .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.8rem 1.5rem;padding:2.4rem 1rem 2rem}
  .foot>div:first-child{grid-column:1/-1}
- .footbase{padding:1.1rem 1rem 1.3rem}
+ .footbase{padding:1.15rem 1rem 1.3rem}.footbase::before{left:1rem;right:1rem}
 }
 @media(max-width:380px){
  .topbar{gap:.4rem}nav{gap:.55rem}nav a{font-size:.8rem}
@@ -539,7 +541,7 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
   <p class="foottag">The package registry for XPhage.</p>
   <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div>
   <div><h3>Registry</h3><ul><li><a href={`${base}#packages`}>Packages</a></li><li><a href={`${base}#install`}>Install a package</a></li><li><a href={`${base}#publish`}>Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div>
-  <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://xphage-lang.github.io/xpm-book/">The XPM Book</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li><li><a href="https://github.com/xphage-lang/Spore">Spore</a></li></ul></div>
+  <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://xphage-lang.github.io/xpm-book/">The XPM Book</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li></ul></div>
   <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div>
 </div><div class="wrap footbase">
   <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span>
