@@ -352,6 +352,27 @@ footer.bandfoot::before{height:2px;opacity:1}
 .tok-k{color:#E040FB}.tok-s{color:#9EE7A8}.tok-c{color:#8b8bb5;font-style:italic}
 .tok-n{color:#FFC46B}.tok-t{color:#00E5FF}.tok-f{color:#82AAFF}
 pre code{color:inherit}
+
+/* crates.io-style mobile package layout pattern (identity preserved):
+   compact header, sticky scrollable tabs, install first in stacked
+   metadata, label/value metadata rows with hairline dividers. */
+@media(max-width:860px){
+ .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}
+ .side section{margin-bottom:0}
+ .side .side-install{order:-1;grid-column:1/-1}
+ .side .side-stats{order:0}
+ .tabs{position:sticky;top:3.5rem;z-index:6;background:var(--bg)}
+ .metalist li{justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--line-soft)}
+ .metalist li:last-child{border-bottom:0}
+ .metalist li>span:first-child{text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;padding-top:.15rem}
+ .kwtags a,.kwtags span{padding:.3rem .8rem}
+}
+@media(max-width:560px){
+ .side{grid-template-columns:minmax(0,1fr)}
+ .pkgtitle{padding:1.15rem 1rem}
+ .pkgtitle .lede{font-size:.98rem;line-height:1.55}
+ .install pre{font-size:.85rem}
+}
 </style>
 </head>
 <body>
