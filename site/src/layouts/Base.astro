@@ -14,6 +14,7 @@ import '@fontsource/fira-mono/latin-ext-500.css';
 interface Props { title:string; description?:string }
 const { title, description = 'Spore is the package registry for the XPhage programming language.' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const onDocs = Astro.url.pathname === `${base}docs.html` || Astro.url.pathname === `${base}docs/`;
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -527,18 +528,18 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
    surface contrast + tight contact shadow do the work, not the
    outline. Warm top-edge highlight, darker bottom edge, small
    radius; hover lightens and deepens, press settles. */
-.pkg,.kw a,.pkgtitle,.side section,.side details.side-badge,.readme-card,.news-list li,.verrow{
+.pkg,.kw a,.pkgtitle,.side section,.side details.side-badge,.readme-card,.news-list li,.verrow,.doc-card{
  background:linear-gradient(180deg,#1B1B31 0%,#151527 100%);
  border:1px solid #23233F;border-top-color:#2E2E52;border-bottom-color:#0A0A14;
  border-radius:8px;
  box-shadow:inset 0 1px 0 rgba(249,247,236,.07),0 1px 2px rgba(0,0,0,.55),0 10px 24px -14px rgba(0,0,0,.75);
  transition:border-color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease)}
-.pkg:hover,.kw a:hover,.news-list li:hover{
+.pkg:hover,.kw a:hover,.news-list li:hover,a.doc-card:hover{
  background:linear-gradient(180deg,#21213C 0%,#191930 100%);
  border-color:#34345E;border-top-color:#41417A;border-bottom-color:#0A0A14;
  transform:translateY(-2px);
  box-shadow:inset 0 1px 0 rgba(249,247,236,.1),0 2px 4px rgba(0,0,0,.6),0 16px 32px -16px rgba(0,0,0,.85)}
-.pkg:active,.kw a:active,.news-list li:active{transform:translateY(1px);
+.pkg:active,.kw a:active,.news-list li:active,a.doc-card:active{transform:translateY(1px);
  box-shadow:inset 0 1px 0 rgba(249,247,236,.05),inset 0 2px 6px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55)}
 .pkglist,.kw{gap:.7rem}
 /* Version entries are cards too: same surface/shadow/radius as
@@ -560,7 +561,7 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
 .readme-card:hover{
  box-shadow:inset 0 1px 0 rgba(249,247,236,.09),0 2px 4px rgba(0,0,0,.6),0 14px 28px -16px rgba(0,0,0,.85)}
 @media(prefers-reduced-motion:reduce){
- .pkg:hover,.kw a:hover,.news-list li:hover,.pkg:active,.kw a:active,.news-list li:active,
+ .pkg:hover,.kw a:hover,.news-list li:hover,.pkg:active,.kw a:active,.news-list li:active,a.doc-card:hover,a.doc-card:active,
  .pkgtitle:hover,.pkgtitle.reveal.in:hover,.side section:hover,.side section.reveal.in:hover,.side details.side-badge:hover,.side details.side-badge.reveal.in:hover,.verrow:hover,.verrow.reveal.in:hover,
  .pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,.side section.reveal.in:active,.side details.side-badge:active,.side details.side-badge.reveal.in:active,.verrow:active,.verrow.reveal.in:active{transform:none}}
 
@@ -577,6 +578,38 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
 .codebox-single .copy-float:active{transform:translateY(-50%) scale(.98)}
 @media(prefers-reduced-motion:reduce){
  .codebox-single .copy-float,.codebox-single .copy-float:active{transform:translateY(-50%)}}
+
+/* Header nav scroll hint: same crates.io pattern as package tabs.
+   The menu stays one row and scrolls on narrow screens, so new
+   pages can join without hiding links; half-cut link fades under
+   a chevron hint. Hint is decorative, pointer-events none. */
+.nav-wrap{position:relative;margin-left:auto;min-width:0;display:flex;align-items:stretch}
+.nav-wrap nav{margin-left:0;flex:1 1 auto;min-width:0;scroll-padding-inline:2.75rem}
+.nav-wrap nav a{flex:0 0 auto}
+.nav-hint{position:absolute;top:0;bottom:0;width:40px;z-index:2;display:flex;align-items:center;line-height:0;color:var(--muted);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease)}
+.nav-hint svg{display:block;flex:0 0 auto}
+.nav-hint-start{left:0;justify-content:flex-start;background:linear-gradient(270deg,transparent,var(--bg) 40%)}
+.nav-hint-end{right:0;justify-content:flex-end;background:linear-gradient(90deg,transparent,var(--bg) 40%)}
+.nav-wrap.can-start .nav-hint-start,.nav-wrap.can-end .nav-hint-end{opacity:1}
+.topbar nav a.active{color:var(--text)}
+.topbar nav a.active::after{transform:scaleX(1)}
+/* Documentation hub cards: same paper-card surface, shadow and
+   press feel as package cards. */
+.docs-head{max-width:42rem;margin-top:2.6rem}
+.docs-head h1{font-size:clamp(2rem,5vw,2.8rem);line-height:1.12;margin:.4rem 0 .8rem}
+.docs-head p{color:var(--muted);margin:0}
+.docs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin-top:1.8rem}
+.doc-card{display:flex;flex-direction:column;gap:.55rem;padding:1.35rem 1.4rem;color:var(--body);min-height:11.5rem}
+a.doc-card:hover{text-decoration:none}
+.doc-card .doc-eyebrow{font-family:"Fira Mono",ui-monospace,monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+.doc-card h2{font-size:1.35rem;margin:0}
+.doc-card p{margin:0;color:var(--muted);flex:1}
+.doc-card .doc-open{color:var(--text);font-weight:600;font-size:.92rem}
+.doc-card .doc-open span{color:var(--cyan)}
+.doc-links{display:flex;flex-wrap:wrap;gap:.45rem .9rem;font-size:.92rem;font-weight:600}
+.doc-card.is-soon{opacity:.78}
+.doc-badge{align-self:flex-start;background:var(--bg);border:1px solid #26264A;border-radius:999px;padding:.18rem .65rem;font-size:.78rem;font-weight:600;color:var(--muted)}
+@media(max-width:720px){.docs-grid{grid-template-columns:minmax(0,1fr)}.doc-card{min-height:0;padding:1.15rem 1.1rem}}
 </style>
 </head>
 <body>
@@ -584,10 +617,14 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
 <div class="band band-head"><div class="wrap">
 <header class="topbar">
   <a class="brand" href={`${base}`}>{/* Approved Spore logo, exact approved colours (site/public/brand.png). */}<img src={`${base}brand.png`} alt="" width="40" height="40" /><span>Spore</span><small>XPhage package registry</small></a>
-  <nav aria-label="Main">
-    <a href={`${base}#packages`}>Packages</a><a href={`${base}#install`}>Install</a><a href={`${base}#publish`}>Publish</a>
-    <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a>
-  </nav>
+  <div class="nav-wrap" style="position:relative">
+    <span class="nav-hint nav-hint-start" aria-hidden="true" style="position:absolute;top:0;bottom:0;left:0;width:40px;z-index:2;display:flex;align-items:center;justify-content:flex-start;line-height:0;pointer-events:none;background:linear-gradient(270deg,transparent,var(--bg,#0D0D1A) 40%)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="m14 6-6 6 6 6"/></svg></span>
+    <nav aria-label="Main">
+      <a href={`${base}#packages`}>Packages</a><a href={`${base}#install`}>Install</a><a href={`${base}#publish`}>Publish</a><a href={`${base}docs.html`} class={onDocs ? 'active' : undefined} aria-current={onDocs ? 'page' : undefined}>Docs</a>
+      <a href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a>
+    </nav>
+    <span class="nav-hint nav-hint-end" aria-hidden="true" style="position:absolute;top:0;bottom:0;right:0;width:40px;z-index:2;display:flex;align-items:center;justify-content:flex-end;line-height:0;pointer-events:none;background:linear-gradient(90deg,transparent,var(--bg,#0D0D1A) 40%)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="m10 6 6 6-6 6"/></svg></span>
+  </div>
 </header>
 </div></div>
 <div class="band band-hero"><div class="wrap"><slot name="hero" /></div></div>
@@ -905,8 +942,8 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
     });
   });
     /* --- Package tabs: centre active tab, chevron scroll hints --- */
-  document.querySelectorAll('.tabs-wrap').forEach(function(wrap){
-    var tabs=wrap.querySelector('.tabs');if(!tabs)return;
+  document.querySelectorAll('.tabs-wrap,.nav-wrap').forEach(function(wrap){
+    var tabs=wrap.querySelector('.tabs,nav');if(!tabs)return;
     var active=tabs.querySelector('a.active');
     if(active){
       var tr=tabs.getBoundingClientRect(),ar=active.getBoundingClientRect();
