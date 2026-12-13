@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Spore is the package registry for the XPhage programming language."><meta name="theme-color" content="#0D0D1A"><title>Spore — XPhage Package Registry</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/index.CjCyQmLl.css">
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Spore is the package registry for the XPhage programming language."><meta name="theme-color" content="#0D0D1A"><title>Spore — XPhage Package Registry</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/index.B4jUH89z.css">
 <style>.news{position:relative;overflow:hidden;margin-top:2.6rem;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.6rem 1.8rem}.news:before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--grad)}.news-head h2{font-size:1.45rem}.news-list li{padding:.9rem .4rem;border-top:1px solid var(--line-soft);border-radius:6px}.news-list li:hover{background:#6c63ff0d}.news-list .t{color:var(--text);font-size:1.08rem}.news-list .t:hover{color:var(--cyan);text-decoration:none}.news-list time{font-family:Fira Mono,ui-monospace,monospace;font-size:.82rem}@media(max-width:640px){.news{padding:1.3rem 1.2rem}}.news-head{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;justify-content:space-between}.news-head h2{margin:0}.news-head a{font-size:.9rem}.news-list{list-style:none;margin:.6rem 0 0;padding:0}.news-list li{padding:.55rem 0;border-top:1px solid var(--line)}.news-list li:first-child{border-top:0}.news-list .t{font-weight:600}.news-list time{color:var(--muted);font-size:.88rem;margin-left:.5rem;white-space:nowrap}.news-list p{color:var(--muted);margin:.2rem 0 0;font-size:.92rem}
 </style></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band band-head"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header> </div></div> <div class="band band-hero"><div class="wrap"><section class="hero"> <p class="eyebrow"><b>Spore</b> &middot; XPhage ecosystem</p> <h1>The package registry for <span class="grad">XPhage</span></h1> <div class="searchbox" role="search"> <label for="search">Search packages</label> <input id="search" type="search" placeholder="Search packages" autocomplete="off" aria-label="Search packages"> <div id="search-results" hidden></div> <p class="hint">Press <code>/</code> to search &middot; fuzzy, fully client-side</p> </div> <p class="lede">A sparse, git-based package index &mdash; packages may live on any git platform. Every package is pinned by commit and SHA-256 checksum, validated in CI, and installed with one command.</p> </section></div></div> <main id="main" class="wrap">  <div class="ctas"> <a class="cta" href="#install">Install a package</a> <a class="cta alt" href="#publish">Publish a package</a> </div> <div class="intro"> <p>Publish a library with <code>xpm publish</code> and install it anywhere with <code>xpm add</code>. Automated checks verify every registry entry, and a maintainer approves it before it joins the registry &mdash; so what you install is exactly what was reviewed, pinned to the commit.</p> <p class="dlnote"><a href="publisher-identity.html">Publisher identity</a> &middot; <a href="self-hosting.html">Self-hosting guide</a> &middot; <a href="signing.html">Signing releases</a> &middot; <a href="keywords.html">Browse by keyword</a> &middot; <a href="index.json">index.json</a>.</p> <div class="stats"> <div><div class="num">7</div><div class="lbl">Packages in the registry</div></div> <div><div class="num">14</div><div class="lbl">Published versions</div></div> <div><div class="num">7</div><div class="lbl">Signed (Ed25519 verified) latest releases</div></div> <div><div class="num" data-dl-total="github:github.com/AeonCoreX-Lab/cli,github:github.com/AeonCoreX-Lab/http,github:github.com/AeonCoreX-Lab/json,github:github.com/AeonCoreX-Lab/log,github:github.com/AeonCoreX-Lab/rand,github:github.com/AeonCoreX-Lab/test,github:github.com/AeonCoreX-Lab/toml">&hellip;</div><div class="lbl">Total downloads</div></div> <div><div class="num" data-xpm-total>&hellip;</div><div class="lbl">XPM installs</div></div> </div> </div> <section class="news" id="news" aria-labelledby="news-h" hidden> <div class="news-head"> <h2 id="news-h">News</h2> <a href="https://xphage-lang.github.io/blog/">All posts on the XPhage blog &rarr;</a> </div> <ul class="news-list" id="news-list"></ul> </section>  <script>
   (function () {
@@ -231,6 +231,147 @@ xpm publish</pre> <div> <p><code>xpm publish</code> generates your registry entr
         el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
       });
     });
+  });
+})();
+</script> <script>
+(function(){
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* --- Top progress bar: route changes + search --- */
+  var prog=document.createElement('div');prog.id='spore-progress';prog.setAttribute('aria-hidden','true');
+  prog.innerHTML='<div class="bar"></div>';document.body.appendChild(prog);
+  var bar=prog.firstChild,progTimer=null;
+  function progress(to,done){
+    prog.classList.add('on');bar.style.transform='scaleX('+to+')';
+    clearTimeout(progTimer);
+    if(done)progTimer=setTimeout(function(){prog.classList.remove('on');
+      setTimeout(function(){bar.style.transform='scaleX(0)'},200);},260);
+  }
+  // Finish the bar left running by the previous page, if any.
+  try{if(sessionStorage.getItem('spore-nav')){sessionStorage.removeItem('spore-nav');
+    bar.style.transition='none';bar.style.transform='scaleX(.85)';prog.classList.add('on');
+    requestAnimationFrame(function(){bar.style.transition='';progress(1,true)});}}catch(e){}
+  document.addEventListener('click',function(e){
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+    if(a.target&&a.target!=='_self')return;
+    var url;try{url=new URL(a.href,location.href)}catch(err){return}
+    if(url.origin!==location.origin)return;
+    if(url.pathname===location.pathname&&url.search===location.search)return; // anchor jump
+    try{sessionStorage.setItem('spore-nav','1')}catch(err){}
+    progress(.85,false);
+  });
+  window.addEventListener('pageshow',function(e){if(e.persisted){prog.classList.remove('on');bar.style.transform='scaleX(0)'}});
+  /* --- Copy toast with countdown --- */
+  var toast=document.createElement('div');toast.id='spore-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');
+  document.body.appendChild(toast);var toastTimer=null;
+  function showToast(msg){
+    toast.innerHTML='<span class="tick" aria-hidden="true">&#10003;</span>'+msg+'<span class="count"></span>';
+    // Restart the countdown animation on repeat copies.
+    toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){toast.classList.remove('show')},4000);
+  }
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('.copy-float,.copy');if(!btn)return;
+    setTimeout(function(){
+      var label=btn.querySelector('span');
+      if(btn.classList.contains('copied')||(label&&label.textContent==='Copied'))showToast('Copied to clipboard');
+    },90);
+  });
+  /* --- Search: progress while typing, keyboard-active row --- */
+  var input=document.getElementById('search'),results=document.getElementById('search-results');
+  if(input&&results){
+    input.addEventListener('input',function(){
+      if(input.value.trim()){progress(.6,false);
+        setTimeout(function(){if(!results.hidden)progress(1,true)},500);}
+    });
+    new MutationObserver(function(){if(!results.hidden)progress(1,true)})
+      .observe(results,{attributes:true,attributeFilter:['hidden']});
+    input.addEventListener('keydown',function(e){
+      var rows=Array.prototype.slice.call(results.querySelectorAll('.sresult'));
+      if(!rows.length||results.hidden)return;
+      var i=rows.findIndex(function(r){return r.classList.contains('active')});
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault();
+        i=e.key==='ArrowDown'?Math.min(i+1,rows.length-1):Math.max(i-1,0);
+        rows.forEach(function(r,j){r.classList.toggle('active',j===i)});
+        rows[i].scrollIntoView({block:'nearest'});
+      }else if(e.key==='Enter'&&i>=0){
+        e.preventDefault();location.href=rows[i].href;
+      }
+    });
+  }
+  /* --- Sticky header shadow on scroll --- */
+  var head=document.querySelector('.band-head');
+  if(head){
+    var onScroll=function(){head.classList.toggle('scrolled',window.scrollY>4)};
+    window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  }
+  /* --- Disclosure height animation (badge details) --- */
+  if(!reduced)document.querySelectorAll('details.side-badge').forEach(function(d){
+    var summary=d.querySelector('summary');if(!summary)return;
+    summary.addEventListener('click',function(e){
+      if(d.dataset.animating)return;
+      e.preventDefault();d.dataset.animating='1';
+      var opening=!d.open;
+      if(opening)d.open=true;
+      var full=d.scrollHeight,headH=summary.offsetHeight;
+      var anim=d.animate(
+        [{height:(opening?headH:full)+'px',opacity:opening?.4:1},
+         {height:(opening?full:headH)+'px',opacity:1}],
+        {duration:240,easing:'cubic-bezier(.2,0,0,1)'});
+      d.style.overflow='hidden';
+      anim.onfinish=anim.oncancel=function(){
+        if(!opening)d.open=false;
+        d.style.overflow='';delete d.dataset.animating;
+      };
+    });
+  });
+  if(reduced)return; // Everything below is motion-only.
+  /* --- Scroll reveal, staggered, capped --- */
+  if('IntersectionObserver' in window){
+    document.documentElement.classList.add('js-anim');
+    var targets=document.querySelectorAll('section.block,.lists>div,.news,.intro,.pkgtitle,.side section,.side details.side-badge,.verrow,.ctas');
+    var io=new IntersectionObserver(function(entries){
+      var batch=entries.filter(function(en){return en.isIntersecting});
+      batch.forEach(function(en,i){
+        en.target.style.transitionDelay=Math.min(i,5)*40+'ms';
+        en.target.classList.add('in');io.unobserve(en.target);
+      });
+    },{rootMargin:'0px 0px -6% 0px',threshold:.05});
+    targets.forEach(function(el){el.classList.add('reveal');io.observe(el)});
+    // Safety: never leave content hidden.
+    setTimeout(function(){targets.forEach(function(el){el.classList.add('in')})},2500);
+  }
+  /* --- Stats count-up, once --- */
+  function countUp(el,target){
+    if(el.dataset.counted)return;el.dataset.counted='1';
+    var start=null,dur=650;
+    function frame(t){
+      if(!start)start=t;
+      var p=Math.min((t-start)/dur,1),eased=1-Math.pow(1-p,3);
+      el.textContent=Math.round(target*eased).toLocaleString('en-US');
+      if(p<1)requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  document.querySelectorAll('.stats .num').forEach(function(el){
+    var parse=function(){var n=parseInt((el.textContent||'').replace(/[^0-9]/g,''),10);
+      return isNaN(n)?null:n};
+    var initial=parse();
+    if(initial!==null&&'IntersectionObserver' in window){
+      var io2=new IntersectionObserver(function(en){
+        if(en[0].isIntersecting){countUp(el,initial);io2.disconnect()}
+      },{threshold:.4});
+      io2.observe(el);
+    }else if(initial===null){
+      // Async-filled stat: count up the first time a number lands.
+      var mo=new MutationObserver(function(){
+        var n=parse();if(n!==null){mo.disconnect();countUp(el,n)}
+      });
+      mo.observe(el,{childList:true,characterData:true,subtree:true});
+      setTimeout(function(){mo.disconnect()},15000);
+    }
   });
 })();
 </script> </body> </html>
