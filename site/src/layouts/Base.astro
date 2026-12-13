@@ -544,6 +544,20 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
 .verbadge,.kwtags a,.kwtags span{background:var(--bg);border:1px solid #26264A}
 @media(prefers-reduced-motion:reduce){
  .pkg:hover,.kw a:hover,.news-list li:hover,.pkg:active,.kw a:active,.news-list li:active{transform:none}}
+
+/* Copy button alignment: the 2.5rem touch target plus its .45rem
+   top offset overflowed single-line install/code boxes (~44px tall),
+   so the button spilled past the bottom border. Single-line boxes
+   (tagged by the copy script) grow to fit the button with equal
+   margins and centre both text and button; multi-line code keeps
+   the top-corner button. The min() cap guarantees the button can
+   never exceed its box even if a box ends up shorter. */
+.copy-float{min-height:min(2.5rem,calc(100% - .9rem))}
+.codebox-single pre{min-height:3.4rem;padding-block:calc((3.4rem - 1.65em)/2)}
+.codebox-single .copy-float{top:50%;transform:translateY(-50%)}
+.codebox-single .copy-float:active{transform:translateY(-50%) scale(.98)}
+@media(prefers-reduced-motion:reduce){
+ .codebox-single .copy-float,.codebox-single .copy-float:active{transform:translateY(-50%)}}
 </style>
 </head>
 <body>
@@ -643,6 +657,7 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
   document.querySelectorAll('pre').forEach(function(pre){
     if(pre.closest('.codebox'))return;
     var box=document.createElement('div');box.className='codebox';
+    if(pre.innerText.trim().indexOf('\n')===-1)box.classList.add('codebox-single');
     pre.parentNode.insertBefore(box,pre);box.appendChild(pre);
     var btn=document.createElement('button');
     btn.type='button';btn.className='copy-float';btn.setAttribute('aria-label','Copy code');
