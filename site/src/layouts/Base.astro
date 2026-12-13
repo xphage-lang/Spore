@@ -463,8 +463,8 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
 .docnav a::after{content:none}
 .docnav a{box-shadow:none}
 .tabs a{position:relative;border-bottom-color:transparent}
-.tabs a::after{content:"";position:absolute;left:.55rem;right:.55rem;bottom:-1px;height:2px;background:var(--line);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--dur) var(--ease),background-color var(--dur-fast) var(--ease)}
-.tabs a:hover::after{transform:scaleX(1)}
+.tabs a::after{content:"";position:absolute;left:.55rem;right:.55rem;bottom:-1px;height:2px;background:var(--magenta);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--dur) var(--ease)}
+.tabs a:hover::after,.tabs a:focus-visible::after{transform:scaleX(1)}
 .tabs a.active{border-bottom-color:transparent}
 .tabs a.active::after{background:var(--magenta);transform:scaleX(1)}
 /* Cards: gentle lift, shadow, title to cyan */
