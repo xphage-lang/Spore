@@ -202,7 +202,10 @@ h1,h2,h3,h4{color:var(--text);letter-spacing:-.015em}
 .wrap{max-width:70rem;padding:0 1.5rem}
 .band{position:relative;background:var(--bg);border-bottom:1px solid var(--line-soft)}
 .band::before{height:2px;background:var(--grad);opacity:.55}
-.band:has(.topbar){position:sticky;top:0;z-index:50}
+.band-head{position:sticky;top:0;z-index:50;background:var(--bg)}
+.band-hero{border-bottom:1px solid var(--line-soft)}
+.band-hero:not(:has(.hero)){display:none}
+.band-hero::before{display:none}
 .topbar{min-height:4rem;gap:2rem}
 .brand{font-size:1.22rem;letter-spacing:-.01em}.brand img{width:2rem;height:2rem;display:block}
 .brand small{font-family:"Fira Mono",ui-monospace,monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
@@ -302,13 +305,14 @@ footer.bandfoot::before{height:2px;opacity:1}
  .pkgtitle{padding:1.5rem 1.3rem}.foot{padding:3rem 1.25rem 2.2rem}.footbase{padding:1.2rem 1.25rem}
  section.block{margin-top:2.6rem}.lists{margin-top:2rem}
 }
+@media(max-width:640px){.news{margin-top:2rem}.hero{padding-bottom:2.4rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.pkg:hover{transform:none}}
 
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="band"><div class="wrap">
+<div class="band band-head"><div class="wrap">
 <header class="topbar">
   <a class="brand" href={`${base}`}>{/* Approved Spore logo, exact approved colours (site/public/brand.png). */}<img src={`${base}brand.png`} alt="" width="40" height="40" /><span>Spore</span><small>XPhage package registry</small></a>
   <nav aria-label="Main">
@@ -316,8 +320,8 @@ footer.bandfoot::before{height:2px;opacity:1}
     <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a>
   </nav>
 </header>
-<slot name="hero" />
 </div></div>
+<div class="band band-hero"><div class="wrap"><slot name="hero" /></div></div>
 <main id="main" class="wrap"><slot /></main>
 <footer class="bandfoot"><div class="wrap foot">
   <div><a class="footbrand" href={`${base}`}><img src={`${base}brand.png`} alt="" width="36" height="36" /><span>Spore</span></a>
