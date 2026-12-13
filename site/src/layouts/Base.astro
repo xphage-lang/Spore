@@ -501,6 +501,23 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
  #spore-toast{transform:none}
  #search-results:not([hidden]){animation:none}
 }
+
+/* Package tabs scroll hint (crates.io pattern): half-cut tab plus a
+   chevron over a fade signals more tabs. Hint is decorative only —
+   no button, no snap; the tab strip itself scrolls. Sticky and
+   mobile full-bleed live on the wrap so hints stay pinned to the
+   visible edges while tabs move underneath. */
+.tabs-wrap{position:sticky;top:4rem;z-index:6;background:var(--bg);margin-top:1.1rem}
+.tabs-wrap .tabs{position:static;margin-top:0}
+.tabs-hint{position:absolute;top:0;bottom:0;width:40px;z-index:2;display:flex;align-items:center;color:var(--muted);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease)}
+.tabs-hint-start{left:0;justify-content:flex-start;background:linear-gradient(270deg,transparent,var(--bg) 40%)}
+.tabs-hint-end{right:0;justify-content:flex-end;background:linear-gradient(90deg,transparent,var(--bg) 40%)}
+.tabs-wrap.can-start .tabs-hint-start,.tabs-wrap.can-end .tabs-hint-end{opacity:1}
+@media(max-width:860px){.tabs-wrap{top:3.5rem}}
+@media(max-width:640px){
+ .tabs-wrap{width:calc(100% + 2rem);max-width:none;margin-inline:-1rem}
+ .tabs-wrap .tabs{width:auto;margin-inline:0;padding-inline:1rem}
+}
 </style>
 </head>
 <body>
@@ -826,6 +843,23 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
         d.style.overflow='';delete d.dataset.animating;
       };
     });
+  });
+    /* --- Package tabs: centre active tab, chevron scroll hints --- */
+  document.querySelectorAll('.tabs-wrap').forEach(function(wrap){
+    var tabs=wrap.querySelector('.tabs');if(!tabs)return;
+    var active=tabs.querySelector('a.active');
+    if(active){
+      var tr=tabs.getBoundingClientRect(),ar=active.getBoundingClientRect();
+      tabs.scrollLeft+=ar.left-tr.left-(tabs.clientWidth-ar.width)/2;
+    }
+    function update(){
+      wrap.classList.toggle('can-start',tabs.scrollLeft>4);
+      wrap.classList.toggle('can-end',tabs.scrollLeft<tabs.scrollWidth-tabs.clientWidth-4);
+    }
+    tabs.addEventListener('scroll',update,{passive:true});
+    if('ResizeObserver' in window)new ResizeObserver(update).observe(tabs);
+    window.addEventListener('resize',update);
+    update();
   });
   if(reduced)return; // Everything below is motion-only.
   /* --- Scroll reveal, staggered, capped --- */
