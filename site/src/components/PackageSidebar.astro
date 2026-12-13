@@ -1,5 +1,5 @@
 ---
-import { latest, repoWeb, blobUrl, downloadsKey, parseRepo, loadPackages, signatureState, signatureLabel, publishedDates, formatDate, archiveUrls } from '../lib/packages';
+import { latest, repoWeb, blobUrl, downloadsKey, loadPackages, signatureState, signatureLabel, publishedDates, formatDate, archiveUrls } from '../lib/packages';
 import { docsFor, reverseDependencies } from '../lib/docs';
 const { p, version } = Astro.props;
 const l = version ?? latest(p);
@@ -9,7 +9,6 @@ const docsCommit = l.docs_commit || l.commit;
 const pages = [...(p.docs?.pages ?? [])].sort((a,b)=>(a.order??99)-(b.order??99));
 const ghRepo = downloadsKey(p);
 const web = repoWeb(p);
-const platform = parseRepo(p.repository)?.platform;
 const deps = docsFor(p.name, l.version)?.dependencies ?? [];
 const known = new Set(loadPackages().map(x => x.name));
 const revDeps = reverseDependencies(p.name);
@@ -18,18 +17,17 @@ const badgeMd = `[![Spore](https://xphage-lang.github.io/Spore/badges/${p.name}.
 const published = formatDate(publishedDates().get(p.name)?.get(l.version));
 const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
 const archive = archiveUrls(p, l.commit);
+const norm = (u) => (u ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+const showHomepage = p.homepage && norm(p.homepage) !== norm(web) && norm(p.homepage) !== norm(p.repository);
+const docsHref = version ? `${base}packages/${p.name}/${l.version}/docs.html` : `${base}packages/${p.name}/docs.html`;
 ---
 <aside class="side" aria-label="Package metadata">
-  <section class="side-stats">
-    <h2>Stats overview</h2>
-    <ul class="metalist">
-      {<li><span>Downloads</span><strong data-dl-repo={ghRepo}>&hellip;</strong></li>}
-      {<li><span>Recent downloads</span><strong data-dl-repo={ghRepo} data-dl-mode="recent90">&hellip;</strong>&nbsp;last 90 days</li>}
-      <li><span>XPM installs</span><strong data-xpm-installs={p.name}>&hellip;</strong></li>
-      <li><span>Versions</span><a href={version ? `${base}packages/${p.name}/${l.version}/versions.html` : `${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
-    </ul>
+  <section class="side-install">
+    <h2>Install</h2>
+    <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
+    <pre>~link "{p.name}"</pre>
   </section>
-  <section>
+  <section class="side-meta">
     <h2>Metadata</h2>
     <ul class="metalist">
       <li><span>{isLatest ? 'Latest' : 'Viewing'}</span><strong>v{l.version}{l.tag ? ` (${l.tag})` : ''}</strong></li>
@@ -41,43 +39,42 @@ const archive = archiveUrls(p, l.commit);
       {(l.public_key || p.pub_key) && <li><span>Public key</span><code title={l.public_key || p.pub_key}>{(l.public_key || p.pub_key).slice(0,24)}&hellip;</code></li>}
     </ul>
   </section>
-  <section class="side-install">
-    <h2>Install</h2>
-    <p class="sidehint">Run the following XPM command in your project directory:</p>
-    <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
-    <p class="sidehint">Then link it in your XPhage source:</p>
-    <pre>~link "{p.name}"</pre>
+  <section class="side-links">
+    <h2>Links</h2>
+    <ul class="sidelinks">
+      <li><a href={docsHref}>Documentation</a></li>
+      {pages.map(pg => <li>{blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file) ? <a href={blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file)}>{pg.title}</a> : pg.title}</li>)}
+      <li>{web ? <a href={web}>Repository</a> : <code>{p.repository}</code>}{web && <span class="sidehint"> {repoLabel}</span>}</li>
+      {showHomepage && <li><a href={p.homepage}>Homepage</a></li>}
+      {archive
+        ? <><li><a href={archive.zip} download>Source v{l.version} (.zip)</a></li>
+            <li><a href={archive.tar} download>Source v{l.version} (.tar.gz)</a></li></>
+        : <li class="sidehint">Archive download is not available for this git host; clone at commit <code>{l.commit.slice(0,10)}</code>.</li>}
+    </ul>
   </section>
-  <section>
-    <h2>Source</h2>
-    {archive
-      ? <p class="sidelinks"><a href={archive.zip} download>Download v{l.version} source (.zip)</a><br />
-          <a href={archive.tar} download>Download v{l.version} source (.tar.gz)</a></p>
-      : <p class="sidehint">Archive download is not available for this git host;
-          {web ? <> <a href={web}>open the repository</a> at commit <code>{l.commit.slice(0,10)}</code>.</> : <> clone <code>{p.repository}</code> at commit <code>{l.commit.slice(0,10)}</code>.</>}</p>}
-  </section>
-  <section>
+  {p.publisher && <section class="side-publisher"><h2>Publisher</h2><p>{p.publisher}</p></section>}
+  <section class="side-deps">
     <h2>Dependencies</h2>
-    {deps.length ? <ul class="metalist">{deps.map(d => <li>{known.has(d.name) ? <a href={`${base}packages/${d.name}.html`}>{d.name}</a> : d.name} {d.requirement}</li>)}</ul>
-      : <p class="sidehint">None declared in the pinned manifest.</p>}
-    <h2>Used by</h2>
-    {revDeps.length ? <ul class="metalist">{revDeps.map(n => <li><a href={`${base}packages/${n}.html`}>{n}</a></li>)}</ul>
-      : <p class="sidehint">No registry package depends on this yet (reverse dependencies are computed from pinned manifests at regeneration).</p>}
+    {deps.length
+      ? <ul class="metalist">{deps.map(d => <li>{known.has(d.name) ? <a href={`${base}packages/${d.name}.html`}>{d.name}</a> : d.name} {d.requirement}</li>)}</ul>
+      : <p class="sidehint">None declared.</p>}
+    <h2 class="side-sub">Used by</h2>
+    {revDeps.length
+      ? <ul class="metalist">{revDeps.map(n => <li><a href={`${base}packages/${n}.html`}>{n}</a></li>)}</ul>
+      : <p class="sidehint">No registry package yet.</p>}
   </section>
-  <section>
-    <h2>Badge</h2>
+  <section class="side-stats">
+    <h2>Stats</h2>
+    <ul class="metalist stats-strip">
+      <li><span>Downloads</span><strong data-dl-repo={ghRepo}>&hellip;</strong></li>
+      <li><span>Recent</span><strong data-dl-repo={ghRepo} data-dl-mode="recent90">&hellip;</strong>&nbsp;90d</li>
+      <li><span>XPM installs</span><strong data-xpm-installs={p.name}>&hellip;</strong></li>
+      <li><span>Versions</span><a href={version ? `${base}packages/${p.name}/${l.version}/versions.html` : `${base}packages/${p.name}/versions.html`}>{p.versions.length} published</a></li>
+    </ul>
+  </section>
+  <details class="side-badge">
+    <summary>Badge</summary>
     <p><img src={`${base}badges/${p.name}.svg`} alt={`Spore v${l.version}`} /></p>
     <pre>{badgeMd}</pre>
-  </section>
-  {p.homepage && <section><h2>Homepage</h2><p><a href={p.homepage}>{p.homepage.replace(/^https?:\/\//,'')}</a></p></section>}
-  {pages.length > 0 && (
-  <section>
-    <h2>Documentation</h2>
-    <ul class="sidelinks">
-      {pages.map(pg => <li>{blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file) ? <a href={blobUrl(p,docsCommit,(p.docs?.path ?? 'docs/')+pg.file)}>{pg.title}</a> : pg.title}</li>)}
-    </ul>
-  </section>)}
-  <section><h2>Repository</h2><p>{web ? <a href={web}>{repoLabel}</a> : <code>{p.repository}</code>}</p></section>
-  {p.publisher && <section><h2>Publisher</h2><p>{p.publisher}</p></section>}
-  {p.keywords?.length ? <section><h2>Keywords</h2><div class="kwtags">{p.keywords.map(k => <span>#{k}</span>)}</div></section> : null}
+  </details>
 </aside>
