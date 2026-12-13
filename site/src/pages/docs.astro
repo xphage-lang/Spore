@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base title="Documentation — Spore" description="Official XPhage documentation: the XPhage Book, the XPM Book, and the Spore publishing guides.">
+<section class="docs-head">
+  <p class="eyebrow"><b>Spore</b> · Documentation</p>
+  <h1>Official documentation</h1>
+  <p>Everything official for the XPhage ecosystem in one place — learn the language, manage packages with XPM, and publish to Spore. Each book opens in its own site, always following the latest release.</p>
+</section>
+
+<section class="docs-grid" aria-label="Documentation">
+  <a class="doc-card" href="https://xphage-lang.github.io/book/">
+    <span class="doc-eyebrow">Language</span>
+    <h2>The XPhage Book</h2>
+    <p>The official guide to XPhage: pulses, forges, probes, ownership, Echo, networking, the standard library, and the tri-modular architecture — with tested examples throughout.</p>
+    <span class="doc-open">Read the book <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="doc-card" href="https://xphage-lang.github.io/xpm-book/">
+    <span class="doc-eyebrow">Package manager</span>
+    <h2>The XPM Book</h2>
+    <p>Install, add, update and publish packages with XPM. Every command explained in detail, plus the publishing workflow and registry rules.</p>
+    <span class="doc-open">Read the book <span aria-hidden="true">→</span></span>
+  </a>
+
+  <article class="doc-card">
+    <span class="doc-eyebrow">Registry</span>
+    <h2>Publishing to Spore</h2>
+    <p>How a package gets into the registry: the publish pull request, signing, publisher identity, writing package documentation, and running your own registry.</p>
+    <div class="doc-links">
+      <a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a>
+      <a href={`${base}publisher-identity.html`}>Publisher identity</a>
+      <a href={`${base}writing-docs.html`}>Writing package docs</a>
+      <a href={`${base}signing.html`}>Signing releases</a>
+      <a href={`${base}self-hosting.html`}>Self-hosting</a>
+    </div>
+  </article>
+
+  <article class="doc-card is-soon" aria-label="Capsid documentation, coming in the next release">
+    <span class="doc-eyebrow">IDE</span>
+    <h2>Capsid</h2>
+    <p>The official XPhage IDE and project build environment. Its documentation site arrives with the Capsid editor core.</p>
+    <span class="doc-badge">Next release</span>
+  </article>
+</section>
+</Base>
