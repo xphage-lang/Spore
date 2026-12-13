@@ -346,6 +346,12 @@ footer.bandfoot::before{height:2px;opacity:1}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cta{flex-basis:100%}
 }
+
+/* Syntax highlighting for rendered docs (Overview/Documentation).
+   Same token colours as the Code tab (CodeBrowser.astro). */
+.tok-k{color:#E040FB}.tok-s{color:#9EE7A8}.tok-c{color:#8b8bb5;font-style:italic}
+.tok-n{color:#FFC46B}.tok-t{color:#00E5FF}.tok-f{color:#82AAFF}
+pre code{color:inherit}
 </style>
 </head>
 <body>
@@ -373,6 +379,56 @@ footer.bandfoot::before{height:2px;opacity:1}
   <span class="mono">From Silicon to the Stars</span>
 </div></footer>
 
+<script is:inline>
+(function(){
+  // Syntax highlighting for rendered documentation code blocks.
+  // Reuses the Code tab tokenizer colours; text content is preserved
+  // exactly (spans only), so Copy (innerText) is unchanged.
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function tokenize(line,re,classes){
+    var out='',last=0,m;
+    while((m=re.exec(line))!==null){
+      out+=esc(line.slice(last,m.index));
+      var cls='';
+      for(var i=1;i<classes.length;i++){if(m[i]!==undefined){cls=classes[i];break;}}
+      out+=cls?'<span class="'+cls+'">'+esc(m[0])+'</span>':esc(m[0]);
+      last=m.index+m[0].length;
+      if(m[0]==='')re.lastIndex++;}
+    return out+esc(line.slice(last));}
+  var KW='pulse|forge|atom|shadow|flux|global|beam|probe|diverge|own|ref|mut_ref|return|if|else|for|while|let|mut|const|realm|use|nexus|impl|extern|import|link|true|false|match|fn|pub|struct|enum';
+  var TY='int|float|bool|str|char|void|Vec|Map|Set|Option|Result';
+  function highlight(line,ext){
+    if(['xh','xp','xp0','xui','rs','c','h','cpp','hpp','js','ts'].indexOf(ext)>=0){
+      var re=new RegExp('(f"(?:\\\\.|[^"\\\\])*")|("(?:\\\\.|[^"\\\\])*")|(\'(?:\\\\.|[^ \'\\\\])\')|(//.*$)|(~link\\b)|\\b('+KW+')\\b|\\b('+TY+')\\b|\\b([A-Z][A-Za-z0-9_]*)\\b|\\b(\\d+(?:\\.\\d+)?)\\b|([A-Za-z_]\\w*)(?=\\s*\\()','g');
+      return tokenize(line,re,['','tok-s','tok-s','tok-s','tok-c','tok-k','tok-k','tok-t','tok-t','tok-n','tok-f']);}
+    if(ext==='py'||ext==='sh'||ext==='bash'||ext==='shell'){
+      var re2=new RegExp('(f"(?:\\\\.|[^"\\\\])*")|("(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^ \'\\\\])*\')|(#.*$)|\\b('+KW+'|def|class|from|echo|export)\\b|\\b(\\d+(?:\\.\\d+)?)\\b|([A-Za-z_]\\w*)(?=\\s*\\()','g');
+      return tokenize(line,re2,['','tok-s','tok-s','tok-c','tok-k','tok-n','tok-f']);}
+    if(ext==='toml'||ext==='yml'||ext==='yaml'||ext==='json'){
+      var key=line.match(/^(\s*"?)([\w.-]+)("\s*[:=])/),prefix='';
+      if(key){prefix=esc(key[1])+'<span class="tok-t">'+esc(key[2])+'</span>'+esc(key[3]);
+        line=line.slice(key[0].length);}
+      return prefix+tokenize(line,/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(#.*$)|\b(true|false)\b|\b(\d+(?:\.\d+)?)\b/g,
+        ['','tok-s','tok-c','tok-k','tok-n']);}
+    return esc(line);}
+  var map={xphage:'xp',rust:'rs',python:'py',bash:'sh',shell:'sh',javascript:'js',typescript:'ts'};
+  document.querySelectorAll('pre').forEach(function(pre){
+    if(pre.closest('.cb-code,.codebrowser'))return;
+    var code=pre.querySelector('code');
+    var lang=code?((code.className.match(/language-([\w-]+)/)||[])[1]||''):'';
+    var target=code||pre;
+    var text=target.textContent;
+    if(!lang){
+      // Plain pre: highlight only XPhage-looking snippets (signatures,
+      // ~link lines, examples) — leave shell/badge/plain text alone.
+      if(!/(^|\n)\s*(~link\b|pulse\b|forge\b|atom\b|shadow\b|flux\b|beam\b|probe\b|realm\b|nexus\b|impl\b|extern\b)/.test(text)&&text.indexOf('->')<0)return;
+      lang='xp';}
+    var ext=map[lang]||lang;
+    target.innerHTML=text.replace(/\n$/,'').split('\n').map(function(line){
+      return highlight(line,ext);}).join('\n');
+  });
+})();
+</script>
 <script is:inline>
 (function(){
   // Floating corner copy button on every code/link box, site-wide.
