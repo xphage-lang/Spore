@@ -12,6 +12,7 @@ function esc(s: string): string {
 export function GET() {
   const paths = new Set<string>([
     '/',
+    '/docs.html',
     '/keywords.html',
     '/publisher-identity.html',
     '/self-hosting.html',
