@@ -542,8 +542,22 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
  box-shadow:inset 0 1px 0 rgba(249,247,236,.05),inset 0 2px 6px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55)}
 .pkglist,.kw{gap:.7rem}
 .verbadge,.kwtags a,.kwtags span{background:var(--bg);border:1px solid #26264A}
+/* Package-page cards get the same physical feel as homepage cards,
+   gentler because they are reading surfaces, not links: header and
+   sidebar cards lift 1px on hover and settle on press; the README
+   card only deepens its shadow so text selection never moves. */
+.pkgtitle:hover,.pkgtitle.reveal.in:hover,.side section:hover,.side section.reveal.in:hover,.side details.side-badge:hover,.side details.side-badge.reveal.in:hover{
+ border-color:#34345E;border-top-color:#41417A;border-bottom-color:#0A0A14;
+ transform:translateY(-1px);
+ box-shadow:inset 0 1px 0 rgba(249,247,236,.1),0 2px 4px rgba(0,0,0,.6),0 14px 28px -16px rgba(0,0,0,.85)}
+.pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,.side section.reveal.in:active,.side details.side-badge:active,.side details.side-badge.reveal.in:active{transform:translateY(1px);
+ box-shadow:inset 0 1px 0 rgba(249,247,236,.05),inset 0 2px 6px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55)}
+.readme-card:hover{
+ box-shadow:inset 0 1px 0 rgba(249,247,236,.09),0 2px 4px rgba(0,0,0,.6),0 14px 28px -16px rgba(0,0,0,.85)}
 @media(prefers-reduced-motion:reduce){
- .pkg:hover,.kw a:hover,.news-list li:hover,.pkg:active,.kw a:active,.news-list li:active{transform:none}}
+ .pkg:hover,.kw a:hover,.news-list li:hover,.pkg:active,.kw a:active,.news-list li:active,
+ .pkgtitle:hover,.pkgtitle.reveal.in:hover,.side section:hover,.side section.reveal.in:hover,.side details.side-badge:hover,.side details.side-badge.reveal.in:hover,
+ .pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,.side section.reveal.in:active,.side details.side-badge:active,.side details.side-badge.reveal.in:active{transform:none}}
 
 /* Copy button alignment: the 2.5rem touch target plus its .45rem
    top offset overflowed single-line install/code boxes (~44px tall),
