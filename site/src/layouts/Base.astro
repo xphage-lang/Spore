@@ -507,9 +507,10 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
    no button, no snap; the tab strip itself scrolls. Sticky and
    mobile full-bleed live on the wrap so hints stay pinned to the
    visible edges while tabs move underneath. */
-.tabs-wrap{position:sticky;top:4rem;z-index:6;background:var(--bg);margin-top:1.1rem}
+.tabs-wrap{display:block;position:sticky;top:4rem;z-index:6;background:var(--bg);margin-top:1.1rem}
 .tabs-wrap .tabs{position:static;margin-top:0}
-.tabs-hint{position:absolute;top:0;bottom:0;width:40px;z-index:2;display:flex;align-items:center;color:var(--muted);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease)}
+.tabs-hint{position:absolute;top:0;bottom:1px;width:40px;z-index:2;display:flex;align-items:center;line-height:0;color:var(--muted);opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease)}
+.tabs-hint svg{display:block;flex:0 0 auto}
 .tabs-hint-start{left:0;justify-content:flex-start;background:linear-gradient(270deg,transparent,var(--bg) 40%)}
 .tabs-hint-end{right:0;justify-content:flex-end;background:linear-gradient(90deg,transparent,var(--bg) 40%)}
 .tabs-wrap.can-start .tabs-hint-start,.tabs-wrap.can-end .tabs-hint-end{opacity:1}
