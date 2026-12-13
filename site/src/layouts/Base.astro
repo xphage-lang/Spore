@@ -611,15 +611,18 @@ a.doc-card:hover{text-decoration:none}
 .doc-badge{align-self:flex-start;background:var(--bg);border:1px solid #26264A;border-radius:999px;padding:.18rem .65rem;font-size:.78rem;font-weight:600;color:var(--muted)}
 @media(max-width:720px){.docs-grid{grid-template-columns:minmax(0,1fr)}.doc-card{min-height:0;padding:1.15rem 1.1rem}}
 
-/* Header spacing: clear brand-to-menu gap; on mobile the first
-   four menu items (Packages, Install, Publish, Docs) stay fully
-   visible and the next link fades under the chevron hint. */
+/* Header spacing: clear brand-to-menu gap; on mobile the menu
+   font/gap are sized so the first four items (Packages, Install,
+   Publish, Docs) stay fully visible, the fifth fades half-cut
+   under the chevron hint, and the rest swipe into view. Do not
+   shrink the font/gap to fit all items: the hint must show. */
 @media(max-width:640px){
  .topbar{gap:1rem}
  .brand{font-size:1rem;gap:.45rem}
  .brand img{width:1.45rem;height:1.45rem}
- .nav-wrap nav{gap:.7rem}
- .nav-wrap nav a{font-size:.84rem}
+ .nav-wrap{flex:1 1 auto}
+ .nav-wrap nav{gap:.85rem}
+ .nav-wrap nav a{font-size:.88rem}
 }
 @media(max-width:380px){
  .band-head .wrap{padding-inline:.75rem}
