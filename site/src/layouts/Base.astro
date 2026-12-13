@@ -632,6 +632,16 @@ a.doc-card:hover{text-decoration:none}
  .nav-wrap nav{gap:.45rem}
  .nav-wrap nav a{font-size:.74rem}
 }
+/* Cap the menu width on phones/tablets (incl. large 430-540px
+   phones) so the first four items stay clear and the fifth always
+   fades half-cut under the chevron; the rest swipe into view.
+   Without the cap, wide phones fit all items and the hint vanishes. */
+@media(max-width:640px){
+ .nav-wrap{flex:0 1 16rem;max-width:16rem}
+}
+@media(max-width:380px){
+ .nav-wrap{flex-basis:13rem;max-width:13rem}
+}
 </style>
 </head>
 <body>
