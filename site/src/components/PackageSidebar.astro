@@ -20,7 +20,7 @@ const repoLabel = (web ?? p.repository).replace(/^https?:\/\//, '');
 const archive = archiveUrls(p, l.commit);
 ---
 <aside class="side" aria-label="Package metadata">
-  <section>
+  <section class="side-stats">
     <h2>Stats overview</h2>
     <ul class="metalist">
       {<li><span>Downloads</span><strong data-dl-repo={ghRepo}>&hellip;</strong></li>}
@@ -41,7 +41,7 @@ const archive = archiveUrls(p, l.commit);
       {(l.public_key || p.pub_key) && <li><span>Public key</span><code title={l.public_key || p.pub_key}>{(l.public_key || p.pub_key).slice(0,24)}&hellip;</code></li>}
     </ul>
   </section>
-  <section>
+  <section class="side-install">
     <h2>Install</h2>
     <p class="sidehint">Run the following XPM command in your project directory:</p>
     <div class="install"><pre>xpm add {p.name}</pre><button type="button" class="copy" data-copy={`xpm add ${p.name}`}>Copy</button></div>
