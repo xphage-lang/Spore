@@ -522,6 +522,28 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
  .tabs-wrap{width:calc(100% + 2rem);max-width:none;margin-inline:-1rem}
  .tabs-wrap .tabs{width:auto;margin-inline:0;padding-inline:1rem}
 }
+
+/* Card surface (crates.io paper-card pattern, dark adaptation):
+   surface contrast + tight contact shadow do the work, not the
+   outline. Warm top-edge highlight, darker bottom edge, small
+   radius; hover lightens and deepens, press settles. */
+.pkg,.kw a,.pkgtitle,.side section,.side details.side-badge,.readme-card,.news-list li{
+ background:linear-gradient(180deg,#1B1B31 0%,#151527 100%);
+ border:1px solid #23233F;border-top-color:#2E2E52;border-bottom-color:#0A0A14;
+ border-radius:8px;
+ box-shadow:inset 0 1px 0 rgba(249,247,236,.07),0 1px 2px rgba(0,0,0,.55),0 10px 24px -14px rgba(0,0,0,.75);
+ transition:border-color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.pkg:hover,.kw a:hover,.news-list li:hover{
+ background:linear-gradient(180deg,#21213C 0%,#191930 100%);
+ border-color:#34345E;border-top-color:#41417A;border-bottom-color:#0A0A14;
+ transform:translateY(-2px);
+ box-shadow:inset 0 1px 0 rgba(249,247,236,.1),0 2px 4px rgba(0,0,0,.6),0 16px 32px -16px rgba(0,0,0,.85)}
+.pkg:active,.kw a:active,.news-list li:active{transform:translateY(1px);
+ box-shadow:inset 0 1px 0 rgba(249,247,236,.05),inset 0 2px 6px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55)}
+.pkglist,.kw{gap:.7rem}
+.verbadge,.kwtags a,.kwtags span{background:var(--bg);border:1px solid #26264A}
+@media(prefers-reduced-motion:reduce){
+ .pkg:hover,.kw a:hover,.news-list li:hover,.pkg:active,.kw a:active,.news-list li:active{transform:none}}
 </style>
 </head>
 <body>
