@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="How publishers sign Spore releases with Ed25519 (xpm keygen + xpm publish) and how consumers verify them."><meta name="theme-color" content="#0D0D1A"><title>Signing releases — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/index.pgEEqk46.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band band-head"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header> </div></div> <div class="band band-hero"><div class="wrap"></div></div> <main id="main" class="wrap"> <section class="block md"> <h1>Signing releases with Ed25519</h1>
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="How publishers sign Spore releases with Ed25519 (xpm keygen + xpm publish) and how consumers verify them."><meta name="theme-color" content="#0D0D1A"><title>Signing releases — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/index.DzOdmAAA.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band band-head"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a> <a class="hide-sm" href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> </header> </div></div> <div class="band band-hero"><div class="wrap"></div></div> <main id="main" class="wrap"> <section class="block md"> <h1>Signing releases with Ed25519</h1>
 <p>Spore entries can carry an Ed25519 signature per version, so
 consumers can authenticate <em>who published</em> a release — not just
 that the downloaded tree matches a checksum recorded in the
@@ -420,6 +420,23 @@ own per-version <code>public_key</code>; <code>xpm publish</code> preserves a le
         d.style.overflow='';delete d.dataset.animating;
       };
     });
+  });
+    /* --- Package tabs: centre active tab, chevron scroll hints --- */
+  document.querySelectorAll('.tabs-wrap').forEach(function(wrap){
+    var tabs=wrap.querySelector('.tabs');if(!tabs)return;
+    var active=tabs.querySelector('a.active');
+    if(active){
+      var tr=tabs.getBoundingClientRect(),ar=active.getBoundingClientRect();
+      tabs.scrollLeft+=ar.left-tr.left-(tabs.clientWidth-ar.width)/2;
+    }
+    function update(){
+      wrap.classList.toggle('can-start',tabs.scrollLeft>4);
+      wrap.classList.toggle('can-end',tabs.scrollLeft<tabs.scrollWidth-tabs.clientWidth-4);
+    }
+    tabs.addEventListener('scroll',update,{passive:true});
+    if('ResizeObserver' in window)new ResizeObserver(update).observe(tabs);
+    window.addEventListener('resize',update);
+    update();
   });
   if(reduced)return; // Everything below is motion-only.
   /* --- Scroll reveal, staggered, capped --- */
