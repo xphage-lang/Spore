@@ -610,6 +610,25 @@ a.doc-card:hover{text-decoration:none}
 .doc-card.is-soon{opacity:.78}
 .doc-badge{align-self:flex-start;background:var(--bg);border:1px solid #26264A;border-radius:999px;padding:.18rem .65rem;font-size:.78rem;font-weight:600;color:var(--muted)}
 @media(max-width:720px){.docs-grid{grid-template-columns:minmax(0,1fr)}.doc-card{min-height:0;padding:1.15rem 1.1rem}}
+
+/* Header spacing: clear brand-to-menu gap; on mobile the first
+   four menu items (Packages, Install, Publish, Docs) stay fully
+   visible and the next link fades under the chevron hint. */
+@media(max-width:640px){
+ .topbar{gap:1rem}
+ .brand{font-size:1rem;gap:.45rem}
+ .brand img{width:1.45rem;height:1.45rem}
+ .nav-wrap nav{gap:.7rem}
+ .nav-wrap nav a{font-size:.84rem}
+}
+@media(max-width:380px){
+ .band-head .wrap{padding-inline:.75rem}
+ .topbar{gap:.7rem}
+ .brand{font-size:.88rem;gap:.35rem}
+ .brand img{width:1.2rem;height:1.2rem}
+ .nav-wrap nav{gap:.45rem}
+ .nav-wrap nav a{font-size:.74rem}
+}
 </style>
 </head>
 <body>
@@ -944,7 +963,7 @@ a.doc-card:hover{text-decoration:none}
     /* --- Package tabs: centre active tab, chevron scroll hints --- */
   document.querySelectorAll('.tabs-wrap,.nav-wrap').forEach(function(wrap){
     var tabs=wrap.querySelector('.tabs,nav');if(!tabs)return;
-    var active=tabs.querySelector('a.active');
+    var active=wrap.classList.contains('tabs-wrap')?tabs.querySelector('a.active'):null;
     if(active){
       var tr=tabs.getBoundingClientRect(),ar=active.getBoundingClientRect();
       tabs.scrollLeft+=ar.left-tr.left-(tabs.clientWidth-ar.width)/2;
