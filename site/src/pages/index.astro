@@ -17,7 +17,8 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
 ---
 <Base title="Spore — XPhage Package Registry">
 <section class="hero" slot="hero">
-  <h1>The package registry for XPhage</h1>
+  <p class="eyebrow"><b>Spore</b> &middot; XPhage ecosystem</p>
+  <h1>The package registry for <span class="grad">XPhage</span></h1>
   <div class="searchbox" role="search">
     <label for="search">Search packages</label>
     <input id="search" type="search" placeholder="Search packages" autocomplete="off" aria-label="Search packages" />
@@ -52,7 +53,15 @@ const signedCount = pkgs.filter(({p,l}) => signatureState(p,l) === 'verified').l
   <ul class="news-list" id="news-list"></ul>
 </section>
 <style is:global>
-  .news{margin-top:2.2rem;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem 1.1rem}
+  .news{position:relative;overflow:hidden;margin-top:2.6rem;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.6rem 1.8rem}
+  .news::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--grad)}
+  .news-head h2{font-size:1.45rem}
+  .news-list li{padding:.9rem .4rem;border-top:1px solid var(--line-soft);border-radius:6px}
+  .news-list li:hover{background:rgba(108,99,255,.05)}
+  .news-list .t{color:var(--text);font-size:1.08rem}
+  .news-list .t:hover{color:var(--cyan);text-decoration:none}
+  .news-list time{font-family:"Fira Mono",ui-monospace,monospace;font-size:.82rem}
+  @media(max-width:640px){.news{padding:1.3rem 1.2rem}}
   .news-head{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;justify-content:space-between}
   .news-head h2{margin:0}
   .news-head a{font-size:.9rem}
