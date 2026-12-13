@@ -527,7 +527,7 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
    surface contrast + tight contact shadow do the work, not the
    outline. Warm top-edge highlight, darker bottom edge, small
    radius; hover lightens and deepens, press settles. */
-.pkg,.kw a,.pkgtitle,.side section,.side details.side-badge,.readme-card,.news-list li{
+.pkg,.kw a,.pkgtitle,.side section,.side details.side-badge,.readme-card,.news-list li,.verrow{
  background:linear-gradient(180deg,#1B1B31 0%,#151527 100%);
  border:1px solid #23233F;border-top-color:#2E2E52;border-bottom-color:#0A0A14;
  border-radius:8px;
@@ -541,23 +541,28 @@ a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a
 .pkg:active,.kw a:active,.news-list li:active{transform:translateY(1px);
  box-shadow:inset 0 1px 0 rgba(249,247,236,.05),inset 0 2px 6px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55)}
 .pkglist,.kw{gap:.7rem}
+/* Version entries are cards too: same surface/shadow/radius as
+   package cards, consistent gap, no leftover row rules. */
+.verlist{display:grid;gap:.7rem;border-top:0}
+.verrow{padding:1.05rem 1.2rem}
+@media(max-width:640px){.verrow{padding:1rem}}
 .verbadge,.kwtags a,.kwtags span{background:var(--bg);border:1px solid #26264A}
 /* Package-page cards get the same physical feel as homepage cards,
    gentler because they are reading surfaces, not links: header and
    sidebar cards lift 1px on hover and settle on press; the README
    card only deepens its shadow so text selection never moves. */
-.pkgtitle:hover,.pkgtitle.reveal.in:hover,.side section:hover,.side section.reveal.in:hover,.side details.side-badge:hover,.side details.side-badge.reveal.in:hover{
+.pkgtitle:hover,.pkgtitle.reveal.in:hover,.side section:hover,.side section.reveal.in:hover,.side details.side-badge:hover,.side details.side-badge.reveal.in:hover,.verrow:hover,.verrow.reveal.in:hover{
  border-color:#34345E;border-top-color:#41417A;border-bottom-color:#0A0A14;
  transform:translateY(-1px);
  box-shadow:inset 0 1px 0 rgba(249,247,236,.1),0 2px 4px rgba(0,0,0,.6),0 14px 28px -16px rgba(0,0,0,.85)}
-.pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,.side section.reveal.in:active,.side details.side-badge:active,.side details.side-badge.reveal.in:active{transform:translateY(1px);
+.pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,.side section.reveal.in:active,.side details.side-badge:active,.side details.side-badge.reveal.in:active,.verrow:active,.verrow.reveal.in:active{transform:translateY(1px);
  box-shadow:inset 0 1px 0 rgba(249,247,236,.05),inset 0 2px 6px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55)}
 .readme-card:hover{
  box-shadow:inset 0 1px 0 rgba(249,247,236,.09),0 2px 4px rgba(0,0,0,.6),0 14px 28px -16px rgba(0,0,0,.85)}
 @media(prefers-reduced-motion:reduce){
  .pkg:hover,.kw a:hover,.news-list li:hover,.pkg:active,.kw a:active,.news-list li:active,
- .pkgtitle:hover,.pkgtitle.reveal.in:hover,.side section:hover,.side section.reveal.in:hover,.side details.side-badge:hover,.side details.side-badge.reveal.in:hover,
- .pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,.side section.reveal.in:active,.side details.side-badge:active,.side details.side-badge.reveal.in:active{transform:none}}
+ .pkgtitle:hover,.pkgtitle.reveal.in:hover,.side section:hover,.side section.reveal.in:hover,.side details.side-badge:hover,.side details.side-badge.reveal.in:hover,.verrow:hover,.verrow.reveal.in:hover,
+ .pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,.side section.reveal.in:active,.side details.side-badge:active,.side details.side-badge.reveal.in:active,.verrow:active,.verrow.reveal.in:active{transform:none}}
 
 /* Copy button alignment: the 2.5rem touch target plus its .45rem
    top offset overflowed single-line install/code boxes (~44px tall),
