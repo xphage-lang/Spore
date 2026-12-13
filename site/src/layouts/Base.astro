@@ -428,6 +428,76 @@ pre code{color:inherit}
  .readme-card{padding:1.05rem 1rem}
  nav a{min-height:2.5rem;display:inline-flex;align-items:center}
 }
+
+/* Motion — restrained, crates.io-style: instant hover colour, top
+   progress bar, search panel, copy toast. Transform/opacity/colour
+   only; no bounce, parallax, or scale beyond 1.02. */
+:root{--dur-fast:120ms;--dur:180ms;--dur-slow:240ms;--ease:cubic-bezier(.2,0,0,1)}
+html{scroll-padding-top:5rem}
+section[id],.news[id]{scroll-margin-top:5rem}
+a,button,.cta,.copy,.copy-float,.kwtags a,.kwtags span,.docnav a,.verbadge,.kw a,input{transition:color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur-fast) var(--ease)}
+.cta:active,.copy:active,.copy-float:active,.kwtags a:active,.docnav a:active{transform:scale(.98)}
+:focus-visible{transition:outline-color var(--dur-fast) var(--ease),box-shadow var(--dur) var(--ease)}
+/* Sticky header shadow once scrolled */
+.band-head{transition:box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.band-head.scrolled{box-shadow:0 10px 28px rgba(0,0,0,.38);border-bottom-color:var(--line)}
+/* Top gradient progress bar (route change + search) */
+#spore-progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:100;pointer-events:none;opacity:0;transition:opacity var(--dur) var(--ease)}
+#spore-progress .bar{height:100%;background:var(--grad);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--dur-slow) var(--ease)}
+#spore-progress.on{opacity:1}
+/* Copy toast */
+#spore-toast{position:fixed;top:1rem;right:1rem;z-index:110;max-width:min(20rem,calc(100vw - 2rem));background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:.7rem 1rem .85rem;color:var(--text);font-size:.92rem;font-weight:600;box-shadow:0 16px 40px rgba(0,0,0,.45);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);overflow:hidden}
+#spore-toast.show{opacity:1;transform:none}
+#spore-toast .tick{color:var(--cyan);margin-right:.45rem}
+#spore-toast .count{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--grad);transform-origin:0 50%}
+#spore-toast.show .count{animation:spore-count 4s linear forwards}
+@keyframes spore-count{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* Nav + tab underline sweep */
+nav a{position:relative;box-shadow:none}
+nav a::after{content:"";position:absolute;left:0;right:0;bottom:.45rem;height:2px;background:var(--magenta);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--dur) var(--ease)}
+nav a:hover::after,nav a:focus-visible::after{transform:scaleX(1)}
+.tabs a{position:relative;border-bottom-color:transparent}
+.tabs a::after{content:"";position:absolute;left:.55rem;right:.55rem;bottom:-1px;height:2px;background:var(--line);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--dur) var(--ease),background-color var(--dur-fast) var(--ease)}
+.tabs a:hover::after{transform:scaleX(1)}
+.tabs a.active{border-bottom-color:transparent}
+.tabs a.active::after{background:var(--magenta);transform:scaleX(1)}
+/* Cards: gentle lift, shadow, title to cyan */
+.pkg,.kw a,.news-list li{transition:border-color var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.pkg:hover,.kw a:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.34)}
+.news-list li:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.pkg h3 a{transition:color var(--dur-fast) var(--ease)}
+.pkg:hover h3 a{color:var(--cyan)}
+/* Search panel entrance + keyboard-active row */
+#search-results:not([hidden]){animation:spore-panel var(--dur) var(--ease)}
+@keyframes spore-panel{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.sresult{transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.sresult.active,.sresult:focus-visible{background:rgba(108,99,255,.14)}
+.sresult.active strong{color:var(--cyan)}
+/* Disclosure (badge) chevron */
+.side details.side-badge summary{list-style:none}
+.side details.side-badge summary::-webkit-details-marker{display:none}
+.side details.side-badge summary::after{content:"";margin-left:auto;width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform var(--dur) var(--ease)}
+.side details.side-badge[open] summary::after{transform:rotate(225deg)}
+@media(prefers-reduced-motion:no-preference){
+ /* Hero fade-up, once, on load */
+ .hero>*{animation:spore-rise var(--dur-slow) var(--ease) both}
+ .hero>*:nth-child(2){animation-delay:40ms}
+ .hero>*:nth-child(3){animation-delay:80ms}
+ .hero>*:nth-child(4){animation-delay:120ms}
+ @keyframes spore-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ /* Scroll reveal — only when JS opted in; content is never gated
+    behind it without JS, and a safety timer reveals everything. */
+ .js-anim .reveal{opacity:0;transform:translateY(8px);transition:opacity var(--dur-slow) var(--ease),transform var(--dur-slow) var(--ease)}
+ .js-anim .reveal.in{opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .pkg:hover,.kw a:hover,.news-list li:hover{transform:none}
+ .cta:active,.copy:active,.copy-float:active,.kwtags a:active,.docnav a:active{transform:none}
+ #spore-toast{transform:none}
+ #search-results:not([hidden]){animation:none}
+}
 </style>
 </head>
 <body>
@@ -657,6 +727,148 @@ pre code{color:inherit}
         el.textContent=ok.length?fmt(ok.reduce(function(s,r){return s+counts[r].total},0)):'—';
       });
     });
+  });
+})();
+</script>
+<script is:inline>
+(function(){
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* --- Top progress bar: route changes + search --- */
+  var prog=document.createElement('div');prog.id='spore-progress';prog.setAttribute('aria-hidden','true');
+  prog.innerHTML='<div class="bar"></div>';document.body.appendChild(prog);
+  var bar=prog.firstChild,progTimer=null;
+  function progress(to,done){
+    prog.classList.add('on');bar.style.transform='scaleX('+to+')';
+    clearTimeout(progTimer);
+    if(done)progTimer=setTimeout(function(){prog.classList.remove('on');
+      setTimeout(function(){bar.style.transform='scaleX(0)'},200);},260);
+  }
+  // Finish the bar left running by the previous page, if any.
+  try{if(sessionStorage.getItem('spore-nav')){sessionStorage.removeItem('spore-nav');
+    bar.style.transition='none';bar.style.transform='scaleX(.85)';prog.classList.add('on');
+    requestAnimationFrame(function(){bar.style.transition='';progress(1,true)});}}catch(e){}
+  document.addEventListener('click',function(e){
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+    if(a.target&&a.target!=='_self')return;
+    var url;try{url=new URL(a.href,location.href)}catch(err){return}
+    if(url.origin!==location.origin)return;
+    if(url.pathname===location.pathname&&url.search===location.search)return; // anchor jump
+    try{sessionStorage.setItem('spore-nav','1')}catch(err){}
+    progress(.85,false);
+  });
+  window.addEventListener('pageshow',function(e){if(e.persisted){prog.classList.remove('on');bar.style.transform='scaleX(0)'}});
+  /* --- Copy toast with countdown --- */
+  var toast=document.createElement('div');toast.id='spore-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');
+  document.body.appendChild(toast);var toastTimer=null;
+  function showToast(msg){
+    toast.innerHTML='<span class="tick" aria-hidden="true">&#10003;</span>'+msg+'<span class="count"></span>';
+    // Restart the countdown animation on repeat copies.
+    toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){toast.classList.remove('show')},4000);
+  }
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('.copy-float,.copy');if(!btn)return;
+    setTimeout(function(){
+      var label=btn.querySelector('span');
+      if(btn.classList.contains('copied')||(label&&label.textContent==='Copied'))showToast('Copied to clipboard');
+    },90);
+  });
+  /* --- Search: progress while typing, keyboard-active row --- */
+  var input=document.getElementById('search'),results=document.getElementById('search-results');
+  if(input&&results){
+    input.addEventListener('input',function(){
+      if(input.value.trim()){progress(.6,false);
+        setTimeout(function(){if(!results.hidden)progress(1,true)},500);}
+    });
+    new MutationObserver(function(){if(!results.hidden)progress(1,true)})
+      .observe(results,{attributes:true,attributeFilter:['hidden']});
+    input.addEventListener('keydown',function(e){
+      var rows=Array.prototype.slice.call(results.querySelectorAll('.sresult'));
+      if(!rows.length||results.hidden)return;
+      var i=rows.findIndex(function(r){return r.classList.contains('active')});
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault();
+        i=e.key==='ArrowDown'?Math.min(i+1,rows.length-1):Math.max(i-1,0);
+        rows.forEach(function(r,j){r.classList.toggle('active',j===i)});
+        rows[i].scrollIntoView({block:'nearest'});
+      }else if(e.key==='Enter'&&i>=0){
+        e.preventDefault();location.href=rows[i].href;
+      }
+    });
+  }
+  /* --- Sticky header shadow on scroll --- */
+  var head=document.querySelector('.band-head');
+  if(head){
+    var onScroll=function(){head.classList.toggle('scrolled',window.scrollY>4)};
+    window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  }
+  /* --- Disclosure height animation (badge details) --- */
+  if(!reduced)document.querySelectorAll('details.side-badge').forEach(function(d){
+    var summary=d.querySelector('summary');if(!summary)return;
+    summary.addEventListener('click',function(e){
+      if(d.dataset.animating)return;
+      e.preventDefault();d.dataset.animating='1';
+      var opening=!d.open;
+      if(opening)d.open=true;
+      var full=d.scrollHeight,headH=summary.offsetHeight;
+      var anim=d.animate(
+        [{height:(opening?headH:full)+'px',opacity:opening?.4:1},
+         {height:(opening?full:headH)+'px',opacity:1}],
+        {duration:240,easing:'cubic-bezier(.2,0,0,1)'});
+      d.style.overflow='hidden';
+      anim.onfinish=anim.oncancel=function(){
+        if(!opening)d.open=false;
+        d.style.overflow='';delete d.dataset.animating;
+      };
+    });
+  });
+  if(reduced)return; // Everything below is motion-only.
+  /* --- Scroll reveal, staggered, capped --- */
+  if('IntersectionObserver' in window){
+    document.documentElement.classList.add('js-anim');
+    var targets=document.querySelectorAll('section.block,.lists>div,.news,.intro,.pkgtitle,.side section,.side details.side-badge,.verrow,.ctas');
+    var io=new IntersectionObserver(function(entries){
+      var batch=entries.filter(function(en){return en.isIntersecting});
+      batch.forEach(function(en,i){
+        en.target.style.transitionDelay=Math.min(i,5)*40+'ms';
+        en.target.classList.add('in');io.unobserve(en.target);
+      });
+    },{rootMargin:'0px 0px -6% 0px',threshold:.05});
+    targets.forEach(function(el){el.classList.add('reveal');io.observe(el)});
+    // Safety: never leave content hidden.
+    setTimeout(function(){targets.forEach(function(el){el.classList.add('in')})},2500);
+  }
+  /* --- Stats count-up, once --- */
+  function countUp(el,target){
+    if(el.dataset.counted)return;el.dataset.counted='1';
+    var start=null,dur=650;
+    function frame(t){
+      if(!start)start=t;
+      var p=Math.min((t-start)/dur,1),eased=1-Math.pow(1-p,3);
+      el.textContent=Math.round(target*eased).toLocaleString('en-US');
+      if(p<1)requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  document.querySelectorAll('.stats .num').forEach(function(el){
+    var parse=function(){var n=parseInt((el.textContent||'').replace(/[^0-9]/g,''),10);
+      return isNaN(n)?null:n};
+    var initial=parse();
+    if(initial!==null&&'IntersectionObserver' in window){
+      var io2=new IntersectionObserver(function(en){
+        if(en[0].isIntersecting){countUp(el,initial);io2.disconnect()}
+      },{threshold:.4});
+      io2.observe(el);
+    }else if(initial===null){
+      // Async-filled stat: count up the first time a number lands.
+      var mo=new MutationObserver(function(){
+        var n=parse();if(n!==null){mo.disconnect();countUp(el,n)}
+      });
+      mo.observe(el,{childList:true,characterData:true,subtree:true});
+      setTimeout(function(){mo.disconnect()},15000);
+    }
   });
 })();
 </script>
