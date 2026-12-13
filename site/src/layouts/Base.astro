@@ -308,6 +308,44 @@ footer.bandfoot::before{height:2px;opacity:1}
 @media(max-width:640px){.news{margin-top:2rem}.hero{padding-bottom:2.4rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.pkg:hover{transform:none}}
 
+/* Responsive refinement — same design, reliable narrow-screen behaviour. */
+.tabs,.docnav,nav{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-padding-inline:1rem}
+.tabs,.docnav{margin-left:0}
+.tabs a,.docnav a{flex:0 0 auto}
+.tabs a:focus-visible,.docnav a:focus-visible,nav a:focus-visible{outline-offset:-2px}
+.pkgtitle h1{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .7rem;overflow-wrap:anywhere}
+.pkgtitle h1 .verbadge{font-size:.8rem;white-space:normal;text-align:center}
+.side .codebox pre{padding-right:6.5rem}
+@media(max-width:640px){
+ .wrap{padding:0 1rem}
+ .topbar{gap:.6rem;min-height:3.5rem}
+ .brand{font-size:1.05rem;gap:.45rem}.brand img{width:1.6rem;height:1.6rem}.brand small{display:none}
+ nav{gap:.85rem;margin-left:auto}nav a{font-size:.86rem;padding:.7rem 0}nav .hide-sm{display:none}
+ .hero{padding:2.6rem 0 2.4rem}
+ .hero h1{font-size:clamp(1.85rem,9vw,2.35rem)}
+ .hero .lede{font-size:1rem}
+ #search{height:3.1rem;padding:0 1.05rem}
+ .ctas{gap:.65rem;padding-top:1.8rem}
+ .cta{flex:1 1 10rem;justify-content:center;padding:.75rem 1rem;text-align:center}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem .9rem}
+ .pkg{padding:.95rem 1rem}
+ .pkgtitle{padding:1.35rem 1.1rem}
+ .pkgtitle h1{font-size:clamp(1.75rem,8vw,2.2rem)}
+ .tabs{width:calc(100% + 2rem);max-width:none;margin-inline:-1rem;padding-inline:1rem;scroll-padding-inline:1rem}
+ .tabs a{padding:.65rem .8rem;font-size:.94rem}
+ .docnav{width:calc(100% + 2rem);max-width:none;margin-inline:-1rem;padding-inline:1rem}
+ .side section{padding:1.05rem 1rem}
+ .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.6rem 1.2rem;padding:2.6rem 1rem 2rem}
+ .foot>div:first-child{grid-column:1/-1}
+ .footbase{padding:1.1rem 1rem 1.3rem}
+}
+@media(max-width:380px){
+ .topbar{gap:.4rem}nav{gap:.55rem}nav a{font-size:.8rem}
+ .brand{font-size:.98rem;gap:.4rem}.brand img{width:1.35rem;height:1.35rem}
+ .foot{grid-template-columns:minmax(0,1fr)}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cta{flex-basis:100%}
+}
 </style>
 </head>
 <body>
