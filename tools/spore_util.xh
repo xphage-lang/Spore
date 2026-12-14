@@ -18,7 +18,7 @@
 // Print an error and exit nonzero. Never returns in practice
 // (os_exit terminates the process).
 pulse die(msg: str) -> void {
-    eprintln(f"spore: error: {msg}")
+    eprint(f"spore: error: {msg}" + "\n")
     os_exit(2)
 }
 
