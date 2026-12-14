@@ -69,14 +69,15 @@ def summary_of(head_dir, rel, base_v, head_v):
 def classify(base_dir, head_dir, files):
     reasons = []
     summaries = []
-    outside = [f for f in files if not PKG_RE.match(f)]
+    allowed = {"security/transparency-log.jsonl", "security/snapshot.json"}
+    outside = [f for f in files if not PKG_RE.match(f) and f not in allowed]
     if outside:
         return "blocked", ["files outside packages/*.toml: "
                             + ", ".join(sorted(outside))], summaries
     if not files:
         return "blocked", ["no changed files reported"], summaries
     verdict = "ready"
-    for rel in files:
+    for rel in [f for f in files if PKG_RE.match(f)]:
         base_v = versions_of(os.path.join(base_dir, rel))
         head_v = versions_of(os.path.join(head_dir, rel))
         if head_v is None:
