@@ -16,7 +16,7 @@ class T(unittest.TestCase):
         e["x"]=e["x"].replace("false","true")
         self.assertEqual(v.revocation_errors(e,{"ed25519:aa":{}}),[])
     def test_transparency_chain(self):
-        lines,head=t.chain(t.entries()); self.assertEqual(len(lines),14)
+        lines,head=t.chain(t.entries()); self.assertEqual(len(lines),len(t.entries()))
         self.assertEqual(t.verify(),0)
         lines[0]["sha256"]="0"*64
         self.assertNotEqual(t.chain([dict(e) for e in t.entries()])[1],"0"*64)

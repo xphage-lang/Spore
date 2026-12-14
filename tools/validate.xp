@@ -43,7 +43,7 @@ pulse usage_text() -> str {
 pulse main() {
     atom args = os_args()
     if args.len() > 2 {
-        eprintln(usage_text())
+        eprint(usage_text() + "\n")
         os_exit(2)
     }
     shadow root = "."
@@ -61,7 +61,7 @@ pulse main() {
     }
     atom pkgdir = path_join(root, "packages")
     if !io_is_dir(pkgdir) {
-        eprintln(f"spore-validate: error: no packages/ directory under '{root}' (not a Spore index?)")
+        eprint(f"spore-validate: error: no packages/ directory under '{root}' (not a Spore index?)" + "\n")
         os_exit(2)
     }
     atom names = list_dir(pkgdir)
@@ -74,10 +74,10 @@ pulse main() {
         if str_starts_with(name, ".") {
             // Dotfiles (e.g. .gitkeep) are not entries.
         } elif io_is_dir(path_join(pkgdir, name)) {
-            eprintln(f"packages/{name}: error: unexpected directory in packages/ (one TOML file per package)")
+            eprint(f"packages/{name}: error: unexpected directory in packages/ (one TOML file per package)" + "\n")
             total_errors += 1
         } elif !str_ends_with(name, ".toml") {
-            eprintln(f"packages/{name}: error: unexpected file in packages/ (one TOML file per package)")
+            eprint(f"packages/{name}: error: unexpected file in packages/ (one TOML file per package)" + "\n")
             total_errors += 1
         } else {
             checked += 1
@@ -88,7 +88,7 @@ pulse main() {
             } else {
                 shadow ei = 0
                 while ei < res.errors.len() {
-                    eprintln(f"packages/{name}: error: {res.errors.get(ei)}")
+                    eprint(f"packages/{name}: error: {res.errors.get(ei)}" + "\n")
                     ei += 1
                 }
                 total_errors += res.errors.len()
