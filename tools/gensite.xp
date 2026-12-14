@@ -590,7 +590,7 @@ pulse versions_page(e: ref SEntry) -> str {
 pulse main() {
     atom args = os_args()
     if args.len() > 3 {
-        eprintln(usage_text())
+        eprint(usage_text() + "\n")
         os_exit(2)
     }
     shadow root = "."
@@ -615,7 +615,7 @@ pulse main() {
     }
     atom pkgdir = path_join(root, "packages")
     if !io_is_dir(pkgdir) {
-        eprintln(f"spore-gensite: error: no packages/ directory under '{root}' (not a Spore index?)")
+        eprint(f"spore-gensite: error: no packages/ directory under '{root}' (not a Spore index?)" + "\n")
         os_exit(2)
     }
     atom names = list_dir(pkgdir)
@@ -636,14 +636,14 @@ pulse main() {
                 bad += 1
                 shadow ei = 0
                 while ei < res.errors.len() {
-                    eprintln(f"packages/{name}: error: {res.errors.get(ei)}")
+                    eprint(f"packages/{name}: error: {res.errors.get(ei)}" + "\n")
                     ei += 1
                 }
             }
         }
     }
     if bad > 0 {
-        eprintln("spore-gensite: refusing to generate a site from an invalid index (run `spore validate` for the full report)")
+        eprint("spore-gensite: refusing to generate a site from an invalid index (run `spore validate` for the full report)" + "\n")
         os_exit(1)
     }
     atom sorted = entries_sorted(entries)
