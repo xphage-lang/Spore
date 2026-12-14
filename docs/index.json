@@ -14,9 +14,10 @@
         "help"
       ],
       "trust_level": "official",
-      "latest_version": "0.1.1",
+      "latest_version": "0.1.2",
       "latest_signature": "verified",
       "versions": [
+        "0.1.2",
         "0.1.1",
         "0.1.0"
       ],
@@ -83,9 +84,10 @@
         "levels"
       ],
       "trust_level": "official",
-      "latest_version": "0.1.1",
+      "latest_version": "0.1.2",
       "latest_signature": "verified",
       "versions": [
+        "0.1.2",
         "0.1.1",
         "0.1.0"
       ],
@@ -128,9 +130,10 @@
         "unit-test"
       ],
       "trust_level": "official",
-      "latest_version": "0.1.1",
+      "latest_version": "0.1.2",
       "latest_signature": "verified",
       "versions": [
+        "0.1.2",
         "0.1.1",
         "0.1.0"
       ],
