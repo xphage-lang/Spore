@@ -23,7 +23,7 @@ const onDocs = Astro.url.pathname === `${base}docs.html` || Astro.url.pathname =
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="description" content={description} />
 <meta name="theme-color" content="#0D0D1A" />
-<script is:inline>(function(){try{var t=localStorage.getItem('spore-theme');if(t==='github-dark'){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#0d1117';}}catch(e){}})();</script>
+<script is:inline>(function(){try{var c={'github-dark':'#0d1117','github-light':'#ffffff','one-dark':'#282c34','dracula':'#282a36','nord':'#2e3440','solarized-dark':'#002b36'};var t=localStorage.getItem('spore-theme');if(c[t]){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=c[t];}}catch(e){}})();</script>
 <title>{title}</title>
 <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
 <style is:global>
@@ -660,10 +660,66 @@ a.doc-card:hover{text-decoration:none}
 .theme-opt .sw{flex:0 0 auto;width:1.05rem;height:1.05rem;border-radius:50%;border:1px solid var(--line)}
 .theme-opt .sw-spore{background:linear-gradient(135deg,var(--violet),var(--magenta) 55%,var(--cyan))}
 .theme-opt .sw-github{background:linear-gradient(135deg,#212830 50%,#0d1117 50%)}
+.theme-opt .sw-github-light{background:linear-gradient(135deg,#f6f8fa 50%,#0969da 50%)}
+.theme-opt .sw-one-dark{background:linear-gradient(135deg,#61afef 50%,#282c34 50%)}
+.theme-opt .sw-dracula{background:linear-gradient(135deg,#bd93f9 50%,#282a36 50%)}
+.theme-opt .sw-nord{background:linear-gradient(135deg,#88c0d0 50%,#2e3440 50%)}
+.theme-opt .sw-solarized{background:linear-gradient(135deg,#2aa198 50%,#002b36 50%)}
 .theme-opt .tick{margin-left:auto;color:var(--cyan);visibility:hidden}
 .theme-opt[aria-checked="true"] .tick{visibility:visible}
 @media(max-width:640px){.theme-btn{width:2.25rem;height:2.25rem}.topbar{gap:.6rem}}
 
+/* Additional professional themes. Same contract as GitHub Dark:
+   Spore stays default, GitHub Dark untouched above/below; these
+   only remap colours via variables. Card/badge/code/press rules
+   are shared so every theme behaves identically. */
+html[data-theme="github-light"]{--bg:#ffffff;--bg2:#f6f8fa;--band:#f6f8fa;--panel:#ffffff;--panel2:#f6f8fa;--raised:#f6f8fa;--code:#f6f8fa;--text:#1f2328;--body:#1f2328;--muted:#59636e;--faint:#59636e;--line:#d1d9e0;--line-soft:#d1d9e0;--danger:#d1242f;--violet:#0969da;--magenta:#0969da;--cyan:#0969da;--link:#0969da;--head:#f6f8fa;--card:#f6f8fa;--card-h:#eff1f3;--card-a:#e6eaef;--inset:#ffffff;--badge:rgba(84,174,255,.18);--badge-b:rgba(84,174,255,.55);--badge-c:#0969da;--chip:#eff1f3;--cta:#1f883d;--cta-c:#ffffff;--sel:rgba(84,174,255,.4);--hover-t:rgba(9,105,218,.1);--float:rgba(246,248,250,.94);--card-shadow:0 1px 0 rgba(31,35,40,.04),0 3px 6px rgba(31,35,40,.08);--card-shadow-h:0 1px 0 rgba(31,35,40,.04),0 8px 16px rgba(31,35,40,.12);--tok-k:#cf222e;--tok-s:#0a3069;--tok-c:#59636e;--tok-n:#0550ae;--tok-t:#953800;--tok-f:#8250df;--grad:linear-gradient(90deg,#6C63FF,#E040FB 55%,#00E5FF)}
+html[data-theme="one-dark"]{--bg:#282c34;--bg2:#21252b;--band:#21252b;--panel:#282c34;--panel2:#2c313a;--raised:#2c313a;--code:#21252b;--text:#e6e6e6;--body:#abb2bf;--muted:#828997;--faint:#7f8794;--line:#3e4451;--line-soft:#343a45;--danger:#e06c75;--violet:#c678dd;--magenta:#c678dd;--cyan:#56b6c2;--link:#61afef;--head:#21252b;--card:#2c313a;--card-h:#31363f;--card-a:#353b45;--inset:#21252b;--badge:rgba(97,175,239,.12);--badge-b:rgba(97,175,239,.45);--badge-c:#61afef;--chip:#353b45;--cta:#61afef;--cta-c:#21252b;--sel:rgba(97,175,239,.35);--hover-t:rgba(97,175,239,.12);--float:rgba(44,49,58,.94);--card-shadow:0 1px 0 rgba(0,0,0,.35),0 3px 6px rgba(0,0,0,.3);--card-shadow-h:0 1px 0 rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.4);--tok-k:#c678dd;--tok-s:#98c379;--tok-c:#7f8794;--tok-n:#d19a66;--tok-t:#e5c07b;--tok-f:#61afef;--grad:linear-gradient(90deg,#6C63FF,#E040FB 55%,#00E5FF)}
+html[data-theme="dracula"]{--bg:#282a36;--bg2:#21222c;--band:#21222c;--panel:#282a36;--panel2:#343746;--raised:#343746;--code:#21222c;--text:#f8f8f2;--body:#e6e6dc;--muted:#bfc7d5;--faint:#8a94b8;--line:#44475a;--line-soft:#343746;--danger:#ff5555;--violet:#bd93f9;--magenta:#ff79c6;--cyan:#8be9fd;--link:#8be9fd;--head:#21222c;--card:#343746;--card-h:#3a3e52;--card-a:#44475a;--inset:#21222c;--badge:rgba(139,233,253,.12);--badge-b:rgba(139,233,253,.45);--badge-c:#8be9fd;--chip:#44475a;--cta:#bd93f9;--cta-c:#282a36;--sel:rgba(189,147,249,.4);--hover-t:rgba(189,147,249,.14);--float:rgba(52,55,70,.94);--card-shadow:0 1px 0 rgba(0,0,0,.35),0 3px 6px rgba(0,0,0,.3);--card-shadow-h:0 1px 0 rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.4);--tok-k:#ff79c6;--tok-s:#f1fa8c;--tok-c:#8a94b8;--tok-n:#bd93f9;--tok-t:#8be9fd;--tok-f:#50fa7b;--grad:linear-gradient(90deg,#6C63FF,#E040FB 55%,#00E5FF)}
+html[data-theme="nord"]{--bg:#2e3440;--bg2:#242933;--band:#242933;--panel:#2e3440;--panel2:#3b4252;--raised:#3b4252;--code:#242933;--text:#eceff4;--body:#d8dee9;--muted:#aeb8c8;--faint:#8b98ad;--line:#4c566a;--line-soft:#3b4252;--danger:#d08770;--violet:#b48ead;--magenta:#b48ead;--cyan:#88c0d0;--link:#88c0d0;--head:#242933;--card:#3b4252;--card-h:#434c5e;--card-a:#4c566a;--inset:#242933;--badge:rgba(136,192,208,.14);--badge-b:rgba(136,192,208,.45);--badge-c:#88c0d0;--chip:#434c5e;--cta:#88c0d0;--cta-c:#2e3440;--sel:rgba(136,192,208,.35);--hover-t:rgba(136,192,208,.12);--float:rgba(59,66,82,.94);--card-shadow:0 1px 0 rgba(0,0,0,.3),0 3px 6px rgba(0,0,0,.28);--card-shadow-h:0 1px 0 rgba(0,0,0,.3),0 8px 16px rgba(0,0,0,.38);--tok-k:#81a1c1;--tok-s:#a3be8c;--tok-c:#8b98ad;--tok-n:#b48ead;--tok-t:#8fbcbb;--tok-f:#88c0d0;--grad:linear-gradient(90deg,#6C63FF,#E040FB 55%,#00E5FF)}
+html[data-theme="solarized-dark"]{--bg:#002b36;--bg2:#073642;--band:#073642;--panel:#002b36;--panel2:#073642;--raised:#073642;--code:#073642;--text:#eee8d5;--body:#a8b8b8;--muted:#93a1a1;--faint:#7d8f8f;--line:#33565f;--line-soft:#073642;--danger:#dc322f;--violet:#6c71c4;--magenta:#d33682;--cyan:#2aa198;--link:#4da3d8;--head:#073642;--card:#073642;--card-h:#0a4252;--card-a:#0f4a5c;--inset:#002b36;--badge:rgba(38,139,210,.16);--badge-b:rgba(38,139,210,.5);--badge-c:#4da3d8;--chip:#0a4252;--cta:#859900;--cta-c:#002b36;--sel:rgba(38,139,210,.4);--hover-t:rgba(38,139,210,.14);--float:rgba(7,54,66,.94);--card-shadow:0 1px 0 rgba(0,0,0,.35),0 3px 6px rgba(0,0,0,.3);--card-shadow-h:0 1px 0 rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.4);--tok-k:#859900;--tok-s:#2aa198;--tok-c:#7d8f8f;--tok-n:#d33682;--tok-t:#b58900;--tok-f:#268bd2;--grad:linear-gradient(90deg,#6C63FF,#E040FB 55%,#00E5FF)}
+html[data-theme]:not([data-theme="github-dark"]) body{background:var(--bg)}
+html[data-theme]:not([data-theme="github-dark"]) main a,html[data-theme]:not([data-theme="github-dark"]) .band-hero a,html[data-theme]:not([data-theme="github-dark"]) footer.bandfoot a{color:var(--link)}
+html[data-theme]:not([data-theme="github-dark"]) .brand,html[data-theme]:not([data-theme="github-dark"]) .footbrand,html[data-theme]:not([data-theme="github-dark"]) .pkg h3 a,html[data-theme]:not([data-theme="github-dark"]) .doc-card .doc-open{color:var(--text)}
+html[data-theme]:not([data-theme="github-dark"]) .pkg:hover h3 a,html[data-theme]:not([data-theme="github-dark"]) .pkg h3 a:hover{color:var(--link)}
+html[data-theme]:not([data-theme="github-dark"]) ::selection{background:var(--sel)}
+html[data-theme]:not([data-theme="github-dark"]) .band-head{background:var(--head);border-bottom-color:var(--line-soft)}
+html[data-theme]:not([data-theme="github-dark"]) .band-head.scrolled{border-bottom-color:var(--line)}
+html[data-theme]:not([data-theme="github-dark"]) footer.bandfoot{background:var(--head);border-top-color:var(--line-soft)}
+html[data-theme]:not([data-theme="github-dark"]) .pkg,html[data-theme]:not([data-theme="github-dark"]) .kw a,html[data-theme]:not([data-theme="github-dark"]) .pkgtitle,html[data-theme]:not([data-theme="github-dark"]) .side section,html[data-theme]:not([data-theme="github-dark"]) .side details.side-badge,html[data-theme]:not([data-theme="github-dark"]) .readme-card,html[data-theme]:not([data-theme="github-dark"]) .news-list li,html[data-theme]:not([data-theme="github-dark"]) .verrow,html[data-theme]:not([data-theme="github-dark"]) .doc-card,html[data-theme]:not([data-theme="github-dark"]) .sigfilter,html[data-theme]:not([data-theme="github-dark"]) .empty{background:var(--card);border-color:var(--line-soft);border-top-color:var(--line-soft);border-bottom-color:var(--line-soft);border-radius:6px;box-shadow:var(--card-shadow)}
+html[data-theme]:not([data-theme="github-dark"]) .pkg:hover,html[data-theme]:not([data-theme="github-dark"]) .kw a:hover,html[data-theme]:not([data-theme="github-dark"]) .news-list li:hover,html[data-theme]:not([data-theme="github-dark"]) a.doc-card:hover,html[data-theme]:not([data-theme="github-dark"]) .pkgtitle:hover,html[data-theme]:not([data-theme="github-dark"]) .side section:hover,html[data-theme]:not([data-theme="github-dark"]) .side details.side-badge:hover,html[data-theme]:not([data-theme="github-dark"]) .verrow:hover{background:var(--card-h);border-color:var(--line);border-top-color:var(--line);border-bottom-color:var(--line);box-shadow:var(--card-shadow-h)}
+html[data-theme]:not([data-theme="github-dark"]) .pkg:active,html[data-theme]:not([data-theme="github-dark"]) .kw a:active,html[data-theme]:not([data-theme="github-dark"]) .news-list li:active,html[data-theme]:not([data-theme="github-dark"]) a.doc-card:active,html[data-theme]:not([data-theme="github-dark"]) .pkgtitle:active,html[data-theme]:not([data-theme="github-dark"]) .side section:active,html[data-theme]:not([data-theme="github-dark"]) .verrow:active{background:var(--card-a);box-shadow:var(--card-shadow)}
+html[data-theme]:not([data-theme="github-dark"]) .readme-card:hover{background:var(--card);box-shadow:var(--card-shadow-h)}
+html[data-theme]:not([data-theme="github-dark"]) .news{background:var(--inset);border-color:var(--line-soft);border-radius:6px;box-shadow:var(--card-shadow)}
+html[data-theme]:not([data-theme="github-dark"]) pre,html[data-theme]:not([data-theme="github-dark"]) .tablewrap,html[data-theme]:not([data-theme="github-dark"]) .cb-reader{background:var(--inset);border-color:var(--line-soft);border-radius:6px}
+html[data-theme]:not([data-theme="github-dark"]) .md th{background:var(--card)}
+html[data-theme]:not([data-theme="github-dark"]) p code,html[data-theme]:not([data-theme="github-dark"]) li code,html[data-theme]:not([data-theme="github-dark"]) .vermeta code,html[data-theme]:not([data-theme="github-dark"]) .hint code{background:var(--chip);border-color:transparent;color:var(--body)}
+html[data-theme]:not([data-theme="github-dark"]) .verbadge,html[data-theme]:not([data-theme="github-dark"]) .doc-badge{background:var(--badge);border-color:var(--badge-b);color:var(--badge-c)}
+html[data-theme]:not([data-theme="github-dark"]) .verbadge.sig-unsigned{background:var(--chip);border-color:var(--line);color:var(--muted)}
+html[data-theme]:not([data-theme="github-dark"]) .verbadge.yanked,html[data-theme]:not([data-theme="github-dark"]) .verbadge.sig-invalid{background:transparent;border-color:var(--danger);color:var(--danger)}
+html[data-theme]:not([data-theme="github-dark"]) .kwtags a,html[data-theme]:not([data-theme="github-dark"]) .kwtags span{background:var(--chip);border-color:var(--line);color:var(--muted)}
+html[data-theme]:not([data-theme="github-dark"]) .kwtags a:hover{color:var(--link);border-color:var(--link)}
+html[data-theme]:not([data-theme="github-dark"]) .copy{background:var(--chip);border-color:var(--line);color:var(--body)}
+html[data-theme]:not([data-theme="github-dark"]) .copy:hover{background:var(--card-h);border-color:var(--muted);color:var(--text)}
+html[data-theme]:not([data-theme="github-dark"]) .cta{background:var(--cta);border-color:transparent;color:var(--cta-c)}
+html[data-theme]:not([data-theme="github-dark"]) .cta.alt{background:var(--chip);color:var(--body);border-color:var(--line)}
+html[data-theme]:not([data-theme="github-dark"]) .cta.alt:hover{border-color:var(--muted)}
+html[data-theme]:not([data-theme="github-dark"]) #search{background:var(--inset);border-color:var(--line)}
+html[data-theme]:not([data-theme="github-dark"]) #search:focus{border-color:var(--link);box-shadow:0 0 0 3px var(--hover-t)}
+html[data-theme]:not([data-theme="github-dark"]) #search-results{background:var(--panel2);border-color:var(--line)}
+html[data-theme]:not([data-theme="github-dark"]) .sresult:hover,html[data-theme]:not([data-theme="github-dark"]) .sresult.active{background:var(--hover-t)}
+html[data-theme]:not([data-theme="github-dark"]) .sresult:hover strong,html[data-theme]:not([data-theme="github-dark"]) .sresult.active strong{color:var(--link)}
+html[data-theme]:not([data-theme="github-dark"]) .copy-float,html[data-theme]:not([data-theme="github-dark"]) .cb-dl-float{background:var(--float)}
+html[data-theme]:not([data-theme="github-dark"]) #spore-toast{background:var(--panel2);border-color:var(--line)}
+html[data-theme]:not([data-theme="github-dark"]) .theme-opt:hover,html[data-theme]:not([data-theme="github-dark"]) .cb-file:hover,html[data-theme]:not([data-theme="github-dark"]) .cb-dl:hover,html[data-theme]:not([data-theme="github-dark"]) .cb-toggle:hover{background:var(--hover-t)}
+html[data-theme]:not([data-theme="github-dark"]) .cb-file.active,html[data-theme]:not([data-theme="github-dark"]) .cb-code .hl{background:var(--hover-t)}
+html[data-theme]:not([data-theme="github-dark"]) .cb-reader{background:var(--inset)}
+html[data-theme]:not([data-theme="github-dark"]) .tok-k{color:var(--tok-k)}
+html[data-theme]:not([data-theme="github-dark"]) .tok-s{color:var(--tok-s)}
+html[data-theme]:not([data-theme="github-dark"]) .tok-c{color:var(--tok-c)}
+html[data-theme]:not([data-theme="github-dark"]) .tok-n{color:var(--tok-n)}
+html[data-theme]:not([data-theme="github-dark"]) .tok-t{color:var(--tok-t)}
+html[data-theme]:not([data-theme="github-dark"]) .tok-f{color:var(--tok-f)}
 html[data-theme="github-dark"]{
  --bg:#0d1117;--bg2:#010409;--band:#010409;--panel:#0d1117;--panel2:#151b23;
  --raised:#151b23;--code:#151b23;--text:#f0f6fc;--body:#e6edf3;--muted:#9198a1;
@@ -786,6 +842,9 @@ html[data-theme="github-dark"] .tok-f{color:#d2a8ff}
  html[data-theme="github-dark"] .pkg h3 a:hover{color:#4493f8}
  html[data-theme="github-dark"] .sresult:hover{background:transparent}
  html[data-theme="github-dark"] .theme-opt:hover{background:transparent}
+ html[data-theme]:not([data-theme="github-dark"]) .pkg:hover,html[data-theme]:not([data-theme="github-dark"]) .kw a:hover,html[data-theme]:not([data-theme="github-dark"]) .news-list li:hover,html[data-theme]:not([data-theme="github-dark"]) .pkgtitle:hover,html[data-theme]:not([data-theme="github-dark"]) .side section:hover,html[data-theme]:not([data-theme="github-dark"]) .verrow:hover,html[data-theme]:not([data-theme="github-dark"]) .readme-card:hover,html[data-theme]:not([data-theme="github-dark"]) a.doc-card:hover,html[data-theme]:not([data-theme="github-dark"]) .side details.side-badge:hover,html[data-theme]:not([data-theme="github-dark"]) .pkgtitle.reveal.in:hover,html[data-theme]:not([data-theme="github-dark"]) .side section.reveal.in:hover,html[data-theme]:not([data-theme="github-dark"]) .side details.side-badge.reveal.in:hover,html[data-theme]:not([data-theme="github-dark"]) .verrow.reveal.in:hover{background:var(--card);border-color:var(--line-soft);border-top-color:var(--line-soft);border-bottom-color:var(--line-soft);box-shadow:var(--card-shadow)}
+ html[data-theme]:not([data-theme="github-dark"]) .pkg:hover h3 a,html[data-theme]:not([data-theme="github-dark"]) .pkg h3 a:hover{color:var(--link)}
+ html[data-theme]:not([data-theme="github-dark"]) .sresult:hover,html[data-theme]:not([data-theme="github-dark"]) .theme-opt:hover{background:transparent}
  /* Press feedback must win over the hover reset above: on touch a
     pressed card matches :hover and :active at once, and the later
     reset was cancelling the settle animation (noticed in GitHub
@@ -807,6 +866,7 @@ html[data-theme="github-dark"] .tok-f{color:#d2a8ff}
  html[data-theme="github-dark"] .verrow:active,html[data-theme="github-dark"] .verrow.reveal.in:active{
   background:#212830;border-color:#3d444d;border-top-color:#3d444d;border-bottom-color:#3d444d;
   transform:translateY(1px);box-shadow:0 1px 0 rgba(1,4,9,.6)}
+ html[data-theme]:not([data-theme="github-dark"]) .pkg:active,html[data-theme]:not([data-theme="github-dark"]) .kw a:active,html[data-theme]:not([data-theme="github-dark"]) .news-list li:active,html[data-theme]:not([data-theme="github-dark"]) a.doc-card:active,html[data-theme]:not([data-theme="github-dark"]) .pkgtitle:active,html[data-theme]:not([data-theme="github-dark"]) .side section:active,html[data-theme]:not([data-theme="github-dark"]) .verrow:active,html[data-theme]:not([data-theme="github-dark"]) .pkgtitle,html[data-theme]:not([data-theme="github-dark"]) .side section,html[data-theme]:not([data-theme="github-dark"]) .verrow,html[data-theme]:not([data-theme="github-dark"]) .side details.side-badge:active,html[data-theme]:not([data-theme="github-dark"]) .side details.side-badge.reveal.in:active{background:var(--card-a);border-color:var(--line);border-top-color:var(--line);border-bottom-color:var(--line);transform:translateY(1px);box-shadow:var(--card-shadow)}
 }
 @media(prefers-reduced-motion:reduce){
  .pkg:active,.kw a:active,.news-list li:active,a.doc-card:active,
@@ -835,6 +895,11 @@ html[data-theme="github-dark"] .tok-f{color:#d2a8ff}
       <p>Theme</p>
       <button type="button" class="theme-opt" role="menuitemradio" aria-checked="true" data-theme-choice="spore"><span class="sw sw-spore" aria-hidden="true"></span>Spore<span class="tick" aria-hidden="true">&#10003;</span></button>
       <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="github-dark"><span class="sw sw-github" aria-hidden="true"></span>GitHub Dark<span class="tick" aria-hidden="true">&#10003;</span></button>
+      <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="github-light"><span class="sw sw-github-light" aria-hidden="true"></span>GitHub Light<span class="tick" aria-hidden="true">&#10003;</span></button>
+      <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="one-dark"><span class="sw sw-one-dark" aria-hidden="true"></span>One Dark<span class="tick" aria-hidden="true">&#10003;</span></button>
+      <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="dracula"><span class="sw sw-dracula" aria-hidden="true"></span>Dracula<span class="tick" aria-hidden="true">&#10003;</span></button>
+      <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="nord"><span class="sw sw-nord" aria-hidden="true"></span>Nord<span class="tick" aria-hidden="true">&#10003;</span></button>
+      <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="solarized-dark"><span class="sw sw-solarized" aria-hidden="true"></span>Solarized Dark<span class="tick" aria-hidden="true">&#10003;</span></button>
     </div>
   </div>
 </header>
@@ -1223,13 +1288,14 @@ html[data-theme="github-dark"] .tok-f{color:#d2a8ff}
   var btn=document.getElementById('theme-btn'),pop=document.getElementById('theme-pop');
   if(!btn||!pop)return;
   var opts=Array.prototype.slice.call(pop.querySelectorAll('[data-theme-choice]'));
-  function current(){return document.documentElement.dataset.theme==='github-dark'?'github-dark':'spore';}
+  var COLORS={'github-dark':'#0d1117','github-light':'#ffffff','one-dark':'#282c34','dracula':'#282a36','nord':'#2e3440','solarized-dark':'#002b36'};
+  function current(){var t=document.documentElement.dataset.theme;return COLORS[t]?t:'spore';}
   function paint(){opts.forEach(function(o){o.setAttribute('aria-checked',o.dataset.themeChoice===current()?'true':'false');});}
   function apply(t){
-    if(t==='github-dark')document.documentElement.dataset.theme=t;
+    if(COLORS[t])document.documentElement.dataset.theme=t;
     else delete document.documentElement.dataset.theme;
     var m=document.querySelector('meta[name="theme-color"]');
-    if(m)m.content=t==='github-dark'?'#0d1117':'#0D0D1A';
+    if(m)m.content=COLORS[t]||'#0D0D1A';
     try{localStorage.setItem('spore-theme',t);}catch(e){}
     paint();
   }
