@@ -677,32 +677,66 @@ html[data-theme="github-dark"] ::selection{background:rgba(56,139,253,.4)}
 html[data-theme="github-dark"] .band-head{background:#010409;border-bottom-color:#212830}
 html[data-theme="github-dark"] .band-head.scrolled{border-bottom-color:#3d444d}
 html[data-theme="github-dark"] footer.bandfoot{background:#010409;border-top-color:#212830}
+/* Cards: GitHub Primer boxed-group surface. The page canvas is
+   #0d1117, so cards sit one step up (#151b23, bgColor-muted) with
+   a muted border and GitHub's quiet shadow — same-colour flat
+   cards disappeared into the page. Hover/active step up again;
+   nested surfaces (news box, code, tables) step back down. */
 html[data-theme="github-dark"] .pkg,html[data-theme="github-dark"] .kw a,
 html[data-theme="github-dark"] .pkgtitle,html[data-theme="github-dark"] .side section,
 html[data-theme="github-dark"] .side details.side-badge,html[data-theme="github-dark"] .readme-card,
 html[data-theme="github-dark"] .news-list li,html[data-theme="github-dark"] .verrow,
-html[data-theme="github-dark"] .doc-card{
- background:#0d1117;border-color:#3d444d;border-top-color:#3d444d;border-bottom-color:#3d444d;
- box-shadow:none}
+html[data-theme="github-dark"] .doc-card,html[data-theme="github-dark"] .sigfilter,
+html[data-theme="github-dark"] .empty{
+ background:#151b23;border-color:#212830;border-top-color:#212830;border-bottom-color:#212830;
+ border-radius:6px;box-shadow:0 1px 0 rgba(1,4,9,.6),0 3px 6px rgba(1,4,9,.35)}
 html[data-theme="github-dark"] .pkg:hover,html[data-theme="github-dark"] .kw a:hover,
 html[data-theme="github-dark"] .news-list li:hover,html[data-theme="github-dark"] a.doc-card:hover,
 html[data-theme="github-dark"] .pkgtitle:hover,html[data-theme="github-dark"] .side section:hover,
 html[data-theme="github-dark"] .side details.side-badge:hover,html[data-theme="github-dark"] .verrow:hover{
- background:#151b23;border-color:#3d444d;border-top-color:#3d444d;border-bottom-color:#3d444d;box-shadow:none}
+ background:#1c232e;border-color:#3d444d;border-top-color:#3d444d;border-bottom-color:#3d444d;
+ box-shadow:0 1px 0 rgba(1,4,9,.6),0 8px 16px rgba(1,4,9,.45)}
 html[data-theme="github-dark"] .pkg:active,html[data-theme="github-dark"] .kw a:active,
-html[data-theme="github-dark"] .news-list li:active,html[data-theme="github-dark"] a.doc-card:active{
- background:#212830;box-shadow:none}
-html[data-theme="github-dark"] .verbadge,html[data-theme="github-dark"] .kwtags a,
-html[data-theme="github-dark"] .kwtags span,html[data-theme="github-dark"] .doc-badge{
- background:#151b23;border-color:#3d444d}
+html[data-theme="github-dark"] .news-list li:active,html[data-theme="github-dark"] a.doc-card:active,
+html[data-theme="github-dark"] .pkgtitle:active,html[data-theme="github-dark"] .side section:active,
+html[data-theme="github-dark"] .verrow:active{
+ background:#212830;box-shadow:0 1px 0 rgba(1,4,9,.6)}
+html[data-theme="github-dark"] .readme-card:hover{
+ background:#151b23;box-shadow:0 1px 0 rgba(1,4,9,.6),0 8px 16px rgba(1,4,9,.45)}
+/* News is a card holding cards: outer box steps down to the inset
+   canvas so the inner entries keep the raised card surface. */
+html[data-theme="github-dark"] .news{
+ background:#010409;border-color:#212830;border-radius:6px;
+ box-shadow:0 1px 0 rgba(1,4,9,.6)}
+/* Code and tables inside cards step back to the canvas colour,
+   like GitHub code blocks inside a boxed group. */
+html[data-theme="github-dark"] pre,html[data-theme="github-dark"] .tablewrap,
+html[data-theme="github-dark"] .cb-reader{
+ background:#0d1117;border-color:#212830;border-radius:6px}
+html[data-theme="github-dark"] .md th{background:#151b23}
+html[data-theme="github-dark"] p code,html[data-theme="github-dark"] li code,
+html[data-theme="github-dark"] .vermeta code,html[data-theme="github-dark"] .hint code{
+ background:rgba(110,118,129,.25);border-color:transparent;color:#e6edf3}
+/* Badges/tags: GitHub label tints instead of flat chips. */
+html[data-theme="github-dark"] .verbadge,html[data-theme="github-dark"] .doc-badge{
+ background:rgba(56,139,253,.12);border-color:rgba(56,139,253,.45);color:#4493f8}
+html[data-theme="github-dark"] .verbadge.sig-unsigned{
+ background:rgba(110,118,129,.18);border-color:rgba(110,118,129,.45);color:#9198a1}
+html[data-theme="github-dark"] .verbadge.yanked,html[data-theme="github-dark"] .verbadge.sig-invalid{
+ background:rgba(248,81,73,.12);border-color:rgba(248,81,73,.45);color:#ff7b72}
+html[data-theme="github-dark"] .kwtags a,html[data-theme="github-dark"] .kwtags span{
+ background:#212830;border-color:#3d444d;color:#9198a1}
+html[data-theme="github-dark"] .kwtags a:hover{color:#4493f8;border-color:#4493f8}
+/* Copy buttons inside cards: GitHub secondary-button surface. */
+html[data-theme="github-dark"] .copy{background:#212830;border-color:#3d444d;color:#e6edf3}
+html[data-theme="github-dark"] .copy:hover{background:#262c36;border-color:#9198a1;color:#f0f6fc}
 html[data-theme="github-dark"] .cta{background:#238636;border-color:rgba(240,246,252,.1);color:#fff}
 html[data-theme="github-dark"] .cta.alt{background:#212830;color:#e6edf3;border-color:#3d444d}
 html[data-theme="github-dark"] .cta.alt:hover{border-color:#9198a1}
 html[data-theme="github-dark"] #search{background:#0d1117;border-color:#3d444d}
 html[data-theme="github-dark"] #search:focus{border-color:#1f6feb;box-shadow:0 0 0 3px rgba(31,111,235,.3)}
 html[data-theme="github-dark"] #search-results{background:#151b23;border-color:#3d444d}
-html[data-theme="github-dark"] .sresult:hover,html[data-theme="github-dark"] .sresult.active,
-html[data-theme="github-dark"] .verrow:hover{background:rgba(56,139,253,.12)}
+html[data-theme="github-dark"] .sresult:hover,html[data-theme="github-dark"] .sresult.active{background:rgba(56,139,253,.12)}
 html[data-theme="github-dark"] .copy-float,html[data-theme="github-dark"] .cb-dl-float{background:rgba(21,27,35,.94)}
 html[data-theme="github-dark"] #spore-toast{background:#212830;border-color:#3d444d}
 html[data-theme="github-dark"] .theme-opt:hover{background:rgba(56,139,253,.14)}
