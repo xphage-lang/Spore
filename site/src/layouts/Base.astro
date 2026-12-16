@@ -786,7 +786,34 @@ html[data-theme="github-dark"] .tok-f{color:#d2a8ff}
  html[data-theme="github-dark"] .pkg h3 a:hover{color:#4493f8}
  html[data-theme="github-dark"] .sresult:hover{background:transparent}
  html[data-theme="github-dark"] .theme-opt:hover{background:transparent}
+ /* Press feedback must win over the hover reset above: on touch a
+    pressed card matches :hover and :active at once, and the later
+    reset was cancelling the settle animation (noticed in GitHub
+    Dark). Same specificity, later in the block, so :active wins
+    while pressed and the reset still applies after release. */
+ .pkg:active,.kw a:active,.news-list li:active,a.doc-card:active,
+ .pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,
+ .side section.reveal.in:active,.side details.side-badge:active,
+ .side details.side-badge.reveal.in:active,.verrow:active,
+ .verrow.reveal.in:active{
+  transform:translateY(1px);
+  box-shadow:inset 0 1px 0 rgba(249,247,236,.05),inset 0 2px 6px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.55)}
+ html[data-theme="github-dark"] .pkg:active,html[data-theme="github-dark"] .kw a:active,
+ html[data-theme="github-dark"] .news-list li:active,html[data-theme="github-dark"] a.doc-card:active,
+ html[data-theme="github-dark"] .pkgtitle:active,html[data-theme="github-dark"] .pkgtitle.reveal.in:active,
+ html[data-theme="github-dark"] .side section:active,html[data-theme="github-dark"] .side section.reveal.in:active,
+ html[data-theme="github-dark"] .side details.side-badge:active,
+ html[data-theme="github-dark"] .side details.side-badge.reveal.in:active,
+ html[data-theme="github-dark"] .verrow:active,html[data-theme="github-dark"] .verrow.reveal.in:active{
+  background:#212830;border-color:#3d444d;border-top-color:#3d444d;border-bottom-color:#3d444d;
+  transform:translateY(1px);box-shadow:0 1px 0 rgba(1,4,9,.6)}
 }
+@media(prefers-reduced-motion:reduce){
+ .pkg:active,.kw a:active,.news-list li:active,a.doc-card:active,
+ .pkgtitle:active,.pkgtitle.reveal.in:active,.side section:active,
+ .side section.reveal.in:active,.side details.side-badge:active,
+ .side details.side-badge.reveal.in:active,.verrow:active,
+ .verrow.reveal.in:active{transform:none}}
 </style>
 </head>
 <body>
