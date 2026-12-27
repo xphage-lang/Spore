@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Validate Spore registry entries (packages/*.toml).
+"""Validate Spore registry entries (packages/*.toml) and the
+publisher registry (publishers/*.toml).
+
+Signing is mandatory: every version of every package must
+carry public_key + signature, cryptographically verified, and
+the publisher must be registered in publishers/ with that
+exact key (self-signed identity record). An optional ML-DSA-65
+leg (mldsa_signature per version, mldsa_public_key in the
+publisher record) is additive: when present it must verify,
+and verification fails loud when no ML-DSA implementation is
+available.
 
 This is the CI-friendly mirror of the canonical XPhage
 validator (tools/validate.xp in this repository, run locally
@@ -620,17 +630,28 @@ def check_no_unknown(errors, inst, label, allowed):
 
 
 # ------------------------------------------------------------------
-# Ed25519 registry signatures (spec section 9)
+# Ed25519 registry signatures (spec section 9) -- MANDATORY.
 #
-# A version may carry public_key + signature ("ed25519:<hex>"),
-# signing the canonical payload below. When present the pair is
-# format-checked AND cryptographically verified -- a signature
-# that does not verify is a validation error. Unsigned versions
-# remain valid (migration for entries published before signing).
-# The legacy package-level pub_key is accepted as the
-# verification key when a version has a signature but no
-# per-version public_key. This mirrors tools/spore_index.xh
-# exactly, including error wording.
+# Every version must carry public_key + signature
+# ("ed25519:<hex>"), signing the canonical payload below; the
+# pair is format-checked AND cryptographically verified, the
+# publisher must be registered in publishers/ (see
+# check_publisher) and the version key must equal the
+# registered key. Unsigned versions are rejected. The legacy
+# package-level pub_key no longer satisfies the requirement
+# (it is still format-checked, and must match the registered
+# key when present). tools/spore_index.xh enforces the same
+# mandatory rule; publisher-registry enforcement currently
+# lives in this mirror (the XPhage validator has no registry
+# input yet).
+#
+# ML-DSA-65 leg (additive, post-quantum): a publisher record
+# may carry mldsa_public_key ("mldsa65:" + 3904 hex) and a
+# version may carry mldsa_signature ("mldsa65:" + 6618 hex)
+# over the same entry payload. When present it must verify
+# against the registered ML-DSA key; if no ML-DSA verifier is
+# available the entry fails loud instead of passing
+# unverified.
 
 def entry_payload(name, version, repository, commit, sha256):
     """Canonical signed bytes (payload version 1), byte-identical
@@ -705,8 +726,284 @@ def ed25519_verify(payload, sig_hex, key_hex):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def check_entry(filename, text):
-    """Returns a list of error strings (empty when valid)."""
+def mldsa_hex(value, n):
+    """'mldsa65:<n lowercase hex>' -> hex string, or '' if malformed."""
+    if not value.startswith("mldsa65:"):
+        return ""
+    hexpart = value[len("mldsa65:"):]
+    if len(hexpart) != n:
+        return ""
+    if any(c not in "0123456789abcdef" for c in hexpart):
+        return ""
+    return hexpart
+
+
+def mldsa_verify(payload, sig_hex, key_hex):
+    """True/False for a well-formed ML-DSA-65 signature/key, or
+    None when no ML-DSA implementation is available (caller
+    must fail loud, never accept unverified).
+
+    Uses the `cryptography` package's ML-DSA support when
+    installed. The public-key class name/shape is probed
+    defensively because ML-DSA support is recent; an
+    unrecognised API shape also returns None (fail loud)
+    rather than guessing. Never hand-rolled."""
+    try:
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+        from cryptography.exceptions import InvalidSignature
+    except ImportError:
+        return None
+    cls = None
+    for attr in ("MLDSA65PublicKey", "MLDsa65PublicKey",
+                 "MLDSA65PublicKey".lower()):
+        cls = getattr(mldsa, attr, None)
+        if cls is not None:
+            break
+    if cls is None:
+        for attr in dir(mldsa):
+            if "65" in attr and "public" in attr.lower():
+                cls = getattr(mldsa, attr)
+                break
+    if cls is None:
+        return None
+    sig = bytes.fromhex(sig_hex)
+    key = bytes.fromhex(key_hex)
+    pub = None
+    for make in (lambda: cls.from_public_bytes(key),
+                 lambda: cls(key)):
+        try:
+            pub = make()
+            break
+        except Exception:
+            pub = None
+    if pub is None or not hasattr(pub, "verify"):
+        return None
+    try:
+        pub.verify(sig, payload)
+        return True
+    except InvalidSignature:
+        return False
+    except Exception:
+        return False
+
+
+# ------------------------------------------------------------------
+# Publisher registry (publishers/<id>.toml)
+#
+# One self-signed identity record per publisher:
+#
+#   [publisher]
+#   id                 = "aeoncorex-lab"   (lowercase username,
+#                                           == file name stem)
+#   name               = "AeonCoreX-Lab"   (username as written
+#                                           in repository URLs)
+#   identity_url       = "https://github.com/AeonCoreX-Lab"
+#   public_key         = "ed25519:<64 hex>"
+#   trust_level        = "official"
+#   identity_signature = "ed25519:<128 hex>"  (self-signed over
+#                                           publisher_payload)
+#   mldsa_public_key   = "mldsa65:<3904 hex>" (optional)
+#
+# A package's [package] publisher must resolve (case-
+# insensitively) to a registered id, every version's
+# public_key must equal the registered key, and a package may
+# not claim a higher trust_level than its publisher record.
+# Key rotation therefore means updating the publisher record
+# (maintainer-reviewed) before publishing with the new key.
+
+TRUST_RANK = {"experimental": 0, "community": 1,
+              "verified": 2, "official": 3}
+
+
+def publisher_payload(rec):
+    """Canonical self-signed identity bytes (payload version 1)."""
+    out = ("spore-publisher-v1\n"
+           "id=%s\nname=%s\nidentity_url=%s\n"
+           "public_key=%s\ntrust_level=%s\n"
+           % (rec.get("id", ""), rec.get("name", ""),
+              rec.get("identity_url", ""), rec.get("public_key", ""),
+              rec.get("trust_level", "")))
+    if rec.get("mldsa_public_key"):
+        out += "mldsa_public_key=%s\n" % rec["mldsa_public_key"]
+    return out.encode("utf-8")
+
+
+def check_publisher(filename, text):
+    """Validate one publishers/<id>.toml record.
+    Returns (record_dict_or_None, [error strings])."""
+    errors = []
+    if not filename.endswith(".toml"):
+        return None, ["file name '%s' does not end in .toml" % filename]
+    stem = filename[:-5]
+    insts, perrors = parse(text)
+    errors.extend(perrors)
+    if perrors:
+        return None, errors
+    pub_insts = []
+    for inst in insts:
+        if inst.sec == "publisher" and not inst.is_array:
+            pub_insts.append(inst)
+        elif inst.sec == "" and not inst.keys:
+            continue
+        else:
+            _err(errors, inst.line,
+                 "unknown section '[%s]' (publisher records contain "
+                 "a single [publisher] section only)" % inst.sec)
+    if not pub_insts:
+        errors.append("missing [publisher] section")
+        return None, errors
+    if len(pub_insts) > 1:
+        _err(errors, pub_insts[1].line, "duplicate [publisher] section")
+    inst = pub_insts[0]
+    check_no_unknown(errors, inst, "[publisher]",
+                     {"id", "name", "identity_url", "public_key",
+                      "trust_level", "identity_signature",
+                      "mldsa_public_key"})
+    rec = {}
+    for key in ("id", "name", "identity_url", "public_key",
+                "trust_level", "identity_signature"):
+        rec[key] = req_str(errors, inst, "[publisher]", key)
+    rec["mldsa_public_key"] = opt_str(errors, inst, "[publisher]",
+                                      "mldsa_public_key")
+    if rec["id"]:
+        if rec["id"] != stem:
+            _err(errors, inst.key_line("id"),
+                 "[publisher] id '%s' does not match the file name "
+                 "'%s' (the record file is publishers/<id>.toml)"
+                 % (rec["id"], filename))
+        if rec["id"] != rec["id"].lower() or \
+                not valid_publisher_username(rec["id"]):
+            _err(errors, inst.key_line("id"),
+                 "[publisher] id '%s' must be the lowercase "
+                 "profile/organisation username" % rec["id"])
+    if rec["name"] and not valid_publisher_username(rec["name"]):
+        _err(errors, inst.key_line("name"),
+             "[publisher] name '%s' must be the profile or "
+             "organisation username (no spaces), not a display name"
+             % rec["name"])
+    if rec["name"] and rec["id"] and \
+            rec["name"].lower() != rec["id"]:
+        _err(errors, inst.key_line("name"),
+             "[publisher] name '%s' does not match id '%s' "
+             "(name is the username as written in repository URLs)"
+             % (rec["name"], rec["id"]))
+    if rec["identity_url"]:
+        if not rec["identity_url"].startswith("https://") or \
+                not url_ok(rec["identity_url"]):
+            _err(errors, inst.key_line("identity_url"),
+                 "[publisher] identity_url '%s' must be an https:// "
+                 "profile/organisation URL" % rec["identity_url"])
+        else:
+            tail = rec["identity_url"].rstrip("/").rsplit("/", 1)[-1]
+            if rec["id"] and tail.lower() != rec["id"]:
+                _err(errors, inst.key_line("identity_url"),
+                     "[publisher] identity_url '%s' does not end "
+                     "with the publisher id '%s'"
+                     % (rec["identity_url"], rec["id"]))
+    if rec["public_key"] and not ed25519_hex(rec["public_key"], 64):
+        _err(errors, inst.key_line("public_key"),
+             "[publisher] public_key must be an Ed25519 public key "
+             "('ed25519:' followed by 64 lowercase hex characters)")
+    if rec["identity_signature"] and \
+            not ed25519_hex(rec["identity_signature"], 128):
+        _err(errors, inst.key_line("identity_signature"),
+             "[publisher] identity_signature must be an Ed25519 "
+             "signature ('ed25519:' followed by 128 lowercase hex "
+             "characters)")
+    if rec["trust_level"] and rec["trust_level"] not in TRUST_RANK:
+        _err(errors, inst.key_line("trust_level"),
+             "[publisher] trust_level '%s' must be one of official, "
+             "verified, community, experimental" % rec["trust_level"])
+    if rec["mldsa_public_key"] and \
+            not mldsa_hex(rec["mldsa_public_key"], 3904):
+        _err(errors, inst.key_line("mldsa_public_key"),
+             "[publisher] mldsa_public_key must be an ML-DSA-65 "
+             "public key ('mldsa65:' followed by 3904 lowercase "
+             "hex characters)")
+    if (ed25519_hex(rec["public_key"], 64)
+            and ed25519_hex(rec["identity_signature"], 128)
+            and rec["id"] and rec["name"] and rec["identity_url"]
+            and rec["trust_level"]):
+        verdict = ed25519_verify(
+            publisher_payload(rec),
+            ed25519_hex(rec["identity_signature"], 128),
+            ed25519_hex(rec["public_key"], 64))
+        if verdict is None:
+            _err(errors, inst.key_line("identity_signature"),
+                 "[publisher] cannot verify identity_signature for "
+                 "'%s': no cryptography package or openssl CLI "
+                 "available on this machine" % rec["id"])
+        elif not verdict:
+            _err(errors, inst.key_line("identity_signature"),
+                 "[publisher] identity_signature verification "
+                 "failed for '%s' (the record is not self-signed "
+                 "by its registered key; possible tampering)"
+                 % rec["id"])
+    return (rec if not errors else None), errors
+
+
+def load_publishers_dir(pubdir):
+    """Load publishers/. Returns (records_by_id, errors, checked).
+    A missing directory is an error: registration is mandatory,
+    so an index without a publisher registry cannot validate."""
+    records = {}
+    errors = []
+    checked = 0
+    if not os.path.isdir(pubdir):
+        return records, ["publishers/: publisher registry missing "
+                         "(expected %s; every publisher must be "
+                         "registered and signing is mandatory)"
+                         % pubdir], 0
+    try:
+        names = sorted(os.listdir(pubdir))
+    except OSError as e:
+        return records, ["publishers/: cannot list %s: %s"
+                         % (pubdir, e)], 0
+    seen_keys = {}
+    for name in names:
+        path = os.path.join(pubdir, name)
+        if name.startswith("."):
+            continue
+        if os.path.isdir(path) or not name.endswith(".toml"):
+            errors.append("publishers/%s: unexpected entry "
+                          "(one <id>.toml record per publisher)" % name)
+            continue
+        checked += 1
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                text = fh.read()
+        except OSError as e:
+            errors.append("publishers/%s: cannot read: %s" % (name, e))
+            continue
+        rec, errs = check_publisher(name, text)
+        for e in errs:
+            errors.append("publishers/%s: %s" % (name, e))
+        if rec is None:
+            continue
+        if rec["id"] in records:
+            errors.append("publishers/%s: duplicate publisher id "
+                          "'%s'" % (name, rec["id"]))
+            continue
+        other = seen_keys.get(rec["public_key"])
+        if other is not None:
+            errors.append("publishers/%s: public_key already "
+                          "registered to publisher '%s' (one key, "
+                          "one publisher identity)" % (name, other))
+            continue
+        seen_keys[rec["public_key"]] = rec["id"]
+        records[rec["id"]] = rec
+        print("publishers/%s: ok" % name)
+    return records, errors, checked
+
+
+def check_entry(filename, text, publishers=None):
+    """Returns a list of error strings (empty when valid).
+
+    publishers: records_by_id from load_publishers_dir. When
+    given (every CLI path gives it), the package publisher
+    must be registered and every version key must match the
+    registered key. Mandatory signing is enforced either way.
+    """
     errors = []
     if not filename.endswith(".toml"):
         return ["file name '%s' does not end in .toml" % filename]
@@ -743,6 +1040,9 @@ def check_entry(filename, text):
     pkg_name = ""
     pkg_repo = ""
     pkg_pub_key = ""
+    pkg_publisher = ""
+    pkg_trust = ""
+    publisher_rec = None
     if pkg_insts:
         pkg = pkg_insts[0]
         check_no_unknown(errors, pkg, "[package]",
@@ -761,6 +1061,7 @@ def check_entry(filename, text):
                  "[package] repository '%s' is not a well-formed repository URL" % repo)
         req_str(errors, pkg, "[package]", "license")
         publisher = req_str(errors, pkg, "[package]", "publisher")
+        pkg_publisher = publisher
         owner = repo_owner(repo)
         if publisher and owner and owner.lower() != publisher.lower():
             _err(errors, pkg.key_line("publisher"),
@@ -784,6 +1085,7 @@ def check_entry(filename, text):
             _err(errors, pkg.key_line("stats_url"),
                  "[package] stats_url '%s' must be an https:// URL serving download-count JSON (see guides/self-hosted-download-counts.md)" % stats_url)
         trust = opt_str(errors, pkg, "[package]", "trust_level")
+        pkg_trust = trust
         if trust and trust not in ("official", "verified", "community", "experimental"):
             _err(errors, pkg.key_line("trust_level"),
                  "[package] trust_level '%s' must be one of official, verified, community, experimental" % trust)
@@ -792,6 +1094,32 @@ def check_entry(filename, text):
             if kw[0] != "arr" or any(el[0] != "str" for el in kw[1]):
                 _err(errors, pkg.key_line("keywords"),
                      "[package] keywords must be an array of strings")
+
+    if publishers is not None and pkg_publisher:
+        publisher_rec = publishers.get(pkg_publisher.lower())
+        if publisher_rec is None:
+            _err(errors, pkg_insts[0].key_line("publisher")
+                 if pkg_insts else 0,
+                 "[package] publisher '%s' is not registered in "
+                 "publishers/ (registration is mandatory: add a "
+                 "self-signed publishers/%s.toml record, "
+                 "maintainer-reviewed, before publishing)"
+                 % (pkg_publisher, pkg_publisher.lower()))
+        else:
+            if pkg_pub_key and \
+                    pkg_pub_key != publisher_rec["public_key"]:
+                _err(errors, pkg_insts[0].key_line("pub_key"),
+                     "[package] pub_key does not match the "
+                     "registered key for publisher '%s'"
+                     % pkg_publisher)
+            if pkg_trust in TRUST_RANK and \
+                    TRUST_RANK[pkg_trust] > \
+                    TRUST_RANK.get(publisher_rec["trust_level"], -1):
+                _err(errors, pkg_insts[0].key_line("trust_level"),
+                     "[package] trust_level '%s' exceeds publisher "
+                     "'%s' registered trust_level '%s'"
+                     % (pkg_trust, pkg_publisher,
+                        publisher_rec["trust_level"]))
 
     if docs_insts:
         docs = docs_insts[0]
@@ -824,7 +1152,7 @@ def check_entry(filename, text):
 
     vallowed = {"version", "tag", "commit", "docs_commit", "sha256",
                 "xphage_min", "yanked", "yanked_reason",
-                "public_key", "signature"}
+                "public_key", "signature", "mldsa_signature"}
     seen_norm = set()
     for n, vinst in enumerate(ver_insts, 1):
         label = "[[versions]] #%d" % n
@@ -870,7 +1198,7 @@ def check_entry(filename, text):
                  "%s: version '%s' is yanked but gives no yanked_reason (specification section 9)" % (label, ver))
         pubk = opt_str(errors, vinst, label, "public_key")
         sig = opt_str(errors, vinst, label, "signature")
-        key = pubk or pkg_pub_key
+        msig = opt_str(errors, vinst, label, "mldsa_signature")
         if pubk and not ed25519_hex(pubk, 64):
             _err(errors, vinst.key_line("public_key"),
                  "%s: public_key must be an Ed25519 public key "
@@ -879,15 +1207,27 @@ def check_entry(filename, text):
             _err(errors, vinst.key_line("signature"),
                  "%s: signature must be an Ed25519 signature "
                  "('ed25519:' followed by 128 lowercase hex characters)" % label)
-        if bool(key) != bool(sig):
+        if not pubk or not sig:
             _err(errors, vinst.line,
-                 "%s: public_key and signature must appear together "
-                 "(incomplete Ed25519 signature)" % label)
-        elif (sig and ed25519_hex(key, 64) and ed25519_hex(sig, 128)
-              and pkg_name and ver and pkg_repo and commit and sha):
-            payload = entry_payload(pkg_name, ver, pkg_repo, commit, sha)
+                 "%s: public_key and signature are mandatory and "
+                 "must appear together (signing is mandatory; "
+                 "unsigned versions are rejected)" % label)
+        if publisher_rec is not None and pubk and \
+                pubk != publisher_rec["public_key"]:
+            _err(errors, vinst.key_line("public_key"),
+                 "%s: public_key does not match the registered "
+                 "key for publisher '%s' (key rotation requires "
+                 "updating publishers/%s.toml first, "
+                 "maintainer-reviewed)"
+                 % (label, pkg_publisher, pkg_publisher.lower()))
+        payload = None
+        if pkg_name and ver and pkg_repo and commit and sha:
+            payload = entry_payload(pkg_name, ver, pkg_repo,
+                                    commit, sha)
+        if (sig and ed25519_hex(pubk, 64) and ed25519_hex(sig, 128)
+                and payload is not None):
             verdict = ed25519_verify(payload, ed25519_hex(sig, 128),
-                                     ed25519_hex(key, 64))
+                                     ed25519_hex(pubk, 64))
             if verdict is None:
                 _err(errors, vinst.key_line("signature"),
                      "%s: cannot verify Ed25519 signature for '%s' %s: "
@@ -898,6 +1238,47 @@ def check_entry(filename, text):
                      "%s: Ed25519 signature verification failed for "
                      "'%s' %s (the entry does not match its signature; "
                      "possible tampering)" % (label, pkg_name, ver))
+        if msig:
+            if not mldsa_hex(msig, 6618):
+                _err(errors, vinst.key_line("mldsa_signature"),
+                     "%s: mldsa_signature must be an ML-DSA-65 "
+                     "signature ('mldsa65:' followed by 6618 "
+                     "lowercase hex characters)" % label)
+            elif publishers is not None and \
+                    not (publisher_rec or {}).get("mldsa_public_key"):
+                _err(errors, vinst.key_line("mldsa_signature"),
+                     "%s: mldsa_signature present but publisher "
+                     "'%s' has no registered mldsa_public_key "
+                     "(add it to publishers/%s.toml, bound by the "
+                     "identity_signature)"
+                     % (label, pkg_publisher, pkg_publisher.lower()))
+            elif payload is not None and publisher_rec is not None:
+                mkey = publisher_rec["mldsa_public_key"]
+                if not mldsa_hex(mkey, 3904):
+                    _err(errors, vinst.key_line("mldsa_signature"),
+                         "%s: registered mldsa_public_key for "
+                         "publisher '%s' is malformed ('mldsa65:' "
+                         "followed by 3904 lowercase hex characters)"
+                         % (label, pkg_publisher))
+                else:
+                    verdict = mldsa_verify(
+                        payload, mldsa_hex(msig, 6618),
+                        mldsa_hex(mkey, 3904))
+                    if verdict is None:
+                        _err(errors, vinst.key_line("mldsa_signature"),
+                             "%s: cannot verify ML-DSA signature "
+                             "for '%s' %s: no cryptography mldsa "
+                             "implementation available on this "
+                             "machine (failing loud rather than "
+                             "accepting unverified)"
+                             % (label, pkg_name, ver))
+                    elif not verdict:
+                        _err(errors, vinst.key_line("mldsa_signature"),
+                             "%s: ML-DSA signature verification "
+                             "failed for '%s' %s (the entry does "
+                             "not match its mldsa_signature; "
+                             "possible tampering)"
+                             % (label, pkg_name, ver))
     return errors
 
 
@@ -976,6 +1357,12 @@ def validate_packages_dir(pkgdir, display_prefix):
     checked = 0
     nerrors = 0
     entries = {}
+    pubdir = os.path.join(os.path.dirname(os.path.abspath(pkgdir)),
+                          "publishers")
+    publishers, pub_errors, _pub_checked = load_publishers_dir(pubdir)
+    for e in pub_errors:
+        print("error: %s" % e, file=sys.stderr)
+    nerrors += len(pub_errors)
     try:
         names = sorted(os.listdir(pkgdir))
     except OSError as e:
@@ -1006,7 +1393,7 @@ def validate_packages_dir(pkgdir, display_prefix):
             nerrors += 1
             continue
         entries[name[:-5]] = text
-        errs = check_entry(name, text)
+        errs = check_entry(name, text, publishers)
         if errs:
             for e in errs:
                 print("%s: error: %s" % (disp, e), file=sys.stderr)
@@ -1034,7 +1421,33 @@ def main(argv):
                 print("validate_package.py: error: cannot read %s: %s" % (path, e),
                       file=sys.stderr)
                 return 2
-            errs = check_entry(name, text)
+            publishers = {}
+            anc = os.path.dirname(os.path.abspath(path))
+            for _ in range(6):
+                cand = os.path.join(anc, "publishers")
+                if os.path.isdir(cand):
+                    publishers, pub_errors, _n = \
+                        load_publishers_dir(cand)
+                    for e in pub_errors:
+                        print("error: %s" % e, file=sys.stderr)
+                    total_errors += len(pub_errors)
+                    break
+                parent = os.path.dirname(anc)
+                if parent == anc:
+                    break
+                anc = parent
+            else:
+                publishers = {}
+            if not publishers and not os.path.isdir(
+                    os.path.join(anc, "publishers")):
+                # No registry found near the entry: registration
+                # cannot be verified, so this cannot pass.
+                print("%s: error: no publishers/ registry found "
+                      "near this entry; publisher registration "
+                      "cannot be verified (validate the index "
+                      "root instead)" % path, file=sys.stderr)
+                total_errors += 1
+            errs = check_entry(name, text, publishers)
             total_checked += 1
             if errs:
                 for e in errs:
