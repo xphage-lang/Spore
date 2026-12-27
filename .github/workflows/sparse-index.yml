@@ -1,0 +1,47 @@
+# Sparse Index -- keep sparse/ in sync with packages/.
+#
+# sparse/ is a generated, sharded mirror of the canonical
+# packages/*.toml entries (crates.io-style layout) so XPM can
+# fetch one entry over HTTPS instead of cloning this whole
+# repository. Publishers never edit it: their PR touches only
+# packages/*.toml, and after the maintainer merges, this
+# workflow regenerates sparse/ and commits it back as
+# github-actions[bot] (same pattern as the release changelog
+# bump). The bot commit only touches sparse/**, which is not
+# in this workflow's trigger paths, so it cannot loop.
+name: Sparse Index
+
+on:
+  push:
+    branches: [main]
+    paths: ["packages/*.toml", "security/revocations.json",
+            "security/advisories.json",
+            "scripts/gen_sparse_index.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sparse-index
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    name: Regenerate sparse index
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Regenerate
+        run: python3 scripts/gen_sparse_index.py
+      - name: Commit if changed
+        run: |
+          if [ -z "$(git status --porcelain sparse)" ]; then
+            echo "sparse index already fresh"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sparse
+          git commit -m "Regenerate sparse index"
+          git push
