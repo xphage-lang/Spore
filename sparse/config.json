@@ -1,5 +1,6 @@
 {
   "entry": "sparse/{shard}/{name}.toml",
   "index-format": 1,
+  "publisher": "sparse/publishers/{id}.toml",
   "security": "sparse/security/{file}"
 }
