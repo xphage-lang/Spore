@@ -10,12 +10,16 @@ trees) of the base branch and the PR head; only packages/*.toml
 is read from them.
 
 Exit codes / verdicts (also printed as JSON):
-    0  ready        only packages/*.toml changed and every
+    0  ready        only packages/*.toml and/or
+                    publishers/*.toml (publisher registration /
+                    key rotation, maintainer-reviewed) changed
+                    and every
                     previously published version is unchanged
                     except yanked/yanked_reason; automated
                     checks pass, a maintainer must approve
                     and merge manually (never auto-merged)
-    1  blocked      files outside packages/*.toml, a published
+    1  blocked      files outside packages/*.toml and
+                    publishers/*.toml, a published
                     version was edited or removed (versions
                     are immutable; yank instead), or a package
                     entry was deleted
@@ -28,10 +32,12 @@ import re
 import sys
 
 PKG_RE = re.compile(r"^packages/[^/]+\.toml$")
+PUB_RE = re.compile(r"^publishers/[^/]+\.toml$")
 VERSION_RE = re.compile(r"\[\[versions\]\](.*?)(?=\n\[\[|\n\[|\Z)", re.S)
 FIELD_RE = re.compile(r'^(\w+)\s*=\s*(.+?)\s*$', re.M)
 IMMUTABLE = ("version", "tag", "commit", "docs_commit", "sha256",
-             "xphage_min", "public_key", "signature")
+             "xphage_min", "public_key", "signature",
+             "mldsa_signature")
 
 
 def versions_of(path):
@@ -70,13 +76,21 @@ def classify(base_dir, head_dir, files):
     reasons = []
     summaries = []
     allowed = {"security/transparency-log.jsonl", "security/snapshot.json"}
-    outside = [f for f in files if not PKG_RE.match(f) and f not in allowed]
+    outside = [f for f in files
+               if not PKG_RE.match(f) and not PUB_RE.match(f)
+               and f not in allowed]
     if outside:
-        return "blocked", ["files outside packages/*.toml: "
+        return "blocked", ["files outside packages/*.toml and "
+                            "publishers/*.toml: "
                             + ", ".join(sorted(outside))], summaries
     if not files:
         return "blocked", ["no changed files reported"], summaries
     verdict = "ready"
+    for rel in [f for f in files if PUB_RE.match(f)]:
+        reasons.append(rel + ": publisher registry change "
+                              "(registration or key rotation); "
+                              "maintainer must verify identity "
+                              "and approve manually")
     for rel in [f for f in files if PKG_RE.match(f)]:
         base_v = versions_of(os.path.join(base_dir, rel))
         head_v = versions_of(os.path.join(head_dir, rel))
@@ -102,8 +116,8 @@ def classify(base_dir, head_dir, files):
             k=head_v[ver].get("public_key")
             if base_keys and k and k not in base_keys:
                 reasons.append(rel+": SENSITIVE signing-key change in "+ver+"; verify authorised rotation/revocation")
-            if base_keys and not k:
-                reasons.append(rel+": SENSITIVE unsigned new version "+ver+" after signed releases")
+            if not k:
+                reasons.append(rel+": SENSITIVE unsigned new version "+ver+" (signing is mandatory; validator will reject)")
         for ver, fields in base_v.items():
             if ver not in head_v:
                 return "blocked", ["%s: published version %s was "
@@ -117,9 +131,10 @@ def classify(base_dir, head_dir, files):
                                       "are immutable, publish a "
                                       "new version instead"
                                       % (rel, ver, key)], summaries
-    reasons.append("only packages/*.toml changed; published "
-                   "versions immutable; automated checks pass, "
-                   "maintainer approval required")
+    reasons.append("only packages/*.toml / publishers/*.toml "
+                   "changed; published versions immutable; "
+                   "automated checks pass, maintainer approval "
+                   "required")
     return verdict, reasons, summaries
 
 
