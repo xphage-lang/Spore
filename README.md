@@ -77,7 +77,8 @@ a protocol requirement.
 ## Repository layout
 
 ```
-packages/            the index: one <name>.toml per package (empty today)
+packages/            the index: one <name>.toml per package (canonical)
+sparse/              generated sharded mirror of packages/ (see below)
 docs/                the generated discovery website (GitHub Pages source)
 tools/               the registry tools, in XPhage:
   validate.xp          the index validator (the CI gate)
@@ -87,6 +88,7 @@ tools/               the registry tools, in XPhage:
   spore_util.xh        small shared helpers
 scripts/
   validate_package.py  the validator's Python mirror, for CI (see below)
+  gen_sparse_index.py  regenerates sparse/ from packages/ + security/
 examples/
   example-package.toml a complete, clearly-marked example entry
 tests/
@@ -95,6 +97,7 @@ tests/
   validate.yml         the publishing gate (validation, read-only)
   review.yml           labels checked submissions, requests maintainer review
   pages.yml            regenerates docs/ when the index changes
+  sparse-index.yml     regenerates sparse/ when the index changes
 spore                  launcher: builds the tools on first use, then
                        dispatches `./spore validate` / `./spore gensite`
 ```
@@ -102,6 +105,35 @@ spore                  launcher: builds the tools on first use, then
 The specification prescribes **no index-level metadata file** beyond
 `packages/*.toml` — the sparse index is self-describing — so this
 repository adds none.
+
+## Sparse index (`sparse/`)
+
+`sparse/` is a generated, sharded mirror of the canonical
+`packages/*.toml` entries, modelled on the crates.io sparse index
+layout (studied from the rust-lang crates.io/cargo sources;
+implemented here from scratch):
+
+```
+1-char name    sparse/1/<name>.toml
+2-char name    sparse/2/<name>.toml
+3-char name    sparse/3/<first>/<name>.toml
+4+ char name   sparse/<first2>/<next2>/<name>.toml
+```
+
+plus `sparse/config.json` (format marker) and byte-identical copies
+of `security/revocations.json` / `security/advisories.json` under
+`sparse/security/`. Entry files are byte-identical to
+`packages/<name>.toml`, so Ed25519 entry signatures verify exactly
+as before.
+
+Why: XPM used to clone this whole repository to read one entry.
+With the sparse tree, XPM (v0.1.8+) fetches exactly one small file
+over HTTPS per package — index cost stays O(1) as the registry
+grows, with no server to run. Publishers never edit `sparse/`:
+their PR touches only `packages/*.toml`, and after the maintainer
+merges, `.github/workflows/sparse-index.yml` regenerates `sparse/`
+and commits it back. Older XPM versions keep working through the
+git-clone path, and non-GitHub indexes keep using plain git.
 
 ## The index format
 
