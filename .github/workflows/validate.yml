@@ -28,10 +28,10 @@ name: Validate Package Submission
 
 on:
   pull_request:
-    paths: ["packages/*.toml"]
+    paths: ["packages/*.toml", "publishers/*.toml"]
   push:
     branches: [main]
-    paths: ["packages/*.toml", "tools/**", "scripts/**", "security/**", "tests/**", ".github/workflows/validate.yml"]
+    paths: ["packages/*.toml", "publishers/*.toml", "tools/**", "scripts/**", "security/**", "tests/**", ".github/workflows/validate.yml"]
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
         run: python3 scripts/validate_package.py
       - name: Security tests and transparency verification
         run: |
-          python3 -m unittest tests.test_security -v
+          python3 -m unittest tests.test_security tests.test_signing tests.test_sparse_index -v
           python3 scripts/transparency.py verify
 
   validate-xphage:
