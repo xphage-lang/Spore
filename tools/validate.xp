@@ -10,10 +10,11 @@
 // 40-hex commit pins, 64-hex SHA-256 checksums, well-formed
 // repository URLs, no duplicate versions, the section 9
 // yanked-version rule (a yanked version must state why), and
-// section 9 Ed25519 signatures: public_key + signature must
-// appear together, be well-formed, and cryptographically
-// verify over the canonical entry payload (unsigned legacy
-// versions remain valid).
+// section 9 Ed25519 signatures: signing is mandatory --
+// every version's public_key + signature must be present,
+// well-formed, and cryptographically verify over the
+// canonical entry payload. (The Python mirror additionally
+// enforces the publishers/ registry.)
 //
 // This is the CI gate for the automated publishing flow: a
 // submission that fails here does not merge. Exit codes:
