@@ -1,13 +1,52 @@
-<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="How publishers sign Spore releases with Ed25519 (xpm keygen + xpm publish) and how consumers verify them."><meta name="theme-color" content="#0D0D1A"><script>(function(){try{var c={'github-dark':'#0d1117','github-light':'#ffffff','one-dark':'#282c34','dracula':'#282a36','nord':'#2e3440','solarized-dark':'#002b36'};var t=localStorage.getItem('spore-theme');if(c[t]){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=c[t];}}catch(e){}})();</script><title>Signing releases — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/docs.__YmEz3E.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band band-head"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <div class="nav-wrap" style="position:relative"> <span class="nav-hint nav-hint-start" aria-hidden="true" style="position:absolute;top:0;bottom:0;left:0;width:40px;z-index:2;display:flex;align-items:center;justify-content:flex-start;line-height:0;pointer-events:none;background:linear-gradient(270deg,transparent,var(--head,var(--bg)) 40%)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="m14 6-6 6 6 6"></path></svg></span> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a><a href="/Spore/docs.html">Docs</a> <a href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> <span class="nav-hint nav-hint-end" aria-hidden="true" style="position:absolute;top:0;bottom:0;right:0;width:40px;z-index:2;display:flex;align-items:center;justify-content:flex-end;line-height:0;pointer-events:none;background:linear-gradient(90deg,transparent,var(--head,var(--bg)) 40%)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="m10 6 6 6-6 6"></path></svg></span> </div> <div class="theme-menu"> <button type="button" class="theme-btn" id="theme-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Theme" title="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"></path></svg></button> <div class="theme-pop" id="theme-pop" role="menu" aria-label="Theme" hidden> <p>Theme</p> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="true" data-theme-choice="spore"><span class="sw sw-spore" aria-hidden="true"></span>Spore<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="github-dark"><span class="sw sw-github" aria-hidden="true"></span>GitHub Dark<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="github-light"><span class="sw sw-github-light" aria-hidden="true"></span>GitHub Light<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="one-dark"><span class="sw sw-one-dark" aria-hidden="true"></span>One Dark<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="dracula"><span class="sw sw-dracula" aria-hidden="true"></span>Dracula<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="nord"><span class="sw sw-nord" aria-hidden="true"></span>Nord<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="solarized-dark"><span class="sw sw-solarized" aria-hidden="true"></span>Solarized Dark<span class="tick" aria-hidden="true">&#10003;</span></button> </div> </div> </header> </div></div> <div class="band band-hero"><div class="wrap"></div></div> <main id="main" class="wrap"> <section class="block md"> <h1>Signing releases with Ed25519</h1>
-<p>Spore entries can carry an Ed25519 signature per version, so
-consumers can authenticate <em>who published</em> a release — not just
-that the downloaded tree matches a checksum recorded in the
-index. Signing is done by XPM; verification happens in three
-places: <code>xpm add</code>/install (before anything is downloaded), the
-registry validator gate (both the XPhage validator and its
-Python mirror, cryptographically — a signature that does not
-verify cannot merge), and this website (the &quot;signed (Ed25519
-verified)&quot; badge is checked when the site is built).</p>
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="How publishers sign Spore releases with Ed25519 (xpm keygen + xpm publish) and how consumers verify them."><meta name="theme-color" content="#0D0D1A"><script>(function(){try{var c={'github-dark':'#0d1117','github-light':'#ffffff','one-dark':'#282c34','dracula':'#282a36','nord':'#2e3440','solarized-dark':'#002b36'};var t=localStorage.getItem('spore-theme');if(c[t]){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=c[t];}}catch(e){}})();</script><title>Signing releases — Spore</title><link rel="icon" href="/Spore/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/Spore/_astro/docs.__YmEz3E.css"></head> <body> <a class="skip" href="#main">Skip to content</a> <div class="band band-head"><div class="wrap"> <header class="topbar"> <a class="brand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="40" height="40"><span>Spore</span><small>XPhage package registry</small></a> <div class="nav-wrap" style="position:relative"> <span class="nav-hint nav-hint-start" aria-hidden="true" style="position:absolute;top:0;bottom:0;left:0;width:40px;z-index:2;display:flex;align-items:center;justify-content:flex-start;line-height:0;pointer-events:none;background:linear-gradient(270deg,transparent,var(--head,var(--bg)) 40%)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="m14 6-6 6 6 6"></path></svg></span> <nav aria-label="Main"> <a href="/Spore/#packages">Packages</a><a href="/Spore/#install">Install</a><a href="/Spore/#publish">Publish</a><a href="/Spore/docs.html">Docs</a> <a href="https://github.com/xphage-lang/XPhage">XPhage</a><a href="https://github.com/xphage-lang/Spore">GitHub</a> </nav> <span class="nav-hint nav-hint-end" aria-hidden="true" style="position:absolute;top:0;bottom:0;right:0;width:40px;z-index:2;display:flex;align-items:center;justify-content:flex-end;line-height:0;pointer-events:none;background:linear-gradient(90deg,transparent,var(--head,var(--bg)) 40%)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:0 0 auto"><path d="m10 6 6 6-6 6"></path></svg></span> </div> <div class="theme-menu"> <button type="button" class="theme-btn" id="theme-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Theme" title="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"></path></svg></button> <div class="theme-pop" id="theme-pop" role="menu" aria-label="Theme" hidden> <p>Theme</p> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="true" data-theme-choice="spore"><span class="sw sw-spore" aria-hidden="true"></span>Spore<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="github-dark"><span class="sw sw-github" aria-hidden="true"></span>GitHub Dark<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="github-light"><span class="sw sw-github-light" aria-hidden="true"></span>GitHub Light<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="one-dark"><span class="sw sw-one-dark" aria-hidden="true"></span>One Dark<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="dracula"><span class="sw sw-dracula" aria-hidden="true"></span>Dracula<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="nord"><span class="sw sw-nord" aria-hidden="true"></span>Nord<span class="tick" aria-hidden="true">&#10003;</span></button> <button type="button" class="theme-opt" role="menuitemradio" aria-checked="false" data-theme-choice="solarized-dark"><span class="sw sw-solarized" aria-hidden="true"></span>Solarized Dark<span class="tick" aria-hidden="true">&#10003;</span></button> </div> </div> </header> </div></div> <div class="band band-hero"><div class="wrap"></div></div> <main id="main" class="wrap"> <section class="block md"> <h1>Signing releases with Ed25519 (mandatory)</h1>
+<p>Every version of every Spore package <strong>must</strong> carry an
+Ed25519 signature, so consumers can authenticate <em>who
+published</em> a release — not just that the downloaded tree
+matches a checksum recorded in the index. Unsigned versions
+are rejected by the registry validator; there is no unsigned
+migration path. Signing is done by XPM; verification happens
+in three places: <code>xpm add</code>/install (before anything is
+downloaded), the registry validator gate (both the XPhage
+validator and its Python mirror, cryptographically — a
+signature that does not verify cannot merge), and this
+website (the &quot;signed (Ed25519 verified)&quot; badge is checked
+when the site is built).</p>
+<h2>Publisher registration (<code>publishers/</code>)</h2>
+<p>Before publishing, a publisher registers a self-signed
+identity record at <code>publishers/&lt;id&gt;.toml</code> (<code>&lt;id&gt;</code> is the
+lowercase profile/organisation username), merged only after
+maintainer review:</p>
+<pre><code class="language-toml">[publisher]
+id = &quot;aeoncorex-lab&quot;
+name = &quot;AeonCoreX-Lab&quot;
+identity_url = &quot;https://github.com/AeonCoreX-Lab&quot;
+public_key = &quot;ed25519:&lt;64 lowercase hex characters&gt;&quot;
+trust_level = &quot;official&quot;
+identity_signature = &quot;ed25519:&lt;128 lowercase hex characters&gt;&quot;
+# mldsa_public_key = &quot;mldsa65:&lt;3904 lowercase hex characters&gt;&quot;
+</code></pre>
+<p><code>identity_signature</code> is the registered key signing the
+canonical identity payload (<code>spore-publisher-v1</code> followed by
+<code>id=</code>/<code>name=</code>/<code>identity_url=</code>/<code>public_key=</code>/<code>trust_level=</code>
+lines, plus <code>mldsa_public_key=</code> when present). The validator
+enforces: the package <code>publisher</code> is registered, every
+version's <code>public_key</code> equals the registered key, the
+identity signature verifies, and a package cannot claim a
+higher <code>trust_level</code> than its publisher record. Key rotation
+means updating the record first (maintainer-reviewed), then
+publishing with the new key. Records are mirrored to
+<code>sparse/publishers/&lt;id&gt;.toml</code> for sparse-index consumers.</p>
+<h2>ML-DSA-65 leg (additive, post-quantum)</h2>
+<p>A publisher may additionally register <code>mldsa_public_key</code>
+(<code>mldsa65:</code> + 3904 hex) and sign versions with
+<code>mldsa_signature</code> (<code>mldsa65:</code> + 6618 hex) over the same
+canonical entry payload. The leg is additive — Ed25519
+remains mandatory — but when <code>mldsa_signature</code> is present it
+must be well-formed and must verify against the registered
+ML-DSA key. Verification uses the <code>cryptography</code> package's
+ML-DSA support; where no ML-DSA implementation is available
+the validator <strong>fails loud</strong> instead of accepting the leg
+unverified.</p>
 <p>All cryptography is OpenSSL's, via the XPhage <code>crypt</code> module.
 Nothing is hand-rolled.</p>
 <h2>For publishers: sign your releases</h2>
@@ -54,58 +93,44 @@ keygen refuses to overwrite.</li>
 key outside the default location. If you configure a key
 explicitly and it is missing or malformed, publish <em>fails</em>
 rather than silently publishing unsigned.</li>
-<li><code>xpm publish --unsigned</code> — publish without signing,
-deliberately. With no key at the default location and no
-<code>--unsigned</code>, publish still works but warns clearly that the
-entry is unsigned (the migration path, below).</li>
+<li>Publishing without a signing key cannot produce a valid
+registry entry any more: the validator rejects unsigned
+versions, and the publisher must be registered in
+<code>publishers/</code> with the signing key.</li>
 </ul>
 <h2>For consumers: what verification means</h2>
 <p><code>xpm add &lt;name&gt;</code> (and any resolution or lock re-fetch) verifies
 the chosen version's signature <strong>before downloading</strong>:</p>
 <ul>
-<li>
-<p><strong>Signed and valid</strong> — <code>Verified Ed25519 signature for &lt;name&gt; v&lt;version&gt;</code> on stderr, then the usual commit-pin and SHA-256
-checksum verification of the fetched tree.</p>
-</li>
-<li>
-<p><strong>Signed but invalid, malformed, or incomplete</strong> (only one of
+<li><strong>Signed and valid</strong> — <code>Verified Ed25519 signature for &lt;name&gt; v&lt;version&gt;</code> on stderr, then the usual commit-pin and SHA-256
+checksum verification of the fetched tree.</li>
+<li><strong>Signed but invalid, malformed, or incomplete</strong> (only one of
 <code>public_key</code>/<code>signature</code> present) — a hard error. XPM refuses
-to install. There is no flag to override this.</p>
-</li>
-<li>
-<p><strong>Unsigned</strong> — a clear warning that the entry predates
-signing (or was published without a key); the commit pin and
-checksum are still verified, but the publisher is not
-authenticated. To refuse unsigned entries entirely:</p>
-<pre><code class="language-toml"># ~/.config/xpm/config.toml
-require_signatures = true
-</code></pre>
-<p>or <code>XPM_REQUIRE_SIGNATURES=1</code>, or <code>--require-signatures</code> on
-the command line.</p>
-</li>
+to install. There is no flag to override this.</li>
+<li><strong>Unsigned</strong> — invalid. The registry validator rejects
+unsigned versions outright, and XPM v0.1.8+ refuses to
+install them by default; there is no opt-out. (Older XPM
+needed <code>require_signatures = true</code> for this.)</li>
 </ul>
 <p>A signature proves the entry was produced by whoever holds the
-private key matching <code>public_key</code>. It does not, by itself,
-prove that key belongs to a particular person — that trust
-comes from continuity (the same key signing release after
-release), the registry's <code>trust_level</code>, and maintainer review
-of publish pull requests. A first release signed with a brand
-new key, or a key change, deserves the same scrutiny as a new
+private key matching <code>public_key</code>, and registration binds
+that key to a publisher identity record (self-signed,
+maintainer-reviewed at registration and at every rotation).
+That trust comes from the registry record, continuity (the
+same key signing release after release), the registry's
+<code>trust_level</code>, and maintainer review of publish pull
+requests. A first release from a newly registered publisher,
+or a key change, deserves the same scrutiny as a new
 publisher.</p>
 <h2>Migration: existing unsigned packages</h2>
-<p>Entries published before signing existed are unsigned. The
-seven official packages (<code>cli</code>, <code>test</code>, <code>log</code>, <code>json</code>, <code>http</code>,
-<code>toml</code>, <code>rand</code>) signed their 0.1.1 releases with Ed25519; only
-their pre-signing 0.1.0 versions remain unsigned.
-Nobody can sign those versions after the fact: only the
-publisher's key can produce a valid signature, and registry
-versions are immutable, so back-dating a signature into an old
-version is neither possible nor allowed.</p>
-<p>The migration path is simply: <strong>the publisher runs
-<code>xpm keygen</code> once, and their next published version is
-signed.</strong> Old versions stay honestly labelled &quot;unsigned&quot; on
-this site and warn (or are refused, with
-<code>require_signatures</code>) in XPM. No flag day, no forged history.</p>
+<p>Signing is now mandatory for <strong>every</strong> version, with no
+unsigned legacy carve-out. The seven official packages
+(<code>cli</code>, <code>test</code>, <code>log</code>, <code>json</code>, <code>http</code>, <code>toml</code>, <code>rand</code>) are
+signed for all versions including 0.1.0, by their registered
+publisher (<code>publishers/aeoncorex-lab.toml</code>). Any other
+pre-signing entry must be signed by its publisher's
+registered key before it can validate; a version nobody can
+sign cannot remain in the index.</p>
 <h2>Key rotation and loss</h2>
 <p><code>public_key</code> is recorded <strong>per version</strong>, so rotating keys
 never invalidates older releases: publish the next version
@@ -120,11 +145,13 @@ compromised key is handled by yanking affected versions and
 publishing a new signed release, not by rewriting history.</p>
 <h2>Legacy <code>pub_key</code></h2>
 <p>Early schema drafts reserved a package-level <code>pub_key</code> field.
-It is still accepted — strictly format-checked — and used as
-the verification key when a version carries a <code>signature</code> but
-no per-version <code>public_key</code>. New signatures always carry their
-own per-version <code>public_key</code>; <code>xpm publish</code> preserves a legacy
-<code>pub_key</code> on rewrite but never creates one.</p>
+It is still format-checked (and must match the registered
+key when present), but it no longer satisfies the mandatory
+signing rule: every version must carry its own <code>public_key</code></p>
+<ul>
+<li><code>signature</code>. <code>xpm publish</code> preserves a legacy <code>pub_key</code> on
+rewrite but never creates one.</li>
+</ul>
  </section> </main> <footer class="bandfoot"><div class="wrap foot"> <div><a class="footbrand" href="/Spore/"><img src="/Spore/brand.png" alt="" width="36" height="36"><span>Spore</span></a> <p class="foottag">The package registry for XPhage.</p> <p>Generated from the <a href="https://github.com/xphage-lang/Spore">Spore registry index</a>. Resolution (<code>xpm add</code>) reads the index as a git repository and never depends on this website.</p></div> <div><h3>Registry</h3><ul><li><a href="/Spore/#packages">Packages</a></li><li><a href="/Spore/#install">Install a package</a></li><li><a href="/Spore/#publish">Publish a package</a></li><li><a href="https://github.com/xphage-lang/Spore/blob/main/CONTRIBUTING.md">Publishing guide</a></li></ul></div> <div><h3>Ecosystem</h3><ul><li><a href="https://github.com/xphage-lang/XPhage">XPhage</a></li><li><a href="https://github.com/xphage-lang/XPM">XPM</a></li><li><a href="https://xphage-lang.github.io/xpm-book/">The XPM Book</a></li><li><a href="https://github.com/xphage-lang/xforge">xforge</a></li></ul></div> <div><h3>Community</h3><ul><li><a href="https://github.com/xphage-lang">xphage-lang on GitHub</a></li><li><a href="https://github.com/xphage-lang/Spore/issues">Issues</a></li><li><a href="https://github.com/xphage-lang/XPhage/releases">Releases</a></li><li><a href="mailto:aeoncorexbd@gmail.com">aeoncorexbd@gmail.com</a></li></ul></div> </div><div class="wrap footbase"> <span>© 2026 AeonCoreX · Spore registry index data is CC0; site and tools are AGPL-3.0.</span> <span class="mono">From Silicon to the Stars</span> </div></footer> <script>
 (function(){
   // Syntax highlighting for rendered documentation code blocks.
