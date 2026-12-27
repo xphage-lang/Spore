@@ -43,7 +43,7 @@ pulse blank_ver() -> SVer {
     return spawn SVer {
         version: "", tag: "", commit: "", docs_commit: "",
         sha256: "", xphage_min: "", yanked: false, yanked_reason: "",
-        public_key: "", signature: ""
+        public_key: "", signature: "", mldsa_signature: ""
     }
 }
 
