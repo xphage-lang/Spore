@@ -10,7 +10,7 @@ human-reviewed pull request — nothing auto-merges.
 | Threat | Control |
 |---|---|
 | Tampered source after publish | commit pin + SHA-256 tree checksum verified by XPM |
-| Forged/tampered index entry | Ed25519 signature verified before download; strict mode `require_signatures` |
+| Forged/tampered index entry | Mandatory Ed25519 signature from a registered publisher, verified before download (XPM v0.1.8+, no opt-out); additive ML-DSA-65 leg must verify when present |
 | Publisher impersonation | publisher must be the username owning the declared repository |
 | Typosquatting / homoglyphs | ASCII-only names; confusable-skeleton names rejected; edit-distance similarity warns and requires extra review; reserved names blocked |
 | Compromised signing key | `security/revocations.json`; revoked keys rejected by validator (version must be yanked) and refused by XPM even if signature verifies |
