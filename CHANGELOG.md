@@ -14,6 +14,19 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Security
+
+- **Mandatory signing**: every version must carry an Ed25519
+  `public_key` + `signature` from a publisher registered in
+  `publishers/` (self-signed identity record, maintainer
+  review, key must match). Unsigned versions and unregistered
+  publishers are rejected by the validator; the 7 official
+  packages' 0.1.0 versions are now signed. Additive
+  post-quantum hybrid leg: `mldsa_signature` (ML-DSA-65,
+  FIPS 204) against a registered `mldsa_public_key` must
+  verify when present and fails loud without an ML-DSA
+  implementation. Sparse index mirrors `publishers/`.
+
 ### Added
 
 - Sparse index tree (`sparse/`): a generated, crates.io-style
