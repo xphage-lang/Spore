@@ -30,7 +30,16 @@ publishers should also read the
   registry pins the exact commit, so the published tree must be
   the committed tree.
 
-## 2. Generate the registry entry
+## 2. Register as a publisher and sign (mandatory)
+
+Signing is mandatory: unsigned entries are rejected. Run
+`xpm keygen` once, then register in `publishers/<id>.toml`
+(self-signed identity record — see the
+[signing guide](guides/signing-releases.md)); a maintainer
+reviews your identity at registration. Every published
+version is signed with that key; there is no unsigned path.
+
+## 3. Generate the registry entry
 
 Clone this registry and point XPM at the working copy:
 
@@ -45,12 +54,12 @@ computes the SHA-256 tree checksum and current commit, refuses
 duplicate versions, and writes `packages/<name>.toml` into the
 index working copy (staged with `git add`).
 
-## 3. Open a pull request
+## 4. Open a pull request
 
 Fork Spore (or branch, if you have access), commit only
 `packages/<name>.toml`, and open a PR against `main`.
 
-## 4. Automated checks, then maintainer approval
+## 5. Automated checks, then maintainer approval
 
 CI (`.github/workflows/validate.yml`) runs two validators with
 the same rule set — the canonical XPhage validator and its
