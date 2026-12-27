@@ -16,6 +16,16 @@ time means nothing gets published.
 
 ### Added
 
+- Sparse index tree (`sparse/`): a generated, crates.io-style
+  sharded mirror of `packages/*.toml` (plus `config.json` and
+  the security files XPM consults), regenerated automatically
+  by CI after every merge. XPM v0.1.8+ fetches one entry file
+  over HTTPS instead of cloning the whole registry; entry
+  bytes are identical, so signatures verify unchanged, and
+  older XPM versions keep using the git-clone path.
+
+### Added
+
 - Security hardening: namespace protection (confusable-skeleton
   rejection, typosquat warnings, reserved names), signing-key
   revocation (`security/revocations.json`), SENSITIVE PR flags for
