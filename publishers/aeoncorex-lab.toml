@@ -1,0 +1,12 @@
+# Spore publisher registry record -- self-signed identity.
+# Signing is mandatory: every version of every package by
+# this publisher must carry public_key + signature with
+# the registered key below. See guides/signing-releases.md.
+
+[publisher]
+id = "aeoncorex-lab"
+name = "AeonCoreX-Lab"
+identity_url = "https://github.com/AeonCoreX-Lab"
+public_key = "ed25519:76ebbf7d87a537f6010366732a5c2ed16a5d051baa0f48caa2bb47d19848d25a"
+trust_level = "official"
+identity_signature = "ed25519:280f8c1380675c22ba101e5f09e88fd22ea5facfdb91c410c35afe34b46d42e3cf632561a348a2d8887a93c7f5e3896ca59b5300147a8ea0ea0f9573d2d68e0b"
