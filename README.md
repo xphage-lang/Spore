@@ -78,6 +78,10 @@ a protocol requirement.
 
 ```
 packages/            the index: one <name>.toml per package (canonical)
+publishers/          publisher registry: one self-signed
+                     <id>.toml identity record per publisher;
+                     signing is mandatory and every version key
+                     must match the registered key
 sparse/              generated sharded mirror of packages/ (see below)
 docs/                the generated discovery website (GitHub Pages source)
 tools/               the registry tools, in XPhage:
@@ -261,10 +265,13 @@ Every `packages/*.toml` is checked for:
 - **Signatures** — a version's `public_key` + `signature`
   (§9, `ed25519:<hex>`) must appear together, be well-formed,
   and *cryptographically verify* over the canonical payload
-  (name, version, repository, commit, sha256); the legacy
-  package-level `pub_key` is format-checked and accepted as
-  the verification key. Unsigned versions remain valid
-  (migration — see `guides/signing-releases.md`).
+  (name, version, repository, commit, sha256). Signing is
+  **mandatory**: every version must be signed by a publisher
+  registered in `publishers/` whose registered key matches;
+  unsigned or unregistered entries are rejected. An additive
+  ML-DSA-65 leg (`mldsa_signature`, FIPS 204) must verify
+  when present and fails loud without an ML-DSA verifier —
+  see `guides/signing-releases.md`.
 - **Closed schema** — unknown fields in `[package]` and
   `[[versions]]` are errors: the entry schema is exactly
   specification §12 (plus the §9 signing fields above).
@@ -355,16 +362,18 @@ export XPHAGE_HOME=/path/to/XPhage     # the compiler tree
 
 ## Limitations (v0.1.0, honestly)
 
-- **Signatures are opt-in per publisher, enforced when
-  present.** Ed25519 signing (spec §9) is live: `xpm keygen`
-  creates a local key, `xpm publish` signs the canonical entry
-  payload (`public_key` + `signature` per version), XPM
-  verifies before downloading, and both validators verify
-  cryptographically — an invalid signature cannot merge.
-  Unsigned legacy entries remain valid and honestly labelled.
-  The 7 official packages are signed from their 0.1.1 releases;
-  only their pre-signing 0.1.0 versions are unsigned. Consumers can
-  refuse unsigned entries with XPM's `require_signatures`.
+- **Signing is mandatory.** Ed25519 signing (spec §9): every
+  version of every package must carry `public_key` +
+  `signature` over the canonical entry payload, from a
+  publisher registered in `publishers/` (self-signed identity
+  record) with that exact key; both validators verify
+  cryptographically and unsigned/unregistered entries cannot
+  merge. An additive ML-DSA-65 leg (`mldsa_signature` per
+  version, `mldsa_public_key` in the publisher record) must
+  verify when present, failing loud where no ML-DSA
+  implementation is available. The Python mirror enforces
+  the publisher registry; the XPhage validator enforces
+  mandatory signing (registry input not yet wired there).
   See `guides/signing-releases.md`.
 - **Known XPM round-trip caveat (XPM-side follow-up, not fixable
   here):** when `xpm publish` adds a version to an existing entry,
