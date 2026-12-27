@@ -1,14 +1,60 @@
-# Signing releases with Ed25519
+# Signing releases with Ed25519 (mandatory)
 
-Spore entries can carry an Ed25519 signature per version, so
-consumers can authenticate *who published* a release — not just
-that the downloaded tree matches a checksum recorded in the
-index. Signing is done by XPM; verification happens in three
-places: `xpm add`/install (before anything is downloaded), the
-registry validator gate (both the XPhage validator and its
-Python mirror, cryptographically — a signature that does not
-verify cannot merge), and this website (the "signed (Ed25519
-verified)" badge is checked when the site is built).
+Every version of every Spore package **must** carry an
+Ed25519 signature, so consumers can authenticate *who
+published* a release — not just that the downloaded tree
+matches a checksum recorded in the index. Unsigned versions
+are rejected by the registry validator; there is no unsigned
+migration path. Signing is done by XPM; verification happens
+in three places: `xpm add`/install (before anything is
+downloaded), the registry validator gate (both the XPhage
+validator and its Python mirror, cryptographically — a
+signature that does not verify cannot merge), and this
+website (the "signed (Ed25519 verified)" badge is checked
+when the site is built).
+
+## Publisher registration (`publishers/`)
+
+Before publishing, a publisher registers a self-signed
+identity record at `publishers/<id>.toml` (`<id>` is the
+lowercase profile/organisation username), merged only after
+maintainer review:
+
+```toml
+[publisher]
+id = "aeoncorex-lab"
+name = "AeonCoreX-Lab"
+identity_url = "https://github.com/AeonCoreX-Lab"
+public_key = "ed25519:<64 lowercase hex characters>"
+trust_level = "official"
+identity_signature = "ed25519:<128 lowercase hex characters>"
+# mldsa_public_key = "mldsa65:<3904 lowercase hex characters>"
+```
+
+`identity_signature` is the registered key signing the
+canonical identity payload (`spore-publisher-v1` followed by
+`id=`/`name=`/`identity_url=`/`public_key=`/`trust_level=`
+lines, plus `mldsa_public_key=` when present). The validator
+enforces: the package `publisher` is registered, every
+version's `public_key` equals the registered key, the
+identity signature verifies, and a package cannot claim a
+higher `trust_level` than its publisher record. Key rotation
+means updating the record first (maintainer-reviewed), then
+publishing with the new key. Records are mirrored to
+`sparse/publishers/<id>.toml` for sparse-index consumers.
+
+## ML-DSA-65 leg (additive, post-quantum)
+
+A publisher may additionally register `mldsa_public_key`
+(`mldsa65:` + 3904 hex) and sign versions with
+`mldsa_signature` (`mldsa65:` + 6618 hex) over the same
+canonical entry payload. The leg is additive — Ed25519
+remains mandatory — but when `mldsa_signature` is present it
+must be well-formed and must verify against the registered
+ML-DSA key. Verification uses the `cryptography` package's
+ML-DSA support; where no ML-DSA implementation is available
+the validator **fails loud** instead of accepting the leg
+unverified.
 
 All cryptography is OpenSSL's, via the XPhage `crypt` module.
 Nothing is hand-rolled.
@@ -72,10 +118,10 @@ Options and configuration:
   key outside the default location. If you configure a key
   explicitly and it is missing or malformed, publish *fails*
   rather than silently publishing unsigned.
-- `xpm publish --unsigned` — publish without signing,
-  deliberately. With no key at the default location and no
-  `--unsigned`, publish still works but warns clearly that the
-  entry is unsigned (the migration path, below).
+- Publishing without a signing key cannot produce a valid
+  registry entry any more: the validator rejects unsigned
+  versions, and the publisher must be registered in
+  `publishers/` with the signing key.
 
 ## For consumers: what verification means
 
@@ -88,44 +134,32 @@ the chosen version's signature **before downloading**:
 - **Signed but invalid, malformed, or incomplete** (only one of
   `public_key`/`signature` present) — a hard error. XPM refuses
   to install. There is no flag to override this.
-- **Unsigned** — a clear warning that the entry predates
-  signing (or was published without a key); the commit pin and
-  checksum are still verified, but the publisher is not
-  authenticated. To refuse unsigned entries entirely:
-
-  ```toml
-  # ~/.config/xpm/config.toml
-  require_signatures = true
-  ```
-
-  or `XPM_REQUIRE_SIGNATURES=1`, or `--require-signatures` on
-  the command line.
+- **Unsigned** — invalid. The registry validator rejects
+  unsigned versions outright, and XPM v0.1.8+ refuses to
+  install them by default; there is no opt-out. (Older XPM
+  needed `require_signatures = true` for this.)
 
 A signature proves the entry was produced by whoever holds the
-private key matching `public_key`. It does not, by itself,
-prove that key belongs to a particular person — that trust
-comes from continuity (the same key signing release after
-release), the registry's `trust_level`, and maintainer review
-of publish pull requests. A first release signed with a brand
-new key, or a key change, deserves the same scrutiny as a new
+private key matching `public_key`, and registration binds
+that key to a publisher identity record (self-signed,
+maintainer-reviewed at registration and at every rotation).
+That trust comes from the registry record, continuity (the
+same key signing release after release), the registry's
+`trust_level`, and maintainer review of publish pull
+requests. A first release from a newly registered publisher,
+or a key change, deserves the same scrutiny as a new
 publisher.
 
 ## Migration: existing unsigned packages
 
-Entries published before signing existed are unsigned. The
-seven official packages (`cli`, `test`, `log`, `json`, `http`,
-`toml`, `rand`) signed their 0.1.1 releases with Ed25519; only
-their pre-signing 0.1.0 versions remain unsigned.
-Nobody can sign those versions after the fact: only the
-publisher's key can produce a valid signature, and registry
-versions are immutable, so back-dating a signature into an old
-version is neither possible nor allowed.
-
-The migration path is simply: **the publisher runs
-`xpm keygen` once, and their next published version is
-signed.** Old versions stay honestly labelled "unsigned" on
-this site and warn (or are refused, with
-`require_signatures`) in XPM. No flag day, no forged history.
+Signing is now mandatory for **every** version, with no
+unsigned legacy carve-out. The seven official packages
+(`cli`, `test`, `log`, `json`, `http`, `toml`, `rand`) are
+signed for all versions including 0.1.0, by their registered
+publisher (`publishers/aeoncorex-lab.toml`). Any other
+pre-signing entry must be signed by its publisher's
+registered key before it can validate; a version nobody can
+sign cannot remain in the index.
 
 ## Key rotation and loss
 
@@ -145,8 +179,8 @@ publishing a new signed release, not by rewriting history.
 ## Legacy `pub_key`
 
 Early schema drafts reserved a package-level `pub_key` field.
-It is still accepted — strictly format-checked — and used as
-the verification key when a version carries a `signature` but
-no per-version `public_key`. New signatures always carry their
-own per-version `public_key`; `xpm publish` preserves a legacy
-`pub_key` on rewrite but never creates one.
+It is still format-checked (and must match the registered
+key when present), but it no longer satisfies the mandatory
+signing rule: every version must carry its own `public_key`
++ `signature`. `xpm publish` preserves a legacy `pub_key` on
+rewrite but never creates one.
