@@ -14,7 +14,8 @@ name: Sparse Index
 on:
   push:
     branches: [main]
-    paths: ["packages/*.toml", "security/revocations.json",
+    paths: ["packages/*.toml", "publishers/*.toml",
+            "security/revocations.json",
             "security/advisories.json",
             "scripts/gen_sparse_index.py"]
   workflow_dispatch:
