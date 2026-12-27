@@ -12,9 +12,13 @@ crates.io / cargo sources; implemented here from scratch):
     3-char name    sparse/3/<first>/<name>.toml
     4+ char name   sparse/<first2>/<next2>/<name>.toml
 
-plus `sparse/config.json` (format marker) and byte-identical
+plus `sparse/config.json` (format marker), byte-identical
 copies of the security files XPM consults during resolution
-(`sparse/security/revocations.json`, `advisories.json`).
+(`sparse/security/revocations.json`, `advisories.json`), and
+byte-identical copies of the publisher registry records
+(`sparse/publishers/<id>.toml`, from `publishers/<id>.toml`)
+so a sparse consumer can verify mandatory signing against
+the registered publisher key without cloning the index.
 
 Why: XPM used to clone this whole repository to read one
 entry. With the sparse tree it fetches exactly one small file
@@ -44,6 +48,7 @@ SECURITY_FILES = ("revocations.json", "advisories.json")
 CONFIG = {
     "index-format": 1,
     "entry": "sparse/{shard}/{name}.toml",
+    "publisher": "sparse/publishers/{id}.toml",
     "security": "sparse/security/{file}",
 }
 
@@ -74,6 +79,13 @@ def expected_files(root):
         name = fn[: -len(".toml")]
         with open(os.path.join(pkg_dir, fn), "rb") as f:
             out[sparse_relpath(name)] = f.read()
+    pub_dir = os.path.join(root, "publishers")
+    if os.path.isdir(pub_dir):
+        for fn in sorted(os.listdir(pub_dir)):
+            if not fn.endswith(".toml"):
+                continue
+            with open(os.path.join(pub_dir, fn), "rb") as f:
+                out[os.path.join("sparse", "publishers", fn)] = f.read()
     for fn in SECURITY_FILES:
         src = os.path.join(root, "security", fn)
         if os.path.isfile(src):
