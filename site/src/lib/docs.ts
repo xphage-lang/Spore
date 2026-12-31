@@ -31,8 +31,23 @@ export function docsFor(name: string, version?: string): PkgDocs | null {
   if (version && entry.versions?.[version]) return entry.versions[version];
   return entry;
 }
+// Guides in guides/ link to each other by their repository
+// filename (correct on GitHub), but on the site each guide is
+// served under its own page name -- rewrite those links at
+// render time so the guide sources stay valid in both places.
+const GUIDE_PAGES: Record<string, string> = {
+  'signing-releases.md': 'signing.html',
+  'publisher-identity.md': 'publisher-identity.html',
+  'self-hosted-download-counts.md': 'self-hosting.html',
+  'writing-package-docs.md': 'writing-docs.html',
+};
 export function renderMarkdown(md: string): string {
-  return micromark(md, { extensions: [gfm()], htmlExtensions: [gfmHtml()] });
+  const html = micromark(md, { extensions: [gfm()], htmlExtensions: [gfmHtml()] });
+  const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+  return html.replace(
+    /href="(?:\.\/)?(signing-releases\.md|publisher-identity\.md|self-hosted-download-counts\.md|writing-package-docs\.md)(#[^"]*)?"/g,
+    (_match, file: string, anchor = '') => `href="${base}${GUIDE_PAGES[file]}${anchor}"`,
+  );
 }
 export function slugify(title: string): string {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -14,6 +14,13 @@ time means nothing gets published.
 
 ## [Unreleased]
 
+### Fixed
+
+- Guide cross-links on the site: guides link to each other by
+  repository filename, which 404'd on the website. The site
+  renderer now rewrites those links to the guides' site pages,
+  so the guide sources stay valid on GitHub and on the site.
+
 ### Security
 
 - **Mandatory signing**: every version must carry an Ed25519
