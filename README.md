@@ -3,7 +3,7 @@
 # Spore — the XPhage Package Registry
 
 [![Index validation](https://github.com/xphage-lang/Spore/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/xphage-lang/Spore/actions/workflows/validate.yml)
-[![Website](https://github.com/xphage-lang/Spore/actions/workflows/pages.yml/badge.svg?branch=main)](https://xphage-lang.github.io/Spore)
+[![Website](https://github.com/xphage-lang/Spore/actions/workflows/pages.yml/badge.svg?branch=main)](https://xphage.eu.cc/Spore)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-00B8D4?style=flat)](LICENSE)
 [![Index data](https://img.shields.io/badge/index%20data-CC0-6C63FF?style=flat)](LICENSE-DATA)
 [![Written in XPhage](https://img.shields.io/badge/written%20in-XPhage-E040FB?style=flat)](https://github.com/xphage-lang/XPhage)
@@ -39,13 +39,13 @@ Layer 3 — Discovery Website
 All XPhage ecosystem repositories live under the GitHub organisation
 **`xphage-lang`**: `XPhage` (compiler), `XPM` (package manager), `Spore`
 (this registry), `xforge` (toolchain manager). Web content is hosted
-with **GitHub Pages, without a custom domain**, so this registry's
+with **GitHub Pages** under the project's custom domain, so this registry's
 website is:
 
-**https://xphage-lang.github.io/Spore**
+**https://xphage.eu.cc/Spore**
 
-(The specification was written against `spore.xphage.dev`; no domain
-exists, and the Pages URL above is the honest current equivalent. The
+(The specification was written against `spore.xphage.dev`; that domain
+does not exist, and the URL above is the honest current equivalent. The
 index itself is consumed from the git repository —
 `https://github.com/xphage-lang/Spore`, XPM's default registry — never
 via the website.)
@@ -334,7 +334,7 @@ official one; the fallback keeps the registry browsable anywhere.
   `docs_commit` in the publisher's own repository (GitHub-style
   `/blob/<commit>/<path>` URLs for web repositories), which
   preserves §7's per-version documentation pinning property.
-- **No custom domain.** `xphage-lang.github.io/Spore`, per the
+- **Custom domain.** `xphage.eu.cc/Spore`, per the
   hosting plan (the spec's `spore.xphage.dev` does not exist).
 - **One added dependency:** `smol-toml` parses registry entries in
   the Astro build (the spec's stack needs a TOML reader; this is
